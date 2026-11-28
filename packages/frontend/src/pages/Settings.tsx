@@ -728,7 +728,7 @@ function ConnectionsTab() {
               {server.hasWebQuery === false && (
                 <p className="text-[11px] text-muted-foreground">{t('pages.settings.connections.noWebQueryHint')}</p>
               )}
-              <div className="flex items-center gap-1 pt-2">
+              <div className="flex flex-wrap items-center gap-1 pt-2">
                 <Button variant="outline" size="sm" className="h-7 text-xs"
                   onClick={() => setDiagnosis({ name: server.name, run: () => serversApi.diagnose(server.id) })}>
                   <TestTube className="h-3 w-3 mr-1" /> {t('pages.settings.connections.test')}
@@ -752,7 +752,7 @@ function ConnectionsTab() {
 
       {/* Add/Edit Dialog */}
       <Dialog open={showAdd} onOpenChange={(v) => { if (!v) { setShowAdd(false); setEditId(null); resetForm(); } else setShowAdd(true); }}>
-        <DialogContent className="max-w-md">
+        <DialogContent className="max-w-lg">
           <DialogHeader><DialogTitle>{editId ? t('pages.settings.connections.editConnectionTitle') : t('pages.settings.connections.addConnection')}</DialogTitle></DialogHeader>
           <div className="space-y-3">
             <div><Label className="text-xs">{t('common.name')}</Label><Input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} placeholder={t('pages.settings.connections.namePlaceholder')} /></div>
@@ -815,7 +815,7 @@ function ConnectionsTab() {
               <div><Label className="text-xs">{t('pages.settings.connections.sshPasswordLabel')}</Label><Input type="password" value={form.sshPassword} onChange={(e) => setForm({ ...form, sshPassword: e.target.value })} placeholder={editingServer?.hasSshCredentials ? t('pages.settings.connections.unchanged') : ''} /></div>
             </div>
           </div>
-          <DialogFooter className="gap-2 sm:gap-0">
+          <DialogFooter className="gap-2">
             <Button variant="outline" className="sm:mr-auto" disabled={!form.host}
               onClick={() => setDiagnosis({
                 name: form.name || form.host,
@@ -1020,18 +1020,18 @@ function UsersTab() {
 
   return (
     <div className="space-y-4">
-      <div className="flex items-center justify-between gap-3">
-        <p className="text-sm text-muted-foreground shrink-0">{t('pages.settings.users.manageDescription')}</p>
-        <div className="flex items-center gap-2">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <p className="text-sm text-muted-foreground">{t('pages.settings.users.manageDescription')}</p>
+        <div className="flex flex-wrap items-center gap-2">
           <div className="relative">
             <Search className="absolute left-2 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
-            <Input value={search} onChange={(e) => setSearch(e.target.value)} placeholder={t('pages.settings.users.searchPlaceholder')} className="h-8 w-48 pl-7 text-xs" />
+            <Input value={search} onChange={(e) => setSearch(e.target.value)} placeholder={t('pages.settings.users.searchPlaceholder')} className="h-8 w-56 pl-7 text-xs" />
           </div>
           <Button size="sm" onClick={() => setShowAdd(true)}><Plus className="h-4 w-4 mr-1" /> {t('pages.settings.users.addUser')}</Button>
         </div>
       </div>
 
-      <div className="card-hero rounded-md border border-border overflow-hidden lounge:rounded-none lounge:border-0 lounge:border-t-2 lounge:border-foreground/80 lounge:bg-transparent lounge:shadow-none">
+      <div className="card-hero rounded-md border border-border overflow-x-auto lounge:rounded-none lounge:border-0 lounge:border-t-2 lounge:border-foreground/80 lounge:bg-transparent lounge:shadow-none">
         <table className="w-full text-sm">
           <thead>
             <tr className="border-b border-border bg-muted/30 lounge:bg-transparent">
@@ -1814,7 +1814,7 @@ function StreamingTab() {
             </p>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <Button size="sm" onClick={() => save.mutate(active)} disabled={save.isPending || !draft}>
               {t('common.save')}
             </Button>
@@ -1845,7 +1845,7 @@ function DebugTab() {
   });
 
   const setFlag = useMutation({
-    mutationFn: ({ name, enabled }: { name: 'voice' | 'rankCheck' | 'query' | 'streamSignaling'; enabled: boolean }) =>
+    mutationFn: ({ name, enabled }: { name: 'voice' | 'rankCheck' | 'query' | 'streamSignaling' | 'streamAudio'; enabled: boolean }) =>
       settingsApi.setDebugFlag(name, enabled),
     onSuccess: () => qc.invalidateQueries({ queryKey: ['debug-flags'] }),
     onError: () => toast.error(t('pages.settings.debug.debugFlagUpdateFailed')),
@@ -1925,6 +1925,17 @@ function DebugTab() {
             <Switch
               checked={!!flags?.streamSignaling}
               onCheckedChange={(v) => setFlag.mutate({ name: 'streamSignaling', enabled: v })}
+            />
+          </div>
+
+          <div className="flex items-center justify-between gap-4">
+            <div>
+              <Label className="text-xs">{t('pages.settings.debug.streamAudioDebugLabel')}</Label>
+              <p className="text-[11px] text-muted-foreground">{t('pages.settings.debug.streamAudioDebugHint')}</p>
+            </div>
+            <Switch
+              checked={!!flags?.streamAudio}
+              onCheckedChange={(v) => setFlag.mutate({ name: 'streamAudio', enabled: v })}
             />
           </div>
         </CardContent>
