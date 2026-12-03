@@ -17,5 +17,7 @@ export function roleLabel(t: TFunction, role: string | undefined, customName?: s
   const key = role ? ROLE_KEYS[role as UserRole] : undefined;
   if (key) return t(key);
   if (role?.startsWith('custom:')) return customName ?? t('common.roles.custom');
+  // A change a TeamSpeak user made in the self-service portal (change log).
+  if (role === 'portal') return t('common.roles.portal');
   return role ?? '';
 }

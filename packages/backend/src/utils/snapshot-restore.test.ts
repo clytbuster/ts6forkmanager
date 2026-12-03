@@ -72,6 +72,7 @@ function fakePrisma(empty = false) {
     temporaryServerGroup: { count: async ({ where }: any) => (!empty && where.sgid === 10 && where.state === 'active' ? 2 : 0) },
     supportQueue: { findMany: async () => (empty ? [] : [{ channelId: 77, settings: JSON.stringify({ vipGroupIds: [3], supporterGroupIds: [10] }) }]) },
     raidProtection: { findFirst: async () => (empty ? null : { settings: JSON.stringify({ exemptGroupIds: [10], notifyGroupIds: [], restrictGroupId: 10 }) }) },
+    rankSystem: { findFirst: async () => (empty ? null : { settings: JSON.stringify({ excludeGroupIds: [], tiers: [{ hours: 5, groupId: 10 }], multipliers: [{ groupId: 4, factor: 2 }] }) }) },
     botCommandPermission: { findMany: async () => (empty ? [] : [{ command: 'play', allowedGroupIds: '6, 10' }, { command: 'skip', allowedGroupIds: '100' }]) },
     botCommandAdminGroup: { findFirst: async () => null },
     botFlow: { findMany: async () => (empty ? [] : [{ name: 'Welcome', flowData: JSON.stringify(flow) }, { name: 'Broken', flowData: '{' }]) },
@@ -171,11 +172,13 @@ describe('groupReferences', () => {
       { where: 'support-queue', detail: '77:supporterGroupIds' },
       { where: 'raid-protection', detail: 'exemptGroupIds' },
       { where: 'raid-protection', detail: 'restrictGroupId' },
+      { where: 'rank-system', detail: 'tiers' },
       { where: 'command-permission', detail: 'play' },
       { where: 'flow', detail: 'Give VIP / groupId' },
       { where: 'flow', detail: 'action_idleKicker / exemptGroupIds' },
     ].map((r) => (r.where === 'flow' ? { ...r, detail: `Welcome / ${r.detail}` } : r)));
     assert.deepEqual(await groupReferences(fakePrisma(), 1, 1, 'serverGroup', 3), [{ where: 'support-queue', detail: '77:vipGroupIds' }]);
+    assert.deepEqual(await groupReferences(fakePrisma(), 1, 1, 'serverGroup', 4), [{ where: 'rank-system', detail: 'multipliers' }]);
     assert.deepEqual(await groupReferences(fakePrisma(), 1, 1, 'channelGroup', 10), []);
   });
 });

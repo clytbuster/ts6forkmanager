@@ -1391,6 +1391,7 @@
       "levelWarning": "Ostrzeżenie",
       "levelInfo": "Informacje",
       "levelDebug": "Debugowanie",
+      "exportTitle": "Eksport dziennika serwera",
       "noEntriesFound": "Nie znaleziono żadnych wpisów w dzienniku.",
       "skippingFirst": "pominięcie pierwszego {{count}}",
       "newer": "Nowsze",
@@ -2113,6 +2114,19 @@
         },
         "darkGroup": "Ciemny",
         "lightGroup": "Jasny",
+        "themeDescriptions": {
+          "command-deck": "Ciemnoniebieski – domyślny wygląd.",
+          "oled": "Czyste czarne tło – pozwala oszczędzać energię na ekranach OLED.",
+          "graphite": "Neutralna szarość bez zabarwienia kolorystycznego.",
+          "carbon": "Ciepły antracyt z delikatnym brązowym odcieniem.",
+          "frost": "Chłodny niebiesko-szary odcień, mniejszy kontrast.",
+          "deep-forest": "Ciemna zieleń wpadająca w czerń.",
+          "petrol": "Głęboki niebiesko-zielony, stworzony z myślą o układzie Lounge.",
+          "daylight": "Neutralny jasnoszary i biały.",
+          "paper": "Ciepła złamana biel z lekkim odcieniem sepii.",
+          "frost-light": "Chłodny jasnoniebiesko-szary.",
+          "chalk": "Jasnoszaro-zielony z ciemnym paskiem w kolorze benzynowym."
+        },
         "myBaseTheme": "Mój motyw podstawowy",
         "myDesign": "Mój układ",
         "designDescription": "Sposób rozmieszczenia i konfiguracji interfejsu, niezależny od motywu bazowego i koloru akcentu. Nadpisuje poniższe ustawienia domyślne instalacji, wyłącznie dla Ciebie - zapisane tylko w tej przeglądarce.",
@@ -2341,6 +2355,7 @@
         "noIdentityDescription": "Opcjonalnie: przypisz przepływom botów osobną tożsamość ServerQuery, dzięki czemu ich działania (np. zmiana nazwy kanału) będą wyświetlane pod tą nazwą w dziennikach programu TeamSpeak, zamiast mieszać się z Twoimi własnymi działaniami ręcznymi w tej aplikacji. Dopóki nie utworzysz żadnego przepływu bota, nic się nie zmieni.",
         "scopeFixHint": "Czy działania przepływu bota kończą się niepowodzeniem z powodu błędu związanego z uprawnieniami lub „poza zakresem”? Być może ta tożsamość została utworzona przed poprawką zakresu - skorzystaj z opcji „Napraw uprawnienia” poniżej, aby ponownie wygenerować jej klucz bez wprowadzania żadnych innych zmian.",
         "displayNameLabel": "Nazwa wyświetlana",
+        "displayNamePlaceholder": "Opiekun",
         "fixing": "Naprawianie...",
         "fixPermissions": "Napraw uprawnienia",
         "createBotIdentityButton": "Utwórz tożsamość bota"
@@ -2513,6 +2528,7 @@
       },
       "streaming": {
         "title": "Domyślne ustawienia strumienia",
+        "descriptionLead": "Co",
         "descriptionUsage": "stosuje się, gdy nikt nie wskaże jakości. Wskazanie jakości na czacie ({{names}}) nadal ma pierwszeństwo dla tego strumienia. Wyższe wartości wymagają większej przepustowości wysyłania oraz większego obciążenia procesora na tej maszynie, więc jeśli widzowie zgłaszają zacinanie się obrazu, wróć tutaj i zmniejsz te wartości.",
         "resolutionLabel": "Rozdzielczość",
         "pixelsSuffix": "{{width}}x{{height}} pikseli",
@@ -2582,6 +2598,8 @@
         "serverQueryDebugHint": "Każde polecenie WebQuery/SSH wysłane do serwera TeamSpeak oraz jego surowa odpowiedź, w tym komunikaty o błędach (np. niewystarczające uprawnienia) – przydatne w sytuacji, gdy akcja w przepływie bota nie działa zgodnie z oczekiwaniami bez wyświetlania komunikatu o błędzie.",
         "streamSignalingDebugLabel": "Debugowanie sygnalizacji strumienia",
         "streamSignalingDebugHint": "Każdy komunikat sygnalizacyjny strumienia wideo między klientem TeamSpeak a botem strumieniującym (dołączenie, oferta, odpowiedź, kandydaci ICE) oraz informacja, czy dotarł on do usługi towarzyszącej wideo - przydatne, gdy obraz w funkcji Oglądaj strumień pozostaje czarny. Adresy IP są zamaskowane.",
+        "streamAudioDebugLabel": "Debugowanie strumienia dźwięku",
+        "streamAudioDebugHint": "Co 10 s usługa towarzysząca wideo zapisuje w dzienniku, o ile utraconych pakietów dźwięku poprosił ponownie każdy widz (są one wysyłane ponownie automatycznie) — pokazuje, czy połączenie widza gubi pakiety.",
         "debugFlagUpdateFailed": "Nie udało się zaktualizować flagi debugowania",
         "dangerZone": "Niebezpieczna strefa",
         "idResetHint": "Liczniki identyfikatorów w SQLite nigdy nie cofają się samoczynnie, nawet po usunięciu wszystkich danych - operacje te całkowicie czyszczą tabelę (na wszystkich serwerach, a nie tylko na tym wybranym powyżej), więc następny wpis zaczyna się od #1.",
@@ -4464,8 +4482,8 @@
         "seconds_other": "{{count}} sekund"
       },
       "automatic": {
-        "tab": "Grupy automatyczne (wiersz 7)",
-        "title": "Grupy automatyczne (wiersz 8)",
+        "tab": "Grupy automatyczne",
+        "title": "Grupy automatyczne",
         "pickerTitle": "Wybierz uprawnienia",
         "explanation": "Dotyczy każdej standardowej grupy serwera wybranego typu na każdym serwerze wirtualnym tej instancji TeamSpeak - nie tylko tej wybranej na pasku bocznym. Zmiana dotyczy grup, które już istnieją, a nie tylko nowych. Grupy są dopasowywane według ich uprawnienia i_group_auto_update_type, a nie według nazwy. Grupy szablonowe oraz wbudowane grupy Server Query nie są zmieniane.",
         "add": "Dodaj uprawnienie",
@@ -5658,6 +5676,7 @@
   },
   "data": {
     "botTemplates": {
+      "examplePlaceholder": "np. {{value}}",
       "categories": {
         "infoChannels": {
           "label": "Kanały informacyjne",
@@ -5771,7 +5790,8 @@
               }
             },
             "ignoreGroupIds": {
-              "label": "Ignorowane grupy (oddzielone przecinkami, opcjonalnie)"
+              "label": "Ignorowane grupy (oddzielone przecinkami, opcjonalnie)",
+              "placeholder": "np. ID grup serwera Bota Muzycznego / Zespołu — ci klienci nigdy nie otrzymują wiadomości powitalnej"
             },
             "teamGroupIds": {
               "label": "Grupy zespołu dla {{temp.teamOnline}} (oddzielone przecinkami, opcjonalnie)"
@@ -5887,7 +5907,8 @@
               "label": "Szablon nazwy kanału"
             },
             "channelDescriptionTemplate": {
-              "label": "Szablon opisu kanału (opcjonalny)"
+              "label": "Szablon opisu kanału (opcjonalny)",
+              "placeholder": "np. Prywatny kanał użytkownika {{temp.joinerInfo.0.client_nickname}}, utworzony {{time.date}}"
             },
             "privateChannelType": {
               "label": "Typ kanału prywatnego",
@@ -5949,7 +5970,8 @@
               }
             },
             "excludeGroupIds": {
-              "label": "Wykluczone ID grup (oddzielone przecinkami)"
+              "label": "Wykluczone ID grup (oddzielone przecinkami)",
+              "placeholder": "np. ID grupy bota"
             },
             "pollInterval": {
               "label": "Interwał sprawdzania",

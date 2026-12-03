@@ -270,6 +270,8 @@ export interface BotLogSettings {
   maxConcurrentPerFlow: number;
   /** Longest total runtime of one execution in minutes; 0 = no limit. */
   maxRuntimeMinutes: number;
+  /** Seconds between two reads of the client list for the recording triggers. */
+  recordingPollSeconds: number;
 }
 
 /** Limits on incoming webhook calls, checked before the body is read. */
@@ -296,6 +298,7 @@ export interface BotLogSettingsResponse extends BotLogSettings {
     retentionMin: number; retentionMax: number; maxRowsMin: number; maxRowsMax: number;
     maxConcurrentMin: number; maxConcurrentMax: number;
     maxRuntimeMin: number; maxRuntimeMax: number;
+    recordingPollMin: number; recordingPollMax: number;
   };
   /** Current row counts, for the panel. */
   executionCount: number;

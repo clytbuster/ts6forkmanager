@@ -235,3 +235,22 @@ test('update: values come from the installed flow, local edits and new capabilit
   assert.equal(flowTemplateUpdate({ ...v1, version: '0.9.0' }, { id: 4, name: 'Mine', enabled: true, flowData: installed }, null).relation, 'older');
   assert.deepEqual(addedCapabilities(flowCapabilities(v1.flow.nodes), flowCapabilities(v1.flow.nodes)), []);
 });
+
+test('recording trigger exports and imports; its exclusion lists become inputs', () => {
+  const flow = {
+    nodes: [
+      { id: 'n1', type: 'trigger_recording', label: 'Recording Started', config: { recordingEvent: 'started', excludeServerGroups: '6, 9', excludeChannels: '12' }, x: 0, y: 0 },
+      { id: 'n2', type: 'action_kick', label: 'Kick', config: { reason: 'No recording' }, x: 200, y: 0 },
+    ],
+    edges: [{ id: 'e1', source: 'n1', sourcePort: 'out', target: 'n2', targetPort: 'in' }],
+  };
+  const { template } = flowToTemplate(flow, { name: 'Recording Guard' });
+  const check = parseFlowTemplate(JSON.stringify(template));
+  assert.ok(check.ok, check.ok ? '' : check.errors.join('\n'));
+  const byKey = Object.fromEntries(check.template.inputs.map((i) => [i.key, i]));
+  assert.deepEqual(byKey.servergroup1.targets, [{ node: 'n1', field: 'excludeServerGroups' }]);
+  assert.deepEqual(byKey.channel1.targets, [{ node: 'n1', field: 'excludeChannels' }]);
+  const { flowData, missing, invalid } = templateToFlowData(check.template, { servergroup1: '20', channel1: '30' });
+  assert.deepEqual([missing, invalid], [[], []]);
+  assert.deepEqual(flowData.nodes[0].config, { recordingEvent: 'started', excludeServerGroups: '20', excludeChannels: '30' });
+});

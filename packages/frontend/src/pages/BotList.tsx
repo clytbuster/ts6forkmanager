@@ -43,7 +43,19 @@ export default function BotList() {
   const [newName, setNewName] = useState('');
   const [newDesc, setNewDesc] = useState('');
 
+  const [confirmDeletesId, setConfirmDeletesId] = useState<number | null>(null);
+
   const bots = Array.isArray(data) ? data : [];
+
+  const toggle = (id: number, enabled: boolean, confirmDeletes?: boolean) => toggleBot.mutate({ id, enabled, confirmDeletes }, {
+    onSuccess: () => { setConfirmDeletesId(null); toast.success(enabled ? t('pages.botList.enabled') : t('pages.botList.disabled')); },
+    onError: (err: any) => {
+      const code = err?.response?.data?.code;
+      // A flow that really deletes (dry run off) is switched on only after one more confirmation.
+      if (code === 'CONFIRM_DELETES') return setConfirmDeletesId(id);
+      toast.error(code === 'APPROVAL_REQUIRED' ? t('pages.botList.approvalRequired') : err?.response?.data?.error ?? t('components.bulkResult.unknownError'));
+    },
+  });
 
   if (isLoading) return <PageLoader />;
 
@@ -81,11 +93,7 @@ export default function BotList() {
                   <div className="flex items-center gap-2">
                     <Switch
                       checked={bot.enabled}
-                      onCheckedChange={(enabled) => toggleBot.mutate({ id: bot.id, enabled }, {
-                        onSuccess: () => toast.success(enabled ? t('pages.botList.enabled') : t('pages.botList.disabled')),
-                        onError: (err: any) => toast.error(err?.response?.data?.code === 'APPROVAL_REQUIRED'
-                          ? t('pages.botList.approvalRequired') : err?.response?.data?.error ?? t('components.bulkResult.unknownError')),
-                      })}
+                      onCheckedChange={(enabled) => toggle(bot.id, enabled)}
                     />
                   </div>
                 </div>
@@ -193,6 +201,17 @@ export default function BotList() {
         serverConfigId={selectedConfigId ?? null}
         sid={selectedSid || 1}
         onImported={(id) => { qc.invalidateQueries({ queryKey: ['bots'] }); navigate(`/bots/${id}`); }}
+      />
+
+      <ConfirmDialog
+        open={confirmDeletesId !== null}
+        onOpenChange={() => setConfirmDeletesId(null)}
+        title={t('pages.botList.confirmDeletesTitle')}
+        description={t('pages.botList.confirmDeletesDescription')}
+        confirmLabel={t('pages.botList.confirmDeletesConfirm')}
+        loading={toggleBot.isPending}
+        onConfirm={() => { if (confirmDeletesId !== null) toggle(confirmDeletesId, true, true); }}
+        destructive
       />
 
       {/* Delete Confirm */}

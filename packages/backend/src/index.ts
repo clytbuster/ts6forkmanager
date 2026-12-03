@@ -28,6 +28,7 @@ import { startBotLogPruner } from './utils/bot-log-retention.js';
 import { loadWebhookSettings } from './utils/webhook-settings.js';
 import { TsLoginJournal } from './ts-client/ts-login-journal.js';
 import { RaidProtectionService } from './utils/raid-protection.js';
+import { RankSystemService } from './utils/rank-system.js';
 import { GeoIpService } from './utils/geoip.js';
 import { canonicalAddress, clientIpOfUpgrade, IpBanService } from './utils/ip-bans.js';
 import { TsBanLookup } from './utils/ts-ip-ban.js';
@@ -209,6 +210,10 @@ async function main() {
   const raid = new RaidProtectionService({ prisma, pool: connectionPool, ownBotUids: () => voiceBotManager.ownIdentityUids(), journalStatus: () => tsLoginJournal.status() });
   raidProtection = raid;
   app.locals.raidProtection = raid;
+  // Rank system (roadmap #38/#39): one client list per tick on every virtual server where it is switched on.
+  const rankSystem = new RankSystemService({ prisma, pool: connectionPool });
+  botEngine.setRankSystem(rankSystem);
+  app.locals.rankSystem = rankSystem;
 
   // One place that tells everything holding per-connection state (pool, flows,
   // SSH sessions, music bots, console listeners, samplers, the connection journal) when a server
@@ -247,6 +252,7 @@ async function main() {
   await raid.start();
   // The connection journal's TeamSpeak side. Also not awaited: its first pass asks every connection.
   void tsLoginJournal.start();
+  await rankSystem.start();
 
   server.listen(config.port, () => {
     console.log(`[TS6 WebUI] Backend running on http://localhost:${config.port}`);
@@ -264,6 +270,7 @@ async function main() {
     // Stops listening; sessions stay open in the database, the next start finds them again.
     await tsLoginJournal.destroy();
     await raid.stop();
+    await rankSystem.stop();
     geoIp.destroy();
     await ipBans.destroy();
     await voiceBotManager.stopAll();

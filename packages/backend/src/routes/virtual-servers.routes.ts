@@ -143,7 +143,7 @@ virtualServerRoutes.delete('/:sid', requireRole('admin'), async (req: Request, r
 
     const result: VirtualServerDeleteResult = { deleted: true, backup, cleanup: null };
     try {
-      result.cleanup = await cleanUpDeletedVirtualServer({ prisma: req.app.locals.prisma, botEngine: req.app.locals.botEngine, raid: req.app.locals.raidProtection }, configId, sid);
+      result.cleanup = await cleanUpDeletedVirtualServer({ prisma: req.app.locals.prisma, botEngine: req.app.locals.botEngine, raid: req.app.locals.raidProtection, ranks: req.app.locals.rankSystem }, configId, sid);
     } catch (err) {
       // TeamSpeak has deleted the server already: say what is left instead of a failure.
       result.cleanupError = (err as Error).message;

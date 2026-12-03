@@ -19,6 +19,9 @@ import { serverGroupRoutes } from './routes/server-groups.routes.js';
 import { temporaryGroupRoutes } from './routes/temporary-groups.routes.js';
 import { supportQueueRoutes } from './routes/support-queue.routes.js';
 import { raidProtectionRoutes } from './routes/raid-protection.routes.js';
+import { rankSystemRoutes } from './routes/rank-system.routes.js';
+import { portalErrors, portalRoutes } from './routes/portal.routes.js';
+import { portalAdminRoutes } from './routes/portal-admin.routes.js';
 import { channelGroupRoutes } from './routes/channel-groups.routes.js';
 import { permissionRoutes } from './routes/permissions.routes.js';
 import { banRoutes } from './routes/bans.routes.js';
@@ -58,6 +61,10 @@ import { changeLogRoutes } from './routes/change-log.routes.js';
 import { backupRoutes, backupDownloadRoutes } from './routes/backups.routes.js';
 import { changeLogMiddleware } from './middleware/change-log.js';
 import { recordRateLimitHit } from './utils/connection-journal.js';
+
+/** Self-service portal requests per address and 15 minutes: sign-in steps, and token refreshes on their own. */
+export const PORTAL_SIGN_IN_LIMIT = 20;
+export const PORTAL_REFRESH_LIMIT = 120;
 
 export function createApp(): Express {
   const app = express();
@@ -118,6 +125,22 @@ export function createApp(): Express {
 
   // Public widget routes (unauthenticated — embeddable on external sites)
   app.use('/api/widget', widgetPublicRoutes);
+
+  // Self-service portal for TeamSpeak users (roadmap #28/#29): its own sign-in and tokens, never accepted
+  // by authMiddleware (see utils/portal-auth.ts). Sign-in attempts and token refreshes are limited per
+  // address, each on its own (stage 2, his decision 7): many signed-in users behind one address (mobile
+  // network, LAN party) refresh about every 15 minutes and must not use up the sign-in attempts. The
+  // per-identity limit sits in utils/portal-codes.ts.
+  const portalLimit = (max: number) => rateLimit({
+    windowMs: 15 * 60 * 1000,
+    max,
+    standardHeaders: true,
+    legacyHeaders: false,
+    message: { error: 'Too many attempts, please try again later' },
+  });
+  app.use('/api/portal/login', portalLimit(PORTAL_SIGN_IN_LIMIT));
+  app.use('/api/portal/auth', portalLimit(PORTAL_REFRESH_LIMIT));
+  app.use('/api/portal', portalRoutes, portalErrors);
 
   // One-time file download links (unauthenticated — the link itself is the
   // credential, see file-downloads.routes.ts)
@@ -208,11 +231,23 @@ export function createApp(): Express {
     { method: 'POST', path: '/cases/:id/close', permission: 'clients.move' },
   ]);
   // Raid protection (R15): seen like kicking a client; switched on and set up by admins only.
+  // Self-service portal setup and linked identities: admin-only.
+  serverScoped('vs/:sid/portal', portalAdminRoutes);
   serverScoped('vs/:sid/raid-protection', raidProtectionRoutes, [
     { method: 'GET', path: '/', permission: 'clients.kick' },
     { method: 'GET', path: '/incidents', permission: 'clients.kick' },
     { method: 'GET', path: '/incidents/:id', permission: 'clients.kick' },
     { method: 'POST', path: '/stop', permission: 'clients.kick' },
+  ]);
+  // Rank system (roadmap #38/#39): it gives server groups, so its own escalating permission.
+  serverScoped('vs/:sid/ranks', rankSystemRoutes, [
+    { method: 'GET', path: '/', permission: 'ranks.manage' },
+    { method: 'PUT', path: '/', permission: 'ranks.manage' },
+    { method: 'GET', path: '/flow-import', permission: 'ranks.manage' },
+    { method: 'POST', path: '/flow-import', permission: 'ranks.manage' },
+    { method: 'GET', path: '/members', permission: 'ranks.manage' },
+    { method: 'GET', path: '/members/:cldbid/history', permission: 'ranks.manage' },
+    { method: 'POST', path: '/members/:cldbid/adjust', permission: 'ranks.manage' },
   ]);
   serverScoped('vs/:sid/channel-groups', channelGroupRoutes, [
     { method: 'GET', path: '/', permission: 'groups.members' },

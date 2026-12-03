@@ -30,7 +30,8 @@ export type TriggerNodeData =
   | CronTriggerData
   | WebhookTriggerData
   | CommandTriggerData
-  | SupportTriggerData;
+  | SupportTriggerData
+  | RecordingTriggerData;
 
 export interface EventTriggerData {
   triggerType: 'event';
@@ -67,6 +68,19 @@ export interface SupportTriggerData {
   queueId?: string;
 }
 
+/**
+ * A client starts or stops TeamSpeak's built-in recording. TeamSpeak sends no query event for
+ * it, so the backend reads `clientlist -voice` on a timer (no SSH needed). Every voice client in
+ * every channel counts; the exclusions are comma lists of ids. Event data: RECORDING_TRIGGER_FIELDS.
+ */
+export interface RecordingTriggerData {
+  triggerType: 'recording';
+  label: string;
+  recordingEvent: 'started' | 'stopped';
+  excludeServerGroups?: string;
+  excludeChannels?: string;
+}
+
 export interface CommandTriggerData {
   triggerType: 'command';
   label: string;
@@ -100,7 +114,28 @@ export type ActionNodeData =
   | GenerateCodeActionData
   | CountOnlineInGroupsActionData
   | ListMembershipActionData
-  | SupportEnqueueActionData;
+  | SupportEnqueueActionData
+  | ExclusiveGroupsActionData
+  | ServerNameActionData
+  | InactiveChannelsActionData
+  | InactiveClientsActionData
+  | RankBonusActionData
+  | ChannelPoolActionData;
+
+/**
+ * Gives (or, negative, takes away) rank-system time to one client (roadmap #38/#39 stage 3). Only while
+ * the rank system runs on the virtual server; positive amounts count against its daily bonus cap. The
+ * change is kept with the flow's name and the reason, and the client's tier group follows at once.
+ */
+export interface RankBonusActionData {
+  actionType: 'rankBonus';
+  label: string;
+  /** The client's database ID, usually {{event.client_database_id}}. */
+  clientDbId: string;
+  /** Hours, may be negative; placeholders allowed. */
+  hours: string;
+  reason: string;
+}
 
 export interface KickActionData {
   actionType: 'kick';
@@ -203,6 +238,12 @@ export interface AfkMoverActionData {
   idleThresholdSeconds: number;
   exemptGroupIds?: string;
   exemptChannelIds?: string;
+  /**
+   * Only clients muted this way: 'input' (microphone), 'output' (speakers), 'any' (either one).
+   * Unset or '' = everyone idle long enough. Muting resets TeamSpeak's idle time (measured), so
+   * "muted and idle for N seconds" means muted for at least N seconds without doing anything else.
+   */
+  mutedOnly?: '' | 'input' | 'output' | 'any';
 }
 
 export interface IdleKickerActionData {
@@ -265,6 +306,83 @@ export interface CountOnlineInGroupsActionData {
   excludeChannelIds?: string;
   /** Temp variable name to store the resulting count under (as a number, referenced via {{temp.<storeAs>}}). */
   storeAs: string;
+  /** Optional temp variable for the counted clients' nicknames, sorted, one per line ('' when nobody). */
+  storeNamesAs?: string;
+  /** Clients marked away are not counted (and not named). */
+  skipAway?: boolean;
+}
+
+/**
+ * Server groups that exclude each other, listed by priority (first = kept): a client in more
+ * than one keeps the first listed and loses the others. Covers offline members too
+ * (servergroupclientlist), unless `onlyTriggeringClient` limits it to the event's client.
+ */
+export interface ExclusiveGroupsActionData {
+  actionType: 'exclusiveGroups';
+  label: string;
+  /** Comma-separated server group IDs, highest priority first. */
+  groupIds: string;
+  /** Only the client of the triggering event (event.client_database_id + client_servergroups), no reads. */
+  onlyTriggeringClient?: boolean;
+}
+
+/** Sets virtualserver_name, nothing else; cut to TeamSpeak's 64 characters, skipped when unchanged. */
+export interface ServerNameActionData {
+  actionType: 'serverName';
+  label: string;
+  /** Name template, placeholders allowed. */
+  name: string;
+}
+
+/**
+ * Deletes channels below the given parents that have been empty for `inactiveDays` (at most 50 per
+ * run). The last use per channel is kept in the flow's storage, because TeamSpeak's seconds_empty
+ * restarts at server start. Dry run (the default) only logs which channels it would delete.
+ */
+export interface InactiveChannelsActionData {
+  actionType: 'inactiveChannels';
+  label: string;
+  /** Comma-separated parent channel IDs; only their direct sub-channels are looked at. */
+  parentChannelIds: string;
+  inactiveDays: number;
+  /** Permanent channels too; otherwise only semi-permanent ones. */
+  includePermanent?: boolean;
+  protectedChannelIds?: string;
+  /** false only when explicitly switched off. */
+  dryRun: boolean;
+}
+
+/**
+ * Deletes client database entries not connected for `inactiveDays` (at most 50 per run), never
+ * members of `exemptGroupIds`. Dry run (the default) only logs whom it would delete.
+ */
+export interface InactiveClientsActionData {
+  actionType: 'inactiveClients';
+  label: string;
+  inactiveDays: number;
+  exemptGroupIds?: string;
+  /** false only when explicitly switched off. */
+  dryRun: boolean;
+}
+
+/**
+ * Keeps `minFree` empty channels named after `nameTemplate` below a parent: creates the lowest free
+ * numbers up to `maxChannels`, and (unless `removeExtra` is false) deletes empty ones beyond
+ * `minFree`, highest numbers first. Only direct sub-channels whose name matches the template count.
+ */
+export interface ChannelPoolActionData {
+  actionType: 'channelPool';
+  label: string;
+  parentChannelId: string;
+  /** Must contain {n}, e.g. "Talk {n}". */
+  nameTemplate: string;
+  minFree: number;
+  maxChannels: number;
+  /** 'semi' (default) or 'permanent'. */
+  channelKind?: 'semi' | 'permanent';
+  /** 0 or unset = unlimited. */
+  maxClients?: number;
+  removeExtra: boolean;
 }
 
 /** Moves the triggering client (event.clid) into a support queue's waiting channel; the queue job then queues them. */

@@ -14,6 +14,7 @@ This is a pnpm workspace with four packages under `packages/*`:
 - **`common`** — shared TypeScript types/constants used by both backend and frontend.
 
 ## Setting up a dev environment
+You need Node.js 22.22 or newer (CI and the Docker images use Node 24) and pnpm. The sidecar needs Go (the version in `packages/sidecar/go.mod`); some of its tests also need `ffmpeg` on the PATH.
 
 ```bash
 pnpm install
@@ -37,7 +38,7 @@ For the sidecar, work in `packages/sidecar` directly with the normal Go toolchai
 - `pnpm typecheck` (from the repo root) is the main automated check for backend/frontend/common. `pnpm test` runs the backend's unit tests (`*.test.ts` next to the code, Node's built-in `node:test` via `tsx`) and the frontend's (`packages/frontend/test/`); common has none yet. The Go sidecar has its own tests: `cd packages/sidecar && go test ./...`. CI (`.github/workflows/ci.yml`) runs `pnpm typecheck`, `pnpm test`, the sidecar's Go tests and the frontend production build (`pnpm --filter @ts6/frontend build`) on every PR.
 - If you can, actually run the feature you changed against a real TeamSpeak server rather than relying on typecheck alone — a surprising number of bugs here only show up against the real protocol.
 - Keep PRs focused on one change. A bug fix doesn't need to bring along an unrelated refactor.
-- Update [CHANGELOG.md](CHANGELOG.md) with a short entry (one or two sentences: what changed for the people using it, the component versions, and a link to the PR) at the top of the current month's section, in the same style as the existing entries — details belong in the PR description. If you're not sure how to phrase it, a rough description is still helpful — it can be tightened up in review.
+- Update [CHANGELOG.md](CHANGELOG.md) with a short entry in the current month's section, at the top of the fitting subsection (New Features, Improvements, Security or Bug Fixes; anything an admin has to do when updating goes under Upgrade Notes). Follow the existing entries: **bold title** — what changed for the people using it — *the component versions* — link to the PR. Details belong in the PR description. If you're not sure how to phrase it, a rough description is still helpful — it can be tightened up in review.
 - If your change is user-visible, mention in the PR description whether backend, frontend, and/or sidecar need a version bump (each is versioned independently) — again, doesn't have to be exact, just flag it.
 
 ## Code style
@@ -45,6 +46,7 @@ For the sidecar, work in `packages/sidecar` directly with the normal Go toolchai
 - TypeScript throughout backend/frontend/common; relative imports in the backend need explicit `.js` extensions (ESM requirement).
 - No enforced linter currently (`pnpm lint` is a no-op) — match the style of the surrounding code.
 - Frontend UI is built from the existing Radix-based primitives in `packages/frontend/src/components/ui` rather than raw HTML elements or a new component library.
+- No hard-coded UI text: new strings go through i18next with a key in `packages/frontend/src/locales/en/translation.json` (English is the source language), and in `de/translation.json` too if you can — otherwise it gets added in review. Don't edit the other languages; they come from [Crowdin](https://crowdin.com/project/ts6forkmanager).
 
 ## Questions about a specific area
 

@@ -57,6 +57,8 @@ i18n
   .init({
     resources,
     fallbackLng: 'en',
+    // Crowdin exports untranslated strings as "" - show English instead of a blank.
+    returnEmptyString: false,
     supportedLngs: SUPPORTED_LANGUAGES,
     interpolation: { escapeValue: false },
     detection: {

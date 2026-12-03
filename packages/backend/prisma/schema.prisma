@@ -241,6 +241,50 @@ model SupportCase {
 
 // How clients hear about their temporary memberships, per connection and virtual server (admin only).
 // No row = the defaults (TEMP_GROUP_NOTICE_DEFAULTS in common).
+// Self-service portal (roadmap #28/#29), per virtual server: on/off, who may sign in, the code message.
+// PortalSettings in common, as JSON. No row = portal off.
+model PortalSettings {
+  id             Int            @id @default(autoincrement())
+  serverConfigId Int
+  sid            Int
+  settings       String
+  updatedAt      DateTime       @updatedAt
+  serverConfig   TsServerConfig @relation(fields: [serverConfigId], references: [id], onDelete: Cascade)
+
+  @@unique([serverConfigId, sid])
+}
+
+// A TeamSpeak identity that proved itself with a one-time code: the portal's own account, kept
+// apart from User on purpose (its tokens are signed with another key, see utils/portal-auth.ts).
+model PortalUser {
+  id             Int                  @id @default(autoincrement())
+  serverConfigId Int
+  sid            Int
+  uid            String
+  cldbid         Int
+  nickname       String
+  createdAt      DateTime             @default(now())
+  lastLoginAt    DateTime             @default(now())
+  serverConfig   TsServerConfig       @relation(fields: [serverConfigId], references: [id], onDelete: Cascade)
+  refreshTokens  PortalRefreshToken[]
+
+  @@unique([serverConfigId, sid, uid])
+}
+
+// Same rotation and reuse detection as RefreshToken; the token is stored as its SHA-256 only.
+model PortalRefreshToken {
+  id           Int        @id @default(autoincrement())
+  tokenHash    String     @unique
+  portalUserId Int
+  portalUser   PortalUser @relation(fields: [portalUserId], references: [id], onDelete: Cascade)
+  family       String
+  replacedBy   String?
+  expiresAt    DateTime
+  createdAt    DateTime   @default(now())
+
+  @@index([portalUserId])
+}
+
 model TemporaryGroupNoticeSettings {
   id             Int            @id @default(autoincrement())
   serverConfigId Int
@@ -317,9 +361,14 @@ model TsServerConfig {
   protectedGroups ProtectedServerGroup[]
   temporaryGroups TemporaryServerGroup[]
   temporaryGroupNotices TemporaryGroupNoticeSettings[]
+  portalSettings PortalSettings[]
+  portalUsers    PortalUser[]
   supportQueues SupportQueue[]
   raidProtections RaidProtection[]
   raidIncidents   RaidIncident[]
+  rankSystems     RankSystem[]
+  rankMembers     RankMember[]
+  rankAdjustments RankAdjustment[]
   botFlows      BotFlow[]
   botLogs       BotExecutionLog[]
   musicBots     MusicBot[]
@@ -981,4 +1030,69 @@ model IpBan {
   lastBlockedAt DateTime?
 
   @@index([expiresAt])
+}
+
+// Rank system of one virtual server (roadmap #38/#39): off until switched on.
+model RankSystem {
+  id             Int            @id @default(autoincrement())
+  serverConfigId Int
+  sid            Int
+  enabled        Boolean        @default(false)
+  // RankSettings in common, as JSON.
+  settings       String
+  updatedAt      DateTime       @updatedAt
+  serverConfig   TsServerConfig @relation(fields: [serverConfigId], references: [id], onDelete: Cascade)
+
+  @@unique([serverConfigId, sid])
+}
+
+// One client's counted time on one virtual server, by database id (the UID is checked against it).
+model RankMember {
+  id             Int            @id @default(autoincrement())
+  serverConfigId Int
+  sid            Int
+  cldbid         Int
+  // Null for a time taken over from an old flow until the client is seen.
+  uid            String?
+  nickname       String         @default("")
+  // Weighted active time in seconds: what the tiers use.
+  seconds        Float          @default(0)
+  // Active time in seconds without the group factors.
+  activeSeconds  Float          @default(0)
+  // In an excluded group when last seen: not counted, not shown, no decay.
+  excluded       Boolean        @default(false)
+  lastSeenAt     DateTime?
+  lastActiveAt   DateTime?
+  // The last drop by inactivity; the next one needs decayDays after the later of this and lastActiveAt.
+  decayedAt      DateTime?
+  // Bonus rules (stage 3): when the daily bonus was last given, and the run of days in a row with active
+  // time (streakDayAt = the last day counted).
+  dailyBonusAt   DateTime?
+  streakDays     Int            @default(0)
+  streakDayAt    DateTime?
+  createdAt      DateTime       @default(now())
+  updatedAt      DateTime       @updatedAt
+  serverConfig   TsServerConfig @relation(fields: [serverConfigId], references: [id], onDelete: Cascade)
+
+  @@unique([serverConfigId, sid, cldbid])
+  @@index([serverConfigId, sid, seconds])
+}
+
+// Every change to a time that was not counted: taken over from a flow, dropped by inactivity, a new
+// identity on a reused database id; later manual corrections and bonuses.
+model RankAdjustment {
+  id             Int            @id @default(autoincrement())
+  serverConfigId Int
+  sid            Int
+  cldbid         Int
+  deltaSeconds   Float
+  // flow-import | decay | identity-changed | manual | bonus
+  source         String
+  reason         String         @default("")
+  userId         Int?
+  username       String
+  createdAt      DateTime       @default(now())
+  serverConfig   TsServerConfig @relation(fields: [serverConfigId], references: [id], onDelete: Cascade)
+
+  @@index([serverConfigId, sid, cldbid])
 }

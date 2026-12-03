@@ -80,7 +80,8 @@
       "serverAdmin": "Serveradministrator",
       "moderator": "Moderator",
       "musicOperator": "Musik-Operator",
-      "custom": "Eigene Rolle"
+      "custom": "Eigene Rolle",
+      "portal": "Self-Service-Portal"
     }
   },
   "nav": {
@@ -141,6 +142,7 @@
       "complaints": "Beschwerden",
       "support": "Support-Warteschlange",
       "raidProtection": "Raid-Schutz",
+      "portal": "Self-Service-Portal",
       "messages": "Nachrichten",
       "serverLogs": "Server-Logs",
       "queryConsole": "Query-Konsole",
@@ -149,11 +151,176 @@
       "advancedSettings": "Erweiterte Einstellungen",
       "musicRequestHistory": "Musikanfragen-Verlauf",
       "botFlows": "Bot-Flows",
-      "musicBots": "Musik-Bots"
+      "musicBots": "Musik-Bots",
+      "rankSystem": "Rangsystem"
     }
   },
   "layout": {},
+  "portal": {
+    "loading": "Lädt…",
+    "notAvailableHere": "Diese Funktion steht dir nicht zur Verfügung, oder es gibt sie nicht.",
+    "nav": {
+      "label": "Portal-Funktionen"
+    },
+    "features": {
+      "profile": {
+        "name": "Mein Profil",
+        "description": "Nickname, Online-Status, Servergruppen und eindeutige ID."
+      },
+      "groups": {
+        "name": "Gruppen",
+        "description": "Server-Gruppen, die der Admin freigegeben hat, selbst nehmen und wieder abgeben."
+      },
+      "rank": {
+        "name": "Rang",
+        "description": "Nutzer sehen ihre eigene aktive Zeit, ihre Stufe und wie weit es bis zur nächsten ist; auf Wunsch die Top 10."
+      }
+    },
+    "privacy": {
+      "title": "Datenschutz",
+      "text": "Bei der Anmeldung schickt dir der Server den Code als Privatnachricht in TeamSpeak. Der Betreiber dieses Portals speichert deine eindeutige ID, deinen Nickname, deine Datenbank-ID auf dem TeamSpeak-Server sowie wann du dich verknüpft und zuletzt angemeldet hast. Dein Browser behält die Anmeldung bis zum Abmelden und die Sprache; Cookies werden keine gesetzt."
+    },
+    "footer": {
+      "label": "Angaben des Betreibers",
+      "privacy": "Datenschutzerklärung",
+      "imprint": "Impressum"
+    },
+    "title": "Self-Service-Portal",
+    "signOut": "Abmelden",
+    "notAvailable": "Das Self-Service-Portal ist auf diesem Server nicht verfügbar.",
+    "signIn": {
+      "title": "Mit deiner TeamSpeak-Identität anmelden",
+      "intro": "Bleib mit dem TeamSpeak-Server verbunden. Du bekommst einen einmaligen Code als Privatnachricht in TeamSpeak.",
+      "server": "Server",
+      "identity": "Nickname oder eindeutige ID",
+      "identityHint": "Dein aktueller Nickname auf dem Server (genau wie angezeigt) oder deine eindeutige ID.",
+      "sendCode": "Code senden",
+      "sent": "Wenn diese Identität gerade auf dem Server online ist und das Portal nutzen darf, hat sie eben eine Privatnachricht mit einem Code bekommen. Nichts angekommen? Verbinde dich mit dem Server und versuche es erneut.",
+      "code": "Code aus der Privatnachricht",
+      "confirm": "Anmelden",
+      "back": "Zurück"
+    },
+    "profile": {
+      "online": "Online",
+      "offline": "Offline",
+      "uid": "Eindeutige ID",
+      "groups": "Servergruppen",
+      "noGroups": "Keine",
+      "linkedAt": "Verknüpft seit"
+    },
+    "errors": {
+      "featureOff": "Diese Funktion ist ausgeschaltet.",
+      "featureNotAllowed": "Deine Servergruppen geben keinen Zugang zu dieser Funktion.",
+      "tooMany": "Zu viele Versuche. Bitte warte ein paar Minuten.",
+      "wrongCode": "Der Code ist falsch oder nicht mehr gültig. Fordere bei Bedarf einen neuen an.",
+      "notAllowed": "Deine Servergruppen geben keinen Zugang zum Portal.",
+      "off": "Das Portal ist auf diesem Server ausgeschaltet.",
+      "unreachable": "Der TeamSpeak-Server ist gerade nicht erreichbar. Bitte versuche es später erneut.",
+      "generic": "Etwas ist schiefgelaufen. Bitte versuche es erneut."
+    },
+    "groups": {
+      "intro": "Schalte eine Gruppe an, um beizutreten, und aus, um sie zu verlassen. TeamSpeak zeigt die Änderung sofort.",
+      "limitInfo": "Du hast {{held}} von höchstens {{max}} dieser Gruppen.",
+      "none": "Hier gibt es gerade keine Gruppen zur Auswahl.",
+      "temporary": "Läuft ab",
+      "temporaryHint": "Eine Gruppe mit „Läuft ab“ hast du befristet bekommen; sie endet von selbst und lässt sich hier nicht entfernen.",
+      "added": "Du bist jetzt in „{{name}}“.",
+      "removed": "Du hast „{{name}}“ verlassen.",
+      "alreadyIn": "Du warst schon in „{{name}}“.",
+      "alreadyOut": "Du warst schon nicht mehr in „{{name}}“.",
+      "errors": {
+        "notSelectable": "Diese Gruppe kann hier nicht (mehr) gewählt werden.",
+        "limit": "Du hast schon {{max}} dieser Gruppen. Verlasse zuerst eine.",
+        "temporary": "Diese Gruppe läuft von selbst ab und lässt sich hier nicht entfernen.",
+        "power": "Diese Gruppe kann gerade nicht vergeben werden. Bitte wende dich an einen Admin.",
+        "tooFast": "Zu viele Änderungen: höchstens {{max}} pro Minute. Bitte warte kurz."
+      }
+    },
+    "rank": {
+      "notRunning": "Auf diesem Server wird gerade keine Zeit gezählt.",
+      "excluded": "Deine Servergruppen nehmen nicht an der Rangliste teil.",
+      "ownTitle": "Deine Zeit",
+      "hours": "{{hours}} h",
+      "tier": "Dein Rang: {{name}}",
+      "noTier": "Noch kein Rang",
+      "place": "Platz {{place}}",
+      "progressLabel": "Fortschritt bis {{name}}",
+      "next": "Noch {{hours}} h bis {{name}}",
+      "top": "Du hast den höchsten Rang erreicht.",
+      "howCounted": "Es zählt nur aktive Zeit: Zeit, in der du lange untätig, stummgeschaltet oder abwesend bist, zählt auf diesem Server eventuell nicht.",
+      "leaderboard": "Top 10",
+      "leaderboardEmpty": "Noch niemand hat gezählte Zeit.",
+      "you": "du"
+    }
+  },
   "pages": {
+    "portalSettings": {
+      "unknownGroup": "Gruppe #{{id}} (nicht mehr auf dem Server)",
+      "hosting": {
+        "title": "Für alle erreichbar",
+        "public": "Jeder, der die Adresse dieses Managers erreicht, kann das Portal und seine Anmeldeseite öffnen. Die Anmeldeseite listet nur die virtuellen Server, deren Portal an ist.",
+        "proxy": "Die Anmelde-Limits zählen pro Besucheradresse. Hinter einem Reverse-Proxy muss TRUST_PROXY zu deinem Aufbau passen (prüfen unter Einstellungen → Netzwerk), sonst teilen sich alle Nutzer ein Limit und sperren sich gegenseitig aus.",
+        "private": "Soll die Admin-Oberfläche nicht aus dem Internet erreichbar sein, kann der Proxy nach außen nur das Portal durchlassen.",
+        "wiki": "Wie, steht im Wiki"
+      },
+      "legal": {
+        "title": "Links für deine Nutzer",
+        "hint": "Optional. Erscheinen unten auf jeder Portal-Seite, zum Beispiel deine Datenschutzerklärung und dein Impressum.",
+        "privacy": "Datenschutzerklärung (Adresse)",
+        "imprint": "Impressum (Adresse)",
+        "invalid": "Gib eine vollständige Adresse ein, die mit https:// oder http:// beginnt."
+      },
+      "features": {
+        "title": "Funktionen",
+        "hint": "Welche Funktionen des Portals an sind und für wen. Neue Funktionen starten ausgeschaltet.",
+        "alwaysOn": "Immer an",
+        "on": "An",
+        "groupsHint": "Nur für Mitglieder der angehakten Servergruppen. Nichts angehakt = alle, die sich anmelden dürfen.",
+        "more": "Weitere Funktionen erscheinen hier, sobald es sie gibt."
+      },
+      "intro": "Ein optionaler Bereich für normale TeamSpeak-Nutzer, getrennt von dieser Admin-Oberfläche. Ein Nutzer meldet sich mit seiner TeamSpeak-Identität an: Das Portal schickt einen einmaligen Code als Privatnachricht an jede Verbindung dieser Identität, der Nutzer muss also online sein. Angemeldete Nutzer sehen nur ihre eigenen Daten und erreichen die Admin-Oberfläche nie.",
+      "settingsTitle": "Einstellungen für diesen virtuellen Server",
+      "enabled": "Portal an",
+      "address": "Adresse für deine Nutzer:",
+      "groups": "Wer sich anmelden darf",
+      "groupsHint": "Nur Mitglieder der angehakten Servergruppen. Nichts angehakt = jede Identität auf diesem virtuellen Server.",
+      "message": "Nachricht mit dem Code",
+      "messageHint": "Wird als Privatnachricht in TeamSpeak geschickt; {{placeholder}} wird durch den Code ersetzt. Absender ist der Nickname des Query-Logins dieser Verbindung.",
+      "messageMissingCode": "Die Nachricht muss {{placeholder}} enthalten.",
+      "defaultMessage": "Standardtext",
+      "saved": "Portal-Einstellungen gespeichert",
+      "linksTitle": "Verknüpfte Identitäten",
+      "noLinks": "Noch keine Identität verknüpft.",
+      "columns": {
+        "nickname": "Nickname",
+        "uid": "Eindeutige ID",
+        "linked": "Verknüpft",
+        "lastSignIn": "Letzte Anmeldung"
+      },
+      "unlink": "Verknüpfung lösen",
+      "unlinkTitle": "Verknüpfung lösen?",
+      "unlinkDescription": "{{nickname}} wird sofort aus dem Portal abgemeldet. Mit einem neuen Code ist eine neue Verknüpfung möglich, solange das Portal die Identität zulässt.",
+      "unlinked": "Verknüpfung gelöst",
+      "groupSelection": {
+        "title": "Wählbare Gruppen",
+        "hint": "Hake die Server-Gruppen an, die sich Nutzer selbst geben und wieder nehmen dürfen. Die Standard-Gruppe und geschützte Gruppen sind nie wählbar.",
+        "checkFailed": "Die Server-Gruppen konnten nicht von TeamSpeak gelesen werden.",
+        "blocked": {
+          "default": "Die Standard-Gruppe dieses virtuellen Servers: nie wählbar.",
+          "protected": "Eine geschützte Gruppe: nie wählbar."
+        },
+        "tooPowerful": "Der Verbindung, die die Gruppen vergibt, fehlt die Power für diese Gruppe (i_group_member_add_power / i_group_member_remove_power); TeamSpeak würde sie ablehnen.",
+        "rights_one": "Achtung: Diese Gruppe vergibt ein Recht ({{list}}).",
+        "rights_other": "Achtung: Diese Gruppe vergibt {{count}} Rechte ({{list}}).",
+        "max": "Höchstens pro Nutzer",
+        "maxHint": "Wie viele dieser Gruppen ein Nutzer gleichzeitig haben darf. 0 = keine Grenze.",
+        "maxInvalid": "Eine ganze Zahl von 0 bis {{max}}."
+      },
+      "rank": {
+        "leaderboard": "Top 10 anzeigen",
+        "leaderboardHint": "Alle, die diese Funktion öffnen dürfen, sehen dann Nicknames, Stunden und Plätze der 10 Clients mit der meisten Zeit. Erwähne das in deiner Datenschutzerklärung."
+      }
+    },
     "noServerSelected": "Kein Server ausgewählt",
     "bans": {
       "lastNickname": "Letzter Nickname",
@@ -217,8 +384,6 @@
     "botList": {
       "selectServerFirst": "Bitte zuerst einen Server auswählen",
       "querySecretHint": "Webhook-Aufrufe mit dem Secret in der Adresse statt im Header X-Webhook-Secret, zuletzt {{date}}. Details im Editor am Webhook-Auslöser.",
-      "querySecret_other": "{{count}} Aufrufe mit ?secret=",
-      "querySecret_one": "{{count}} Aufruf mit ?secret=",
       "created": "Bot erstellt",
       "createFailed": "Bot konnte nicht erstellt werden",
       "fromTemplate": "Aus Vorlage",
@@ -230,14 +395,15 @@
       "noDescription": "Keine Beschreibung",
       "serverHash": "Server #{{id}}",
       "updated": "Aktualisiert {{time}}",
-      "dropped_one": "{{count}} Auslösung verworfen (24 h)",
-      "dropped_other": "{{count}} Auslösungen verworfen (24 h)",
       "droppedHint": "In den letzten 24 Stunden lief dieser Flow bereits mit der Höchstzahl gleichzeitiger Ausführungen; weitere Auslösungen wurden nicht ausgeführt.",
       "approvalPending": "Freigabe ausstehend",
       "approvalPendingHint": "Importierter Flow: Nur ein Admin kann ihn freigeben, indem er ihn einschaltet.",
       "approvedBy": "Freigegeben von {{user}} am {{date}}",
       "approved": "Freigegeben",
       "approvalRequired": "Dieser importierte Flow braucht die Freigabe eines Admins: Ein Admin muss ihn einschalten.",
+      "confirmDeletesTitle": "Einen löschenden Flow einschalten?",
+      "confirmDeletesDescription": "Dieser Flow hat einen Knoten „Inaktive Channels“ oder „Inaktive Clients“ ohne Probelauf: Er löscht Channels oder Datenbankeinträge von Clients wirklich, bis zu 50 pro Lauf. Gelöschtes lässt sich nur aus einer Sicherung zurückholen.",
+      "confirmDeletesConfirm": "Einschalten",
       "editFlow": "Flow bearbeiten",
       "newBotFlow": "Neuer Bot-Flow",
       "namePlaceholder": "Meine Automatisierung",
@@ -276,8 +442,14 @@
         "saved": "Einstellungen gespeichert",
         "saveFailed": "Einstellungen konnten nicht gespeichert werden",
         "restoreDefaults": "Standard wiederherstellen",
-        "unsaved": "Nicht gespeicherte Änderungen"
-      }
+        "unsaved": "Nicht gespeicherte Änderungen",
+        "recordingPollLabel": "Aufnahme-Prüfung (Sekunden)",
+        "recordingPollHint": "Wie oft die Aufnahme-Trigger die Clientliste lesen: eine Abfrage pro virtuellem Server mit so einem Flow. {{min}}-{{max}} s."
+      },
+      "querySecret_other": "{{count}} Aufrufe mit ?secret=",
+      "querySecret_one": "{{count}} Aufruf mit ?secret=",
+      "dropped_one": "{{count}} Auslösung verworfen (24 h)",
+      "dropped_other": "{{count}} Auslösungen verworfen (24 h)"
     },
     "instance": {
       "updated": "Instanz-Einstellungen aktualisiert",
@@ -613,13 +785,11 @@
         "notSet": "nicht gesetzt",
         "noField": "Kein Feld hat sich geändert.",
         "deleted": "Gelöscht wurde:",
-        "deletedList_one": "{{count}} Eintrag gelöscht, davon {{shown}} aufbewahrt:",
-        "deletedList_other": "{{count}} Einträge gelöscht, davon {{shown}} aufbewahrt:",
         "bulk": "Massenaktion: {{ok}} erledigt, {{skipped}} übersprungen, {{failed}} gescheitert. Die ersten {{shown}}:",
-        "unavailable": "Der Zustand vorher konnte nicht gelesen werden ({{reason}}); die Änderung wurde trotzdem ausgeführt."
+        "unavailable": "Der Zustand vorher konnte nicht gelesen werden ({{reason}}); die Änderung wurde trotzdem ausgeführt.",
+        "deletedList_one": "{{count}} Eintrag gelöscht, davon {{shown}} aufbewahrt:",
+        "deletedList_other": "{{count}} Einträge gelöscht, davon {{shown}} aufbewahrt:"
       },
-      "resultCount_one": "{{count}} Eintrag",
-      "resultCount_other": "{{count}} Einträge",
       "perPage": "{{count}} pro Seite",
       "settings": {
         "title": "Aufzeichnung und Aufbewahrung",
@@ -637,17 +807,19 @@
         "saved": "Einstellungen des Änderungsprotokolls gespeichert",
         "saveFailed": "Einstellungen des Änderungsprotokolls konnten nicht gespeichert werden",
         "storedTitle": "Gespeichert",
-        "stored_one": "{{count}} Eintrag gespeichert.",
-        "stored_other": "{{count}} Einträge gespeichert.",
         "oldest": "Der älteste ist vom {{date}}.",
         "clear": "Protokoll leeren",
         "clearTitle": "Änderungsprotokoll leeren?",
+        "clearFailed": "Das Protokoll konnte nicht geleert werden",
+        "stored_one": "{{count}} Eintrag gespeichert.",
+        "stored_other": "{{count}} Einträge gespeichert.",
         "clearDescription_one": "{{count}} Eintrag wird endgültig gelöscht. Das Leeren selbst wird danach als neue Änderung festgehalten.",
         "clearDescription_other": "{{count}} Einträge werden endgültig gelöscht. Das Leeren selbst wird danach als neue Änderung festgehalten.",
         "cleared_one": "{{count}} Eintrag gelöscht",
-        "cleared_other": "{{count}} Einträge gelöscht",
-        "clearFailed": "Das Protokoll konnte nicht geleert werden"
-      }
+        "cleared_other": "{{count}} Einträge gelöscht"
+      },
+      "resultCount_one": "{{count}} Eintrag",
+      "resultCount_other": "{{count}} Einträge"
     },
     "backups": {
       "title": "Backups",
@@ -664,8 +836,6 @@
       "deleteDescription": "Die Sicherung vom {{time}} wird endgültig gelöscht.",
       "empty": "Noch keine Sicherungen.",
       "beforeVersion": "vor {{version}}",
-      "tsSnapshotCount_one": "{{count}} TeamSpeak-Snapshot",
-      "tsSnapshotCount_other": "{{count}} TeamSpeak-Snapshots",
       "beforeUpdateNote": "„Vor Update“-Kopien legt der Container selbst an, bevor er Datenbank-Migrationen anwendet. Er behält davon DB_BACKUP_KEEP Stück; hier lassen sie sich prüfen und herunterladen, aber nicht löschen.",
       "lastFailed": {
         "manual": "Die Sicherung vom {{time}} ist fehlgeschlagen.",
@@ -706,8 +876,6 @@
         "whatHappens": "Was passiert",
         "replaces": "Die aktuelle Datenbank ({{now}}) wird durch die Sicherung vom {{time}} ({{size}}) ersetzt: Benutzer, Verbindungen, Flows, Music-Bots, Einstellungen und Protokolle haben danach den Stand der Sicherung.",
         "savesCurrent": "Vorher wird der aktuelle Stand als Sicherung „Vor Wiederherstellung“ abgelegt. Damit lässt sich der Schritt rückgängig machen.",
-        "migrates_one": "Die Sicherung stammt aus einer älteren Version: {{count}} Migration wird beim Start nachgeholt. Scheitert sie, wird automatisch der vorherige Stand zurückgespielt.",
-        "migrates_other": "Die Sicherung stammt aus einer älteren Version: {{count}} Migrationen werden beim Start nachgeholt. Scheitern sie, wird automatisch der vorherige Stand zurückgespielt.",
         "signsOut": "Alle werden abgemeldet, auch du. Für die Zwei-Faktor-Anmeldung gemerkte Geräte werden vergessen.",
         "restarts": "Das Backend startet dafür neu und ist etwa eine Minute nicht erreichbar.",
         "acceptKey": "Der laufende Schlüssel kann Werte dieser Sicherung nicht lesen. Ich weiß, dass dann betroffene API-Keys und SSH-Passwörter neu eingetragen werden müssen, betroffene Music-Bots nicht geladen werden und Benutzer mit Zwei-Faktor-Anmeldung einen Wiederherstellungscode brauchen.",
@@ -726,7 +894,9 @@
         "lastOk": "Wiederhergestellt am {{time}} (angefordert von {{user}}).",
         "lastRolledBack": "Die Wiederherstellung vom {{time}} ist fehlgeschlagen, der vorherige Stand wurde zurückgespielt.",
         "lastFailed": "Die Wiederherstellung vom {{time}} wurde nicht eingespielt.",
-        "beforeRestoreSaved": "Der Stand davor liegt als Sicherung „Vor Wiederherstellung“ vor: {{name}}"
+        "beforeRestoreSaved": "Der Stand davor liegt als Sicherung „Vor Wiederherstellung“ vor: {{name}}",
+        "migrates_one": "Die Sicherung stammt aus einer älteren Version: {{count}} Migration wird beim Start nachgeholt. Scheitert sie, wird automatisch der vorherige Stand zurückgespielt.",
+        "migrates_other": "Die Sicherung stammt aus einer älteren Version: {{count}} Migrationen werden beim Start nachgeholt. Scheitern sie, wird automatisch der vorherige Stand zurückgespielt."
       },
       "bulk": {
         "title": "Sicherung vor Löschungen",
@@ -800,19 +970,21 @@
         "noManifest": "Kein Manifest (Kopie vor einem Update oder hochgeladene .db-Datei), die Prüfsumme lässt sich nicht vergleichen.",
         "migrations": {
           "ok": "Passt genau zu dieser Backend-Version.",
+          "no-history": "Aus der Zeit vor den versionierten Migrationen: Beim Start wird geprüft, ob das Schema passt.",
           "older_one": "Aus einer älteren Version: {{count}} Migration würde beim Einspielen nachgeholt.",
           "older_other": "Aus einer älteren Version: {{count}} Migrationen würden beim Einspielen nachgeholt.",
           "newer_one": "Aus einer neueren Backend-Version ({{count}} unbekannte Migration): Diese Version kann sie nicht einspielen.",
-          "newer_other": "Aus einer neueren Backend-Version ({{count}} unbekannte Migrationen): Diese Version kann sie nicht einspielen.",
-          "no-history": "Aus der Zeit vor den versionierten Migrationen: Beim Start wird geprüft, ob das Schema passt."
+          "newer_other": "Aus einer neueren Backend-Version ({{count}} unbekannte Migrationen): Diese Version kann sie nicht einspielen."
         },
-        "keyOk_one": "Der laufende Schlüssel entschlüsselt den geprüften Wert.",
-        "keyOk_other": "Der laufende Schlüssel entschlüsselt alle {{count}} geprüften Werte.",
         "keyFailed": "Der laufende Schlüssel entschlüsselt {{failed}} von {{count}} Werten nicht: Diese Sicherung wurde mit einem anderen ENCRYPTION_KEY/JWT_SECRET geschrieben.",
         "keyNothing": "Die Sicherung enthält keine verschlüsselten Werte.",
         "verdictOk": "Diese Sicherung lässt sich mit diesem Backend einspielen.",
-        "verdictFailed": "Diese Sicherung lässt sich so nicht einspielen."
-      }
+        "verdictFailed": "Diese Sicherung lässt sich so nicht einspielen.",
+        "keyOk_one": "Der laufende Schlüssel entschlüsselt den geprüften Wert.",
+        "keyOk_other": "Der laufende Schlüssel entschlüsselt alle {{count}} geprüften Werte."
+      },
+      "tsSnapshotCount_one": "{{count}} TeamSpeak-Snapshot",
+      "tsSnapshotCount_other": "{{count}} TeamSpeak-Snapshots"
     },
     "connectionJournal": {
       "title": "Verbindungsjournal",
@@ -1027,8 +1199,6 @@
       "showEntries": "Einträge dieser Adresse zeigen",
       "empty": "Für diese Auswahl ist nichts aufgezeichnet.",
       "loadFailed": "Das Verbindungsjournal konnte nicht geladen werden.",
-      "resultCount_one": "{{count}} Eintrag",
-      "resultCount_other": "{{count}} Einträge",
       "perPage": "{{count}} pro Seite",
       "settings": {
         "title": "Aufzeichnung und Aufbewahrung",
@@ -1053,8 +1223,6 @@
           "polling": "alle 15 Sekunden",
           "idle": "nicht beobachtet"
         },
-        "openSessions_one": "{{count}} Client gerade da",
-        "openSessions_other": "{{count}} Clients gerade da",
         "problem": {
           "no-access": "Diese Verbindung hat weder einen API-Key noch einen SSH-Zugang, es gibt also nichts, womit der Server gefragt werden könnte.",
           "ssh-unavailable": "Der SSH-Zugang funktioniert nicht (abgelehnt oder nicht erreichbar) und es gibt keinen API-Key als Ersatz.",
@@ -1062,17 +1230,21 @@
           "no-address-permission": "TeamSpeak schickt keine Client-Adressen: Das Konto, das die App nutzt, darf sie vielleicht nicht sehen (Berechtigung b_client_remoteaddress_view)."
         },
         "storedTitle": "Aktuell gespeichert",
-        "stored_one": "{{count}} Eintrag ist gespeichert.",
-        "stored_other": "{{count}} Einträge sind gespeichert.",
         "oldest": "Der älteste ist vom {{date}}.",
         "clear": "Journal leeren",
         "clearTitle": "Verbindungsjournal leeren?",
+        "clearFailed": "Journal konnte nicht geleert werden",
+        "openSessions_one": "{{count}} Client gerade da",
+        "openSessions_other": "{{count}} Clients gerade da",
+        "stored_one": "{{count}} Eintrag ist gespeichert.",
+        "stored_other": "{{count}} Einträge sind gespeichert.",
         "clearDescription_one": "Das löscht den gespeicherten Eintrag endgültig.",
         "clearDescription_other": "Das löscht alle {{count}} gespeicherten Einträge endgültig.",
         "cleared_one": "{{count}} Eintrag gelöscht",
-        "cleared_other": "{{count}} Einträge gelöscht",
-        "clearFailed": "Journal konnte nicht geleert werden"
-      }
+        "cleared_other": "{{count}} Einträge gelöscht"
+      },
+      "resultCount_one": "{{count}} Eintrag",
+      "resultCount_other": "{{count}} Einträge"
     },
     "console": {
       "tabs": {
@@ -1414,7 +1586,8 @@
       "cleanupNothing": "Der Manager hatte für diesen Server keine Einstellungen gespeichert.",
       "cleanupWidgets": "Diese Einbettungs-Widgets zeigen noch auf den gelöschten Server und zeigen einen Fehler, bis du sie bearbeitest oder löschst: {{names}}",
       "cleanupHistory": "Der Verlauf (Änderungsprotokoll, Statistik, Verbindungsjournal, Raid-Vorfälle, Support-Fälle) bleibt, bis seine Aufbewahrungszeit endet.",
-      "cleanupFailed": "Der Server ist gelöscht, aber das Aufräumen der Manager-Daten dazu ist fehlgeschlagen: {{reason}}"
+      "cleanupFailed": "Der Server ist gelöscht, aber das Aufräumen der Manager-Daten dazu ist fehlgeschlagen: {{reason}}",
+      "cleanupRanks": "Rangsystem ausgeschaltet (die gezählten Zeiten bleiben)"
     },
     "snapshotCompare": {
       "title": "Snapshot-Vergleich",
@@ -1444,10 +1617,6 @@
       "kindFilter": "Art",
       "allKinds": "Alle Arten",
       "noMatch": "Nichts passt zur Suche.",
-      "objectCount_one": "{{count}} Unterschied",
-      "objectCount_other": "{{count}} Unterschiede",
-      "permissionCount_one": "{{count}} Recht",
-      "permissionCount_other": "{{count}} Rechte",
       "fromDeletion": "Aus dem Backup zurückholen",
       "reset": {
         "hint": "Einzelne Rechte und Felder, die sich seit dem Snapshot geändert haben, kannst du ankreuzen und auf den Stand im Snapshot zurücksetzen.",
@@ -1480,17 +1649,11 @@
         "defaultDropped": "War der Standard-Channel; diese Einstellung wird nicht übernommen, der Server behält seinen jetzigen Standard-Channel.",
         "open": "Ausgewählte wiederherstellen ({{count}})",
         "select": "{{name}} zum Wiederherstellen auswählen",
-        "title_one": "Aus dem Snapshot wiederherstellen ({{count}})",
-        "title_other": "Aus dem Snapshot wiederherstellen ({{count}})",
         "description": "Gruppen und Channels werden mit ihren Rechten aus dem Snapshot neu angelegt, mit den Rechten der Manager-Identität. Sonst wird am Server nichts geändert.",
         "resultTitle": "Ergebnis der Wiederherstellung",
         "resultDescription": "Was angelegt, übersprungen oder nicht möglich war.",
         "checking": "Vorschau wird erstellt...",
         "failed": "Die Wiederherstellung ist fehlgeschlagen",
-        "permissions_one": "{{count}} Recht",
-        "permissions_other": "{{count}} Rechte",
-        "membersInSnapshot_one": "{{count}} Mitglied im Snapshot",
-        "membersInSnapshot_other": "{{count}} Mitglieder im Snapshot",
         "nameTaken": "Dieser Name ist auf dem Server an dieser Stelle schon vergeben. Was soll passieren?",
         "skipIt": "Überspringen",
         "otherName": "Unter anderem Namen anlegen",
@@ -1516,15 +1679,9 @@
         },
         "backupTaken": "Vorher angelegtes Backup: {{name}}",
         "noBackup": "Ohne Backup wiederhergestellt.",
-        "createdHeading_one": "{{count}} angelegt",
-        "createdHeading_other": "{{count}} angelegt",
         "idMap": "alte ID #{{oldId}} → neue ID #{{newId}}",
         "permsSet": "{{count}} von {{total}} Rechten gesetzt",
         "membersResult": "Mitglieder: {{added}} eingetragen, {{missing}} nicht mehr in der Client-Datenbank, {{failed}} fehlgeschlagen",
-        "skippedHeading_one": "{{count}} übersprungen",
-        "skippedHeading_other": "{{count}} übersprungen",
-        "failedHeading_one": "{{count}} nicht möglich",
-        "failedHeading_other": "{{count}} nicht möglich",
         "status": {
           "ready": "Wird angelegt",
           "name-taken": "Name vergeben",
@@ -1535,7 +1692,19 @@
           "skipped-not-in-snapshot": "Nicht im Snapshot",
           "skipped-invalid-name": "Ungültiger Name",
           "skipped-parent-missing": "Übergeordneter Channel fehlt"
-        }
+        },
+        "title_one": "Aus dem Snapshot wiederherstellen ({{count}})",
+        "title_other": "Aus dem Snapshot wiederherstellen ({{count}})",
+        "permissions_one": "{{count}} Recht",
+        "permissions_other": "{{count}} Rechte",
+        "membersInSnapshot_one": "{{count}} Mitglied im Snapshot",
+        "membersInSnapshot_other": "{{count}} Mitglieder im Snapshot",
+        "createdHeading_one": "{{count}} angelegt",
+        "createdHeading_other": "{{count}} angelegt",
+        "skippedHeading_one": "{{count}} übersprungen",
+        "skippedHeading_other": "{{count}} übersprungen",
+        "failedHeading_one": "{{count}} nicht möglich",
+        "failedHeading_other": "{{count}} nicht möglich"
       },
       "kinds": {
         "serverGroup": "Servergruppe",
@@ -1569,7 +1738,11 @@
         "channel_maxfamilyclients": "Max. Clients mit Unter-Channels",
         "channel_codec": "Codec",
         "channel_codec_quality": "Codec-Qualität"
-      }
+      },
+      "objectCount_one": "{{count}} Unterschied",
+      "objectCount_other": "{{count}} Unterschiede",
+      "permissionCount_one": "{{count}} Recht",
+      "permissionCount_other": "{{count}} Rechte"
     },
     "misc": {
       "identityUpdated": "Identität aktualisiert",
@@ -1644,6 +1817,7 @@
       "banFailed": "Clients konnten nicht gesperrt werden",
       "descriptionApplied": "Beschreibung (auf alle ausgewählten Clients angewendet)",
       "descriptionUpdateFailed": "Beschreibungen konnten nicht aktualisiert werden",
+      "pokeFailed": "Anstupsen fehlgeschlagen",
       "onlineCount_one": "{{count}} online",
       "onlineCount_other": "{{count}} online",
       "selectedCount_one": "{{count}} ausgewählt",
@@ -1663,7 +1837,6 @@
       "describeCount_one": "{{count}} Client beschreiben",
       "describeCount_other": "{{count}} Clients beschreiben",
       "descriptionUpdated_one": "Beschreibung für {{count}} Client aktualisiert",
-      "pokeFailed": "Anstupsen fehlgeschlagen",
       "descriptionUpdated_other": "Beschreibung für {{count}} Clients aktualisiert"
     },
     "clientDatabase": {
@@ -1675,17 +1848,9 @@
       "loadingAll": "Lade... {{loaded}} von {{total}}",
       "stop": "Stopp",
       "loadFailed": "Die Client-Datenbank konnte nicht geladen werden",
-      "searchResults_one": "{{count}} Profil gefunden",
-      "searchResults_other": "{{count}} Profile gefunden",
       "truncatedCap": "TeamSpeak liefert höchstens 50 Treffer, es kann also mehr geben. Suche eingrenzen.",
       "truncatedList": "Zeige die ersten {{shown}} von {{total}} Treffern. Suche eingrenzen.",
-      "selectedCount_one": "{{count}} ausgewählt",
-      "selectedCount_other": "{{count}} ausgewählt",
-      "bannedBy_one": "Von {{count}} aktiven Sperre erfasst",
-      "bannedBy_other": "Von {{count}} aktiven Sperren erfasst",
       "onlineNow": "Gerade verbunden",
-      "andMore_one": "und {{count}} weiteres",
-      "andMore_other": "und {{count}} weitere",
       "columns": {
         "nickname": "Nickname",
         "dbId": "DB-ID",
@@ -1765,13 +1930,13 @@
         "jsonNote": "JSON ist immer UTF-8 ohne BOM.",
         "loading": "Lade... {{loaded}} von {{total}}",
         "run": "Exportieren",
-        "done_one": "{{count}} Profil exportiert",
-        "done_other": "{{count}} Profile exportiert",
         "failed": "Der Export ist fehlgeschlagen",
         "htmlTitle": "Client-Datenbank",
         "htmlSubtitle": "Server {{sid}} - {{count}} Profile - exportiert am {{date}}",
         "online": "Online",
-        "banned": "Gesperrt"
+        "banned": "Gesperrt",
+        "done_one": "{{count}} Profil exportiert",
+        "done_other": "{{count}} Profile exportiert"
       },
       "search": {
         "mode": "Ganze Datenbank durchsuchen nach",
@@ -1834,8 +1999,6 @@
         "copyFailed": "Kopieren nicht möglich"
       },
       "ban": {
-        "title_one": "{{count}} Profil sperren",
-        "title_other": "{{count}} Profile sperren",
         "banBy": "Für jedes davon eine Sperre anlegen",
         "targets": {
           "uid": {
@@ -1855,26 +2018,36 @@
           }
         },
         "nothingToBan": "Keines der ausgewählten Profile hat dafür einen Wert.",
+        "failed": "Sperre konnte nicht angelegt werden",
+        "title_one": "{{count}} Profil sperren",
+        "title_other": "{{count}} Profile sperren",
         "someMissing_one": "{{count}} ausgewähltes Profil hat keinen und bekommt keine Sperre.",
         "someMissing_other": "{{count}} ausgewählte Profile haben keinen und bekommen keine Sperre.",
         "done_one": "{{count}} Sperre angelegt.",
-        "done_other": "{{count}} Sperren angelegt.",
-        "failed": "Sperre konnte nicht angelegt werden"
+        "done_other": "{{count}} Sperren angelegt."
       },
       "delete": {
+        "newProfile": "Ein Client, der sich erneut verbindet, gilt als neu und bekommt eine neue Datenbank-ID. Das lässt sich nicht rückgängig machen.",
+        "failed": "Profile konnten nicht gelöscht werden",
         "title_one": "{{count}} Profil löschen?",
         "title_other": "{{count}} Profile löschen?",
         "consequences_one": "Das Profil wird samt Custominfo, Avatar, Servergruppen-Mitgliedschaften, Channel-Gruppen-Zuweisungen und Client-Berechtigungen aus der Client-Datenbank des Servers entfernt.",
         "consequences_other": "Die Profile werden samt Custominfo, Avataren, Servergruppen-Mitgliedschaften, Channel-Gruppen-Zuweisungen und Client-Berechtigungen aus der Client-Datenbank des Servers entfernt.",
-        "newProfile": "Ein Client, der sich erneut verbindet, gilt als neu und bekommt eine neue Datenbank-ID. Das lässt sich nicht rückgängig machen.",
         "connectedSkipped_one": "{{count}} der ausgewählten Profile ist gerade verbunden und wird übersprungen.",
         "connectedSkipped_other": "{{count}} der ausgewählten Profile sind gerade verbunden und werden übersprungen.",
         "confirm_one": "{{count}} Profil löschen",
         "confirm_other": "{{count}} Profile löschen",
         "done_one": "{{count}} Profil gelöscht",
-        "done_other": "{{count}} Profile gelöscht",
-        "failed": "Profile konnten nicht gelöscht werden"
-      }
+        "done_other": "{{count}} Profile gelöscht"
+      },
+      "searchResults_one": "{{count}} Profil gefunden",
+      "searchResults_other": "{{count}} Profile gefunden",
+      "selectedCount_one": "{{count}} ausgewählt",
+      "selectedCount_other": "{{count}} ausgewählt",
+      "bannedBy_one": "Von {{count}} aktiven Sperre erfasst",
+      "bannedBy_other": "Von {{count}} aktiven Sperren erfasst",
+      "andMore_one": "und {{count}} weiteres",
+      "andMore_other": "und {{count}} weitere"
     },
     "tokens": {
       "createdAndCopied": "Token erstellt und in Zwischenablage kopiert",
@@ -2224,7 +2397,7 @@
         "pingTargetHint": "Betrifft nur die Ping-Anzeige des Dashboards - nützlich, wenn der Host oben eine interne Adresse ist, aber eigentlich die öffentliche Domain getestet werden soll. Bot-Flows verwenden immer den Host, niemals dies.",
         "recordConnectionJournal": "Beitritte im Verbindungsjournal aufzeichnen",
         "recordConnectionJournalHint": "Schreibt für jeden Client, der den virtuellen Servern dieser Verbindung beitritt, eine Zeile ins Verbindungsjournal (Nickname, eindeutige ID, Adresse, Client-Version, wann er gegangen ist). Nutzt den SSH-Zugang für Live-Ereignisse, wenn es einen gibt, sonst wird der Server alle 15 Sekunden gefragt. Ausschalten behält, was schon aufgezeichnet wurde.",
-        "recordUserHistory":"Verlauf aufzeichnen",
+        "recordUserHistory": "Verlauf aufzeichnen",
         "recordUserHistoryHint": "Zeichnet Nutzerzahl, Bandbreite und Ping dieser Verbindung im Hintergrund für Statistiken → Verlauf auf. Ausschalten behält das bisher Aufgezeichnete und fügt nichts mehr hinzu. Takt und Aufbewahrung werden unter Statistiken → Verlauf eingestellt.",
         "sshPortLabel": "SSH-Port",
         "sshUserLabel": "SSH-Benutzer",
@@ -2325,7 +2498,8 @@
             "messages_manage": "Offline-Nachrichten",
             "vserver_edit": "Einstellungen des virtuellen Servers, Servernachricht",
             "music_manage": "Musik-Bots",
-            "bots_manage": "Bot-Flows"
+            "bots_manage": "Bot-Flows",
+            "ranks_manage": "Rangsystem"
           }
         },
         "editUserTitle": "Benutzer bearbeiten"
@@ -2335,10 +2509,6 @@
         "fixedTitle": "Feste Rollen",
         "adminFixed": "Alles. Die Admin-Rolle ist nicht änderbar.",
         "changed": "geändert",
-        "permissionCount_one": "{{count}} Recht",
-        "permissionCount_other": "{{count}} Rechte",
-        "usersCount_one": "{{count}} Benutzer",
-        "usersCount_other": "{{count}} Benutzer",
         "noUsers": "keine Benutzer",
         "reset": "Auf Standard zurücksetzen",
         "customTitle": "Eigene Rollen",
@@ -2360,7 +2530,11 @@
         "name": "Name",
         "namePlaceholder": "z. B. Support",
         "customNoEscalating": "Eigene Rollen können keine Rechte bekommen, mit denen man Rechte erweitern kann.",
-        "fixedAppliesNow": "Gilt sofort für alle mit dieser Rolle; offene Seiten übernehmen es innerhalb einer Minute."
+        "fixedAppliesNow": "Gilt sofort für alle mit dieser Rolle; offene Seiten übernehmen es innerhalb einer Minute.",
+        "permissionCount_one": "{{count}} Recht",
+        "permissionCount_other": "{{count}} Rechte",
+        "usersCount_one": "{{count}} Benutzer",
+        "usersCount_other": "{{count}} Benutzer"
       },
       "serverAccess": {
         "wholeConnection": "Diese Verbindung hat kein WebQuery und keine Liste virtueller Server: Der Zugriff gilt für die ganze Verbindung.",
@@ -2434,19 +2608,11 @@
         "idleStopHint": "Wie lange ein Video-Stream ohne Zuschauer laufen darf, bevor der Bot ihn beendet - damit ein vergessener Stream nicht dauerhaft Upstream und CPU des Servers belegt. Die Zeit läuft ab dem Moment, in dem der letzte Zuschauer geht, oder ab dem Start des Streams, wenn nie jemand beigetreten ist; tritt jemand bei, beginnt sie von vorn. 0 lässt den Stream laufen, bis ihn jemand beendet. Die Vorschau in dieser Weboberfläche zählt nicht als Zuschauer.",
         "maxVideoLabel": "Längstes Video für einen Stream (Minuten)",
         "maxVideoHint": "Das längste YouTube- oder Twitch-Video, das ein Stream annimmt. Standard sind 15 Minuten; hier lässt es sich auf bis zu 240 Minuten (4 Stunden) hochsetzen. Ein längeres Video wird mit einer Meldung abgelehnt. Das Video wird vor dem Abspielen komplett heruntergeladen, ein langes braucht also eine Weile, bis es startet.",
-
         "liveAudioLabel": "Live-Streams abspielen (Ton)",
-
         "liveAudioHint": "Ein Musikbot spielt einen Kanal, der gerade live ist (Twitch-Kanal, YouTube-Live), mit !play oder über den Web-Player ab, nur den Ton. Streame nur Inhalte, die du weitergeben darfst.",
-
-
         "liveVideoLabel": "Live-Streams als Video abspielen",
-
-
         "liveVideoHint": "!stream und der Video-Tab nehmen einen Kanal an, der gerade live ist, und streamen ihn mit Bild und Ton, bis ihn jemand stoppt oder überspringt oder der Kanal offline geht. Standardmäßig aus: Ein Live-Video beschäftigt Encoder und Upload, solange es läuft.",
-
         "liveMaxLabel": "Grenze für Live-Streams (Minuten)",
-
         "liveMaxHint": "Ein Live-Stream läuft, bis ihn jemand stoppt oder der Kanal offline geht. Mit einer Zahl hier endet er nach so vielen Minuten; 0 heißt keine Grenze. Ist beim Bot \"Pausieren, wenn allein\" an, pausiert er außerdem, wenn niemand mehr zuhört.",
         "restoreShippedValues": "Ausgelieferte Werte wiederherstellen",
         "unsavedChanges": "Ungespeicherte Änderungen",
@@ -2663,8 +2829,6 @@
       "download": "Herunterladen",
       "downloadFolder": "Als ZIP herunterladen",
       "downloadStarted": "Download gestartet: {{name}}",
-      "downloadFolderStarted_one": "Download gestartet: {{name}} ({{count}} Datei, {{size}})",
-      "downloadFolderStarted_other": "Download gestartet: {{name}} ({{count}} Dateien, {{size}})",
       "dropToUpload": "Dateien oder Ordner hier ablegen, um sie hochzuladen",
       "uploadLimitNotice": "Größte hochladbare Datei: {{size}} (einstellbar über FILES_MAX_UPLOAD_MB auf dem Server).",
       "uploadDialog": {
@@ -2683,16 +2847,18 @@
         "remove": "Aus der Liste entfernen",
         "originalName": "vorher {{name}}",
         "adjustLabel": "Reinen ASCII-Namen verwenden",
-        "adjustLabelFolder_one": "Reine ASCII-Namen verwenden ({{count}} Datei betroffen)",
-        "adjustLabelFolder_other": "Reine ASCII-Namen verwenden ({{count}} Dateien betroffen)",
         "keepWarning": "TeamSpeak-Clients können diese Datei womöglich nicht herunterladen (\"file not found\").",
         "keepWarningFolder": "TeamSpeak-Clients können diese Dateien womöglich nicht herunterladen (\"file not found\").",
         "bannerTitle": "Umlaute oder andere Nicht-ASCII-Zeichen in Namen",
-        "banner_one": "Der Name von {{count}} Datei oder Ordner enthält Umlaute oder andere Nicht-ASCII-Zeichen (bei einem Ordner: sein eigener Name oder ein Name darin). TeamSpeak-Clients können solche Dateien danach womöglich nicht herunterladen (\"file not found\"). Mit reinen ASCII-Namen kann das nicht passieren: ä wird zu ae, ö zu oe, ü zu ue, ß zu ss.",
-        "banner_other": "Die Namen von {{count}} Dateien oder Ordnern enthalten Umlaute oder andere Nicht-ASCII-Zeichen (bei einem Ordner: sein eigener Name oder ein Name darin). TeamSpeak-Clients können solche Dateien danach womöglich nicht herunterladen (\"file not found\"). Mit reinen ASCII-Namen kann das nicht passieren: ä wird zu ae, ö zu oe, ü zu ue, ß zu ss.",
         "adjustAll": "Alle anpassen",
         "keepAll": "Alle Namen behalten",
         "duplicate": "Etwas anderes in dieser Liste bekommt denselben Namen.",
+        "emptyFolderMark": "leerer Ordner",
+        "uploadEmpty": "Hochladen",
+        "adjustLabelFolder_one": "Reine ASCII-Namen verwenden ({{count}} Datei betroffen)",
+        "adjustLabelFolder_other": "Reine ASCII-Namen verwenden ({{count}} Dateien betroffen)",
+        "banner_one": "Der Name von {{count}} Datei oder Ordner enthält Umlaute oder andere Nicht-ASCII-Zeichen (bei einem Ordner: sein eigener Name oder ein Name darin). TeamSpeak-Clients können solche Dateien danach womöglich nicht herunterladen (\"file not found\"). Mit reinen ASCII-Namen kann das nicht passieren: ä wird zu ae, ö zu oe, ü zu ue, ß zu ss.",
+        "banner_other": "Die Namen von {{count}} Dateien oder Ordnern enthalten Umlaute oder andere Nicht-ASCII-Zeichen (bei einem Ordner: sein eigener Name oder ein Name darin). TeamSpeak-Clients können solche Dateien danach womöglich nicht herunterladen (\"file not found\"). Mit reinen ASCII-Namen kann das nicht passieren: ä wird zu ae, ö zu oe, ü zu ue, ß zu ss.",
         "summary_one": "{{count}} Datei, {{size}}",
         "summary_other": "{{count}} Dateien, {{size}}",
         "folderEmpty_one": "{{count}} leerer Ordner",
@@ -2703,14 +2869,12 @@
         "listMore_other": "... und {{count}} weitere",
         "moreProblems_one": "{{count}} weiterer bleibt ebenfalls draußen.",
         "moreProblems_other": "{{count}} weitere bleiben ebenfalls draußen.",
-        "emptyFolderMark": "leerer Ordner",
         "leftOut_one": "{{count}} Datei kann nicht hochgeladen werden und bleibt draußen.",
         "leftOut_other": "{{count}} Dateien können nicht hochgeladen werden und bleiben draußen.",
         "upload_one": "{{count}} Datei hochladen",
         "upload_other": "{{count}} Dateien hochladen",
         "makeFolders_one": "{{count}} Ordner anlegen",
-        "makeFolders_other": "{{count}} Ordner anlegen",
-        "uploadEmpty": "Hochladen"
+        "makeFolders_other": "{{count}} Ordner anlegen"
       },
       "preview": {
         "title": "Vorschau",
@@ -2762,8 +2926,6 @@
         "title": "Uploads",
         "clearFinished": "Fertige entfernen",
         "counter": "{{done}} von {{total}} fertig",
-        "more_one": "{{count}} weiterer wird nicht angezeigt.",
-        "more_other": "{{count}} weitere werden nicht angezeigt.",
         "queued": "Wartet",
         "makingFolders": "Lege Ordner an...",
         "folderMade": "Angelegt",
@@ -2773,6 +2935,8 @@
         "skipped": "Übersprungen",
         "canceled": "Abgebrochen",
         "failed": "Fehlgeschlagen",
+        "more_one": "{{count}} weiterer wird nicht angezeigt.",
+        "more_other": "{{count}} weitere werden nicht angezeigt.",
         "summaryUploaded_one": "{{count}} Datei hochgeladen",
         "summaryUploaded_other": "{{count}} Dateien hochgeladen",
         "summaryFolders_one": "{{count}} leerer Ordner angelegt",
@@ -2802,6 +2966,8 @@
       "fileDeleteFailed": "Datei konnte nicht gelöscht werden",
       "fileMoved": "Datei verschoben",
       "fileMoveFailed": "Datei konnte nicht verschoben werden",
+      "downloadFolderStarted_one": "Download gestartet: {{name}} ({{count}} Datei, {{size}})",
+      "downloadFolderStarted_other": "Download gestartet: {{name}} ({{count}} Dateien, {{size}})",
       "itemCount_one": "{{count}} Element",
       "itemCount_other": "{{count}} Elemente"
     },
@@ -2815,9 +2981,9 @@
       "liveMonitoring": "Live-Überwachung",
       "onlineCount": "Online-Zählung",
       "lead": {
+        "nobodyHere": "Gerade ist niemand da",
         "peopleHere_one": "{{count}} Person ist gerade da",
         "peopleHere_other": "{{count}} Leute sind gerade da",
-        "nobodyHere": "Gerade ist niemand da",
         "upDays_one": "{{count}} Tag am Stück online",
         "upDays_other": "{{count}} Tage am Stück online",
         "upHours_one": "{{count}} Stunde am Stück online",
@@ -3110,8 +3276,6 @@
       "off": "aus",
       "vip": "VIP",
       "vipHint": "In einer VIP-Gruppe: wartet vor allen anderen",
-      "supportersOnline_one": "{{count}} Supporter verfügbar",
-      "supportersOnline_other": "{{count}} Supporter verfügbar",
       "checkedAt": "Geprüft {{time}}",
       "waitingTitle": "Wartend ({{count}})",
       "emptyQueue": "Niemand wartet.",
@@ -3140,8 +3304,6 @@
       "stats": {
         "title": "Auswertung",
         "period": "Zeitraum",
-        "lastDays_one": "Letzter Tag",
-        "lastDays_other": "Letzte {{count}} Tage",
         "empty": "Keine abgeschlossenen Fälle in diesem Zeitraum.",
         "cases": "Fälle",
         "taken": "Übernommen",
@@ -3156,7 +3318,9 @@
         "perDay": "Pro Tag",
         "perDayTitle": "Pro Tag",
         "day": "Tag",
-        "note": "Fälle, die im Zeitraum endeten, nach dem Tag ihrer Ankunft (deine Zeitzone). Wartezeiten zählen übernommene Fälle mit bekannter Ankunft; ein Fall mit mehreren Supportern zählt bei jedem."
+        "note": "Fälle, die im Zeitraum endeten, nach dem Tag ihrer Ankunft (deine Zeitzone). Wartezeiten zählen übernommene Fälle mit bekannter Ankunft; ein Fall mit mehreren Supportern zählt bei jedem.",
+        "lastDays_one": "Letzter Tag",
+        "lastDays_other": "Letzte {{count}} Tage"
       },
       "absent": "weg seit {{time}}",
       "takenBy": "bei {{names}}",
@@ -3178,7 +3342,11 @@
       "takeFailedClientIn": "Danach war der Client in Kanal {{cid}}.",
       "takeFailedClientOffline": "Danach war der Client nicht online.",
       "takeFailedRoom": "Der Raum besteht noch.",
-      "takeSteps": { "create-room": "Raum anlegen", "move-client": "Client verschieben", "move-supporter": "Supporter verschieben" },
+      "takeSteps": {
+        "create-room": "Raum anlegen",
+        "move-client": "Client verschieben",
+        "move-supporter": "Supporter verschieben"
+      },
       "errors": {
         "CASE_NOT_WAITING": "Dieser Client wartet nicht mehr.",
         "CASE_NOT_IN_PROGRESS": "Dieser Fall ist nicht mehr in Bearbeitung.",
@@ -3250,7 +3418,9 @@
         "retentionHint": "Gilt für alle virtuellen Server.",
         "retentionRange": "Zwischen {{min}} und {{max}} Tagen.",
         "saved": "Support-Warteschlange gespeichert"
-      }
+      },
+      "supportersOnline_one": "{{count}} Supporter verfügbar",
+      "supportersOnline_other": "{{count}} Supporter verfügbar"
     },
     "temporaryGroups": {
       "notice": {
@@ -3621,7 +3791,8 @@
           "blocked": "Würde blockiert: {{reason}}",
           "voice": "Würde einem Musikbot sagen: {{action}}",
           "variable": "Variable {{name}}: „{{from}}“ → „{{to}}“",
-          "delay": "Würde {{seconds}} s warten (der Test wartet nicht)"
+          "delay": "Würde {{seconds}} s warten (der Test wartet nicht)",
+          "rankTime": "Würde Datenbank-ID {{cldbid}} {{hours}} h Rangzeit geben"
         },
         "note": {
           "animationManagedByEngine": "Animierter Kanal läuft mit eigenem Timer, sobald der Flow an ist; der Test startet ihn nicht.",
@@ -3649,8 +3820,6 @@
         "notVisited": "Im Test nicht erreicht",
         "fieldsUnknown": "Die Felder dieses Ereignisses sind noch nicht gemessen; trage die ein, die dein Flow liest.",
         "fieldsChanges": "Dieses Ereignis bringt zusätzlich jede geänderte Einstellung unter ihrem eigenen Namen mit (z. B. channel_name).",
-        "fieldsMore_one": "{{count}} weiteres Feld dieses Ereignisses wird beim Tippen eines Feldnamens vorgeschlagen.",
-        "fieldsMore_other": "{{count}} weitere Felder dieses Ereignisses werden beim Tippen eines Feldnamens vorgeschlagen.",
         "filters": "Filter",
         "filterOk": "passt",
         "filterFail": "passt nicht",
@@ -3659,15 +3828,17 @@
         "forceTrue": "Als wahr testen",
         "forceFalse": "Als falsch testen",
         "forceClear": "Ausdruck entscheiden lassen",
-        "forcedActive_one": "{{count}} Bedingung erzwungen.",
-        "forcedActive_other": "{{count}} Bedingungen erzwungen.",
         "forcedReset": "Alle zurücksetzen",
         "animations": "Animierte Kanäle",
         "animationsHint": "Sie laufen mit eigenem Timer, sobald der Flow an ist, egal welcher Auslöser. Die Namen eines Durchlaufs, Stand jetzt:",
-        "animationMeta_one": "Kanal {{channel}} · alle {{seconds}} s · {{count}} Bild",
-        "animationMeta_other": "Kanal {{channel}} · alle {{seconds}} s · {{count}} Bilder",
         "frameSkipped": "(übersprungen, der Name bleibt)",
-        "clear": "Ergebnis ausblenden"
+        "clear": "Ergebnis ausblenden",
+        "fieldsMore_one": "{{count}} weiteres Feld dieses Ereignisses wird beim Tippen eines Feldnamens vorgeschlagen.",
+        "fieldsMore_other": "{{count}} weitere Felder dieses Ereignisses werden beim Tippen eines Feldnamens vorgeschlagen.",
+        "forcedActive_one": "{{count}} Bedingung erzwungen.",
+        "forcedActive_other": "{{count}} Bedingungen erzwungen.",
+        "animationMeta_one": "Kanal {{channel}} · alle {{seconds}} s · {{count}} Bild",
+        "animationMeta_other": "Kanal {{channel}} · alle {{seconds}} s · {{count}} Bilder"
       },
       "executions": {
         "button": "Ausführungen",
@@ -3676,10 +3847,6 @@
         "pickOne": "Eine Ausführung anklicken, um ihr Log zu sehen.",
         "logTitle": "Log von #{{id}}",
         "noLogs": "Keine Logzeilen.",
-        "droppedRow_one": "{{count}} {{trigger}}-Auslösung verworfen",
-        "droppedRow_other": "{{count}} {{trigger}}-Auslösungen verworfen",
-        "droppedDetail_one": "{{count}} Auslösung in dieser Minute wurde nicht ausgeführt: Der Flow lief bereits mit der Höchstzahl gleichzeitiger Ausführungen.",
-        "droppedDetail_other": "{{count}} Auslösungen in dieser Minute wurden nicht ausgeführt: Der Flow lief bereits mit der Höchstzahl gleichzeitiger Ausführungen.",
         "status": {
           "running": "Läuft",
           "waiting": "Wartet",
@@ -3689,7 +3856,11 @@
           "interrupted": "Unterbrochen",
           "cancelled": "Abgebrochen"
         },
-        "waitingUntil": "bis {{time}}"
+        "waitingUntil": "bis {{time}}",
+        "droppedRow_one": "{{count}} {{trigger}}-Auslösung verworfen",
+        "droppedRow_other": "{{count}} {{trigger}}-Auslösungen verworfen",
+        "droppedDetail_one": "{{count}} Auslösung in dieser Minute wurde nicht ausgeführt: Der Flow lief bereits mit der Höchstzahl gleichzeitiger Ausführungen.",
+        "droppedDetail_other": "{{count}} Auslösungen in dieser Minute wurden nicht ausgeführt: Der Flow lief bereits mit der Höchstzahl gleichzeitiger Ausführungen."
       },
       "nodeLabels": {
         "trigger_event": "TS-Ereignis",
@@ -3733,7 +3904,14 @@
         "log": "Log",
         "action_generateCode": "Code generieren",
         "action_countOnlineInGroups": "Online in Gruppen zählen",
-        "action_listMembership": "Liste hinzufügen/entfernen"
+        "action_listMembership": "Liste hinzufügen/entfernen",
+        "trigger_recording": "Aufnahme gestartet/beendet",
+        "action_exclusiveGroups": "Exklusive Gruppen",
+        "action_serverName": "Servername setzen",
+        "action_inactiveChannels": "Inaktive Channels",
+        "action_inactiveClients": "Inaktive Clients",
+        "action_channelPool": "Channel-Pool",
+        "action_rankBonus": "Rangzeit vergeben"
       },
       "categories": {
         "triggers": "Trigger",
@@ -3770,8 +3948,10 @@
       "dontShowAgain": "Dies beim Öffnen eines Flows nicht mehr anzeigen",
       "gotIt": "Verstanden",
       "flowSaved": "Flow gespeichert",
+      "confirmDeletesSave": "Trotzdem speichern",
       "approvalRevoked": "Flow gespeichert. Dieser importierte Flow tut jetzt etwas anderes, daher wurde seine Freigabe zurückgenommen und er wurde ausgeschaltet; ein Admin muss ihn wieder einschalten.",
-      "templateConfig": "Vorlage konfigurieren",      "needsSshHint": "Braucht einen SSH-Login an der Serververbindung",
+      "templateConfig": "Vorlage konfigurieren",
+      "needsSshHint": "Braucht einen SSH-Login an der Serververbindung",
       "noSshNotice": "Diese Serververbindung hat keinen SSH-Login, deshalb sind Event- und Befehlsauslöser nicht verfügbar. Cron- und Webhook-Auslöser funktionieren weiter.",
       "noWebQueryNotice": "Diese Serververbindung hat keinen WebQuery-API-Schlüssel: Aktionen, die mit TeamSpeak sprechen, schlagen fehl. Voice-, HTTP-, Log-, Delay-, Variablen- und Schleifen-Nodes funktionieren.",
       "flowSaveFailed": "Flow konnte nicht gespeichert werden",
@@ -3849,13 +4029,13 @@
           "signedExampleLabel": "Beispielaufruf, signiert",
           "requireSignatureHint": "Schützt gegen wiederholte Aufrufe: Der Aufrufer sendet X-Webhook-Timestamp (Unix-Sekunden) und X-Webhook-Signature = sha256= und HMAC-SHA256 von „<Zeitstempel>.<Inhalt>“ mit dem Secret als Schlüssel. Angenommen werden nur Aufrufe, deren Zeitstempel höchstens 5 Minuten abweicht, und jede Signatur nur einmal. Eingeschaltet reicht das Secret allein nicht mehr; signierte Aufrufe werden auch ausgeschaltet angenommen.",
           "requireSignatureLabel": "Signatur verlangen",
-          "querySecretWarning_other": "Dieser Flow wurde {{count}}-mal mit ?secret= in der Adresse aufgerufen, zuletzt {{date}}. Stelle die Aufrufer auf den Header X-Webhook-Secret um: Adressen landen in Zugriffsprotokollen.",
-          "querySecretWarning_one": "Dieser Flow wurde {{count}}-mal mit ?secret= in der Adresse aufgerufen, zuletzt {{date}}. Stelle den Aufrufer auf den Header X-Webhook-Secret um: Adressen landen in Zugriffsprotokollen.",
           "exampleLabel": "Beispielaufruf",
           "httpMethodLabel": "HTTP-Methode",
           "secretLabel": "Secret",
           "secretPlaceholder": "Pflicht: ohne Secret löst der Webhook nie aus",
-          "secretHint": "Der Aufrufer sendet das Secret im Header X-Webhook-Secret."
+          "secretHint": "Der Aufrufer sendet das Secret im Header X-Webhook-Secret.",
+          "querySecretWarning_other": "Dieser Flow wurde {{count}}-mal mit ?secret= in der Adresse aufgerufen, zuletzt {{date}}. Stelle die Aufrufer auf den Header X-Webhook-Secret um: Adressen landen in Zugriffsprotokollen.",
+          "querySecretWarning_one": "Dieser Flow wurde {{count}}-mal mit ?secret= in der Adresse aufgerufen, zuletzt {{date}}. Stelle den Aufrufer auf den Header X-Webhook-Secret um: Adressen landen in Zugriffsprotokollen."
         },
         "triggerCommand": {
           "listenChannelIdLabel": "Channel-ID zum Abhören (optional)",
@@ -3907,7 +4087,15 @@
         },
         "actionAfkMover": {
           "afkChannelIdLabel": "AFK-Channel-ID",
-          "exemptChannelIdsLabel": "Ausgenommene Channel-IDs (kommagetrennt)"
+          "exemptChannelIdsLabel": "Ausgenommene Channel-IDs (kommagetrennt)",
+          "mutedOnlyLabel": "Nur stummgeschaltete Clients",
+          "mutedOnlyOptions": {
+            "off": "Nein, alle, die lange genug inaktiv sind",
+            "any": "Mikrofon oder Lautsprecher stumm",
+            "input": "Mikrofon stumm",
+            "output": "Lautsprecher stumm"
+          },
+          "mutedOnlyHint": "Stummschalten setzt die Inaktivitätszeit von TeamSpeak zurück; die Schwelle zählt dann ab dem Moment des Stummschaltens."
         },
         "actionIdleKicker": {
           "kickReasonLabel": "Kick-Grund",
@@ -4012,7 +4200,49 @@
         },
         "actionCountOnlineInGroups": {
           "groupIdsLabel": "Servergruppen-IDs (kommagetrennt)",
-          "excludeChannelIdsLabel": "AFK-/ausgeschlossene Channel-IDs (kommagetrennt, optional)"
+          "excludeChannelIdsLabel": "AFK-/ausgeschlossene Channel-IDs (kommagetrennt, optional)",
+          "storeNamesAsLabel": "Namen speichern als (optional)",
+          "storeNamesAsHint": "Nicknames der gezählten Clients, sortiert, einer pro Zeile - leer, wenn niemand:",
+          "skipAwayLabel": "Als abwesend markierte Clients nicht zählen"
+        },
+        "actionExclusiveGroups": {
+          "groupIdsLabel": "Servergruppen-IDs, höchste Priorität zuerst",
+          "groupIdsHint": "Wer in mehreren davon ist, behält die zuerst genannte und verliert die anderen - auch Offline-Mitglieder. Höchstens 100 Entfernungen pro Lauf; jede steht im Protokoll.",
+          "onlyTriggeringClientLabel": "Nur den Client des Ereignisses (z. B. beim Verbinden)"
+        },
+        "actionChannelPool": {
+          "nameTemplateLabel": "Channelname",
+          "nameTemplateHint": "{n} wird zur Nummer (1, 2, 3 …). Nur Unterchannels mit so einem Namen gehören zum Pool; andere Channels unter dem Oberchannel bleiben unberührt. Höchstens 40 Zeichen.",
+          "minFreeLabel": "Frei halten",
+          "maxChannelsLabel": "Höchstens",
+          "channelKindLabel": "Channel-Art",
+          "kindSemi": "Semi-permanent (nach einem Serverneustart weg, dann neu angelegt)",
+          "kindPermanent": "Permanent",
+          "maxClientsLabel": "Clients pro Channel (0 = unbegrenzt)",
+          "removeExtraLabel": "Überzählige leere Channels entfernen",
+          "hint": "Legt die niedrigsten freien Nummern an, bis genug Channels leer sind, und entfernt leere darüber hinaus, höchste Nummern zuerst. Höchstens 50 Channels pro Pool, höchstens 10 frei gehalten."
+        },
+        "actionInactiveChannels": {
+          "parentChannelIdsLabel": "Oberchannels (IDs, mit Komma getrennt)",
+          "parentChannelIdsHint": "Nur ihre direkten Unterchannels werden geprüft. Ein Unterchannel, der selbst Channels enthält, wird nie gelöscht.",
+          "inactiveDaysLabel": "Unbenutzt seit mindestens (Tage)",
+          "protectedChannelIdsLabel": "Nie löschen (Channel-IDs)",
+          "includePermanentLabel": "Auch permanente Channels",
+          "hint": "Sonst nur semi-permanente Channels. Die letzte Nutzung pro Channel wird im Speicher des Flows gehalten, weil TeamSpeak die leere Zeit nur seit dem Serverstart zählt. Höchstens 50 pro Lauf."
+        },
+        "actionInactiveClients": {
+          "inactiveDaysLabel": "Nicht verbunden seit mindestens (Tage)",
+          "exemptGroupIdsLabel": "Mitglieder dieser Gruppen nie löschen (Servergruppen-IDs)",
+          "hint": "Löscht den Eintrag des Clients in der Datenbank von TeamSpeak (Gruppen, Rechte und Avatar gehen mit). Verbundene Clients und serveradmin werden nie angefasst. Höchstens 50 pro Lauf."
+        },
+        "inactiveCleanup": {
+          "dryRunLabel": "Probelauf (nur auflisten)",
+          "dryRunOnHint": "Schreibt ins Ausführungsprotokoll, was gelöscht würde; gelöscht wird nichts.",
+          "dryRunOffHint": "Löscht wirklich. Beim Einschalten eines solchen Flows oder beim Speichern, während er läuft, wird noch einmal nachgefragt."
+        },
+        "actionServerName": {
+          "nameLabel": "Servername",
+          "nameHint": "Platzhalter erlaubt. Wird auf 64 Zeichen gekürzt (Grenze von TeamSpeak); ein unveränderter Name wird nicht erneut geschrieben."
         },
         "actionListMembership": {
           "listNameLabel": "Listenname",
@@ -4028,6 +4258,24 @@
           "warnOption": "Warnung",
           "errorOption": "Fehler",
           "messagePlaceholder": "Client beigetreten: {{event.client_nickname}}"
+        },
+        "recording": {
+          "eventLabel": "Startet, wenn ein Client",
+          "started": "eine Aufnahme startet",
+          "stopped": "eine Aufnahme beendet",
+          "excludeGroupsLabel": "Servergruppen ignorieren (IDs)",
+          "excludeChannelsLabel": "Channels ignorieren (IDs)",
+          "excludeHint": "IDs mit Komma getrennt. Ein Client in einer dieser Servergruppen oder Channels startet den Flow nicht. Leer = jeder Client in jedem Channel.",
+          "triggerHint": "Beobachtet die eingebaute TeamSpeak-Aufnahme aller Sprach-Clients auf diesem virtuellen Server. TeamSpeak meldet sie nicht als Event, deshalb wird die Clientliste alle paar Sekunden gelesen (Intervall auf der Seite Bot-Flows); SSH ist nicht nötig. Wer beim Einschalten des Flows oder beim Start des Backends schon aufnimmt, zählt einmal. Aufnahmen mit anderer Software lassen sich nicht erkennen. Das Event enthält:"
+        },
+        "actionRankBonus": {
+          "intro": "Gibt einem Client Zeit im Rangsystem (negative Stunden ziehen Zeit ab, nie unter 0). Nur solange das Rangsystem auf diesem virtuellen Server läuft; positive Stunden zählen gegen seine tägliche Bonus-Grenze. Die Ranggruppe folgt sofort.",
+          "clientLabel": "Datenbank-ID des Clients",
+          "clientHint": "Leer = der Client des Ereignisses ({{placeholder}}).",
+          "hoursLabel": "Stunden",
+          "hoursHint": "Zum Beispiel 0,5 oder -1; Platzhalter erlaubt.",
+          "reasonLabel": "Grund",
+          "reasonPlaceholder": "Teilnahme am Event"
         }
       },
       "paletteButton": "Knoten",
@@ -4088,7 +4336,16 @@
           "title": "Was wäre wenn",
           "explanation": "Plane Änderungen und sieh die Antwort, bevor du sie speicherst: vorher und nachher nebeneinander. Berücksichtigt werden Servergruppen-Mitgliedschaften, die Kanalgruppe eines Clients in einem Kanal und Werte von Servergruppen, Clients, Kanalgruppen, Kanälen und Clients im Kanal. Auf dem Server wird nichts geändert.",
           "kind": "Änderung",
-          "kinds": { "add": "In Servergruppe aufnehmen", "remove": "Aus Servergruppe entfernen", "group-perm": "Wert einer Servergruppe", "client-perm": "Wert eines Clients", "cg-assign": "Kanalgruppe in einem Kanal geben", "cg-perm": "Wert einer Kanalgruppe", "ch-perm": "Wert eines Kanals", "cc-perm": "Wert Client im Kanal" },
+          "kinds": {
+            "add": "In Servergruppe aufnehmen",
+            "remove": "Aus Servergruppe entfernen",
+            "group-perm": "Wert einer Servergruppe",
+            "client-perm": "Wert eines Clients",
+            "cg-assign": "Kanalgruppe in einem Kanal geben",
+            "cg-perm": "Wert einer Kanalgruppe",
+            "ch-perm": "Wert eines Kanals",
+            "cc-perm": "Wert Client im Kanal"
+          },
           "who": "Betrifft",
           "permission": "Berechtigung",
           "value": "Wert",
@@ -4098,7 +4355,14 @@
           "add": "Änderung hinzufügen",
           "planned": "Geplante Änderungen",
           "removeChange": "Geplante Änderung {{n}} entfernen",
-          "missing": { "group": "Wähle eine Servergruppe.", "channelGroup": "Wähle eine Kanalgruppe.", "channel": "Wähle einen Kanal.", "permission": "Gib einen Berechtigungsnamen aus der Liste ein.", "value": "Gib eine ganze Zahl ein oder setze \"Wert entfernen\".", "tooMany": "Höchstens {{max}} Änderungen." },
+          "missing": {
+            "group": "Wähle eine Servergruppe.",
+            "channelGroup": "Wähle eine Kanalgruppe.",
+            "channel": "Wähle einen Kanal.",
+            "permission": "Gib einen Berechtigungsnamen aus der Liste ein.",
+            "value": "Gib eine ganze Zahl ein oder setze \"Wert entfernen\".",
+            "tooMany": "Höchstens {{max}} Änderungen."
+          },
           "describe": {
             "add": "{{client}} in {{group}} aufnehmen",
             "remove": "{{client}} aus {{group}} entfernen",
@@ -4179,8 +4443,6 @@
           "permanent": "Dauerhaft",
           "custom": "Eigene Dauer"
         },
-        "seconds_one": "{{count}} Sekunde",
-        "seconds_other": "{{count}} Sekunden",
         "verdict": {
           "allowed": "Erlaubt",
           "denied": "Abgelehnt",
@@ -4236,7 +4498,9 @@
           "network": "Der Manager ist nicht erreichbar.",
           "tsUnreachable": "Der TeamSpeak-Server ist nicht erreichbar.",
           "generic": "Die Prüfung ist fehlgeschlagen."
-        }
+        },
+        "seconds_one": "{{count}} Sekunde",
+        "seconds_other": "{{count}} Sekunden"
       },
       "automatic": {
         "tab": "Automatische Gruppen",
@@ -4261,8 +4525,6 @@
         "nothingSelected": "Links Berechtigungen anhaken, um sie anzuwenden.",
         "colPermission": "Berechtigung",
         "colValue": "Wert",
-        "selectedCount_one": "{{count}} Berechtigung ausgewählt",
-        "selectedCount_other": "{{count}} Berechtigungen ausgewählt",
         "applyAdd": "Zu allen Gruppen dieses Typs hinzufügen...",
         "applyRemove": "Von allen Gruppen dieses Typs entfernen...",
         "confirmAddTitle": "Auf die ganze Instanz anwenden?",
@@ -4271,11 +4533,13 @@
         "confirmRemoveBody": "Damit werden {{count}} Berechtigung(en) ({{permissions}}) von ALLEN regulären Servergruppen des Typs \"{{type}}\" auf ALLEN virtuellen Servern dieser TeamSpeak-Instanz entfernt - nicht nur vom gewählten.",
         "confirmButton": "Auf ganze Instanz anwenden",
         "andMore": " und {{count}} weitere",
+        "failed": "Automatische Gruppen konnten nicht angepasst werden",
+        "selectedCount_one": "{{count}} Berechtigung ausgewählt",
+        "selectedCount_other": "{{count}} Berechtigungen ausgewählt",
         "addedToast_one": "Berechtigung bei allen \"{{type}}\"-Gruppen gesetzt",
         "addedToast_other": "{{count}} Berechtigungen bei allen \"{{type}}\"-Gruppen gesetzt",
         "removedToast_one": "Berechtigung von allen \"{{type}}\"-Gruppen entfernt",
-        "removedToast_other": "{{count}} Berechtigungen von allen \"{{type}}\"-Gruppen entfernt",
-        "failed": "Automatische Gruppen konnten nicht angepasst werden"
+        "removedToast_other": "{{count}} Berechtigungen von allen \"{{type}}\"-Gruppen entfernt"
       },
       "selectClient": "Client auswählen",
       "searchClientsPlaceholder": "Clients suchen...",
@@ -4456,7 +4720,11 @@
         "botStarted": "Bot gestartet",
         "startFailed": "Bot konnte nicht gestartet werden",
         "connection": {
-          "badge": { "connecting": "Verbindet", "retrying": "Neuer Versuch", "failed": "Fehlgeschlagen" },
+          "badge": {
+            "connecting": "Verbindet",
+            "retrying": "Neuer Versuch",
+            "failed": "Fehlgeschlagen"
+          },
           "connecting": "Verbindet sich mit dem Server…",
           "connectingRetry": "Verbindet sich mit dem Server… (Versuch {{attempt}} von {{max}})",
           "retrying": "Verbindung fehlgeschlagen. Neuer Versuch {{attempt}} von {{max}} in {{time}}.",
@@ -4721,6 +4989,163 @@
         "adminGroupsUpdateFailed": "Admin-Gruppen konnten nicht aktualisiert werden",
         "openByDefaultHint": "Lasse alles unangehakt, um jedem die Nutzung zu erlauben (Standard dieses Befehls). Andernfalls dürfen ihn nur die angehakten Gruppen (und jede Admin-Umgehungsgruppe oben) nutzen.",
         "restrictedHint": "Dieser Befehl ist für niemanden benutzbar, bis hier mindestens eine Gruppe angehakt ist - unangehakt zu lassen entspricht noch keiner Aktivierung. Nur die angehakten Gruppen (und jede Admin-Umgehungsgruppe oben) dürfen ihn nutzen."
+      }
+    },
+    "ranks": {
+      "on": "An",
+      "off": "Aus",
+      "loadError": "Das Rangsystem konnte nicht geladen werden",
+      "retry": "Erneut versuchen",
+      "statusTitle": "So wird gezählt",
+      "intro": "Der Manager liest die Clientliste dieses virtuellen Servers in festen Abständen und schreibt jedem Client, der in dem Moment aktiv ist, die Zeit gut. Wer eine Stufe erreicht, bekommt ihre Servergruppe.",
+      "onlyWhileRunning": "Es zählt nur Zeit, in der der Manager läuft: Solange er gestoppt ist oder den Server nicht erreicht, sammelt niemand Zeit.",
+      "lastTick": "zuletzt gelesen {{time}}",
+      "lastError": "Die Clientliste konnte nicht gelesen werden ({{time}}): {{note}}. Bis es wieder klappt, wird nichts gezählt.",
+      "groupError": "TeamSpeak hat die Gruppe {{group}} abgelehnt: {{note}}. Sie wird erst nach dem nächsten Speichern wieder versucht.",
+      "oldFlows": {
+        "title": "Alte Rang-Flows",
+        "intro": "Diese Bot-Flows zählen Onlinezeit mit dem Knoten Rang-Check. Ihre Zeiten lassen sich einmal übernehmen; die Flows werden im selben Schritt ausgeschaltet, weil sie neben dem Rangsystem die Gruppen vergeben würden, die es wieder entfernt.",
+        "running": "läuft",
+        "stopped": "aus",
+        "nothingToTake": "zählt das Alter der Identität, nichts zu übernehmen",
+        "button": "Zeiten übernehmen und Flows ausschalten...",
+        "clients_one": "{{count}} Client mit Zeit",
+        "clients_other": "{{count}} Clients mit Zeit"
+      },
+      "import": {
+        "title": "Zeiten der alten Rang-Flows übernehmen",
+        "description": "Pro Client wird die höchste Zeit aus allen diesen Flows genommen. Ist die Zeit im Rangsystem höher, bleibt sie; zweimal übernehmen zählt also nichts doppelt.",
+        "loading": "Flows werden gelesen...",
+        "summary": "{{changes}} von {{total}} Clients bekommen eine höhere Zeit.",
+        "notes": "Die alten Zeiten sind Verbindungszeit: Sie enthalten untätige, stumme und abwesende Zeit, und ein doppelt verbundener Client wurde doppelt gezählt. Ab jetzt gelten sie als aktive Zeit.",
+        "client": "Client (Datenbank-ID)",
+        "old": "Flows",
+        "current": "Rangsystem jetzt",
+        "several": "(in mehreren Flows)",
+        "more": "und {{count}} weitere",
+        "confirm": "Übernehmen",
+        "done": "Zeiten übernommen: {{count}} Clients, {{flows}} Flows ausgeschaltet",
+        "flowsOff_one": "{{count}} laufender Flow wird ausgeschaltet.",
+        "flowsOff_other": "{{count}} laufende Flows werden ausgeschaltet."
+      },
+      "settingsTitle": "Einstellungen",
+      "enabled": "Rangsystem eingeschaltet",
+      "tiers": {
+        "title": "Rangstufen",
+        "hint": "Ab so vielen Stunden (gewichteter) aktiver Zeit bekommt ein Client die Gruppe. Die Standardgruppe und geschützte Gruppen können keine Ranggruppen sein.",
+        "hours": "Stunden",
+        "group": "Servergruppe",
+        "add": "Stufe hinzufügen"
+      },
+      "removeLowerTiers": "Gruppen niedrigerer Stufen entfernen",
+      "removeLowerTiersHint": "Immer nur eine Ranggruppe. Eine von Hand vergebene höhere Ranggruppe und laufende temporäre Mitgliedschaften werden nie entfernt.",
+      "active": {
+        "title": "Was als aktiv zählt",
+        "hint": "Query-Clients zählen nie.",
+        "idle": "Nach einer Weile ohne Aktivität nicht mehr zählen",
+        "idleHint": "TeamSpeak setzt die Leerlaufzeit zurück, wenn ein Client spricht, im Chat schreibt oder seinen Status ändert. Wer nur zuhört, wird ebenfalls untätig.",
+        "idleMinutes": "Leerlaufgrenze (Minuten)",
+        "muted": "Stummgeschaltete Clients (Mikrofon oder Lautsprecher) zählen nicht",
+        "away": "Als abwesend markierte Clients zählen nicht",
+        "interval": "Lesen alle (Sekunden)"
+      },
+      "multipliers": {
+        "title": "Multiplikatoren",
+        "hint": "Mitglieder dieser Gruppen sammeln Zeit schneller (2 = doppelt so schnell) oder langsamer (0,5). Es zählt der höchste Faktor unter den Gruppen eines Clients, ohne Faktor gilt 1. Ranggruppen können keinen Faktor haben.",
+        "factor": "Faktor",
+        "add": "Multiplikator hinzufügen"
+      },
+      "exclude": {
+        "title": "Ausgenommene Gruppen",
+        "hint": "Mitglieder dieser Gruppen sammeln nie Zeit und bekommen nie eine Ranggruppe (zum Beispiel Bots oder Admins)."
+      },
+      "decay": {
+        "title": "Rangverlust",
+        "switch": "Nach längerer Inaktivität eine Stufe tiefer",
+        "hint": "Nach so vielen Tagen ohne aktive Zeit sinkt die Zeit auf den Anfang der Stufe darunter, und die Gruppe wechselt mit. Jeder weitere gleich lange Zeitraum kostet eine weitere Stufe.",
+        "days": "Tage ohne aktive Zeit"
+      },
+      "remove": "Entfernen",
+      "pickGroup": "Gruppe wählen",
+      "unknownGroup": "Unbekannte Gruppe #{{id}}",
+      "invalid": "Noch nicht speicherbar: In jeder Zeile eine Gruppe oder einen Channel wählen und die Zahlen prüfen (Stunden ab 0 und je Stufe verschieden, Gruppenfaktor 0,1-10, Channel-Faktor 0-10, Lesen alle 30-3600 Sekunden, Bonusstunden 0-1000, eine Serie braucht ihre Stunden; eine Ranggruppe kann weder ausgenommen sein noch einen Faktor haben).",
+      "save": "Speichern",
+      "cancel": "Änderungen verwerfen",
+      "saved": "Rangsystem gespeichert",
+      "errors": {
+        "oldFlowsActive": "Auf diesem virtuellen Server läuft noch ein alter Rang-Flow. Übernimm seine Zeiten (das schaltet ihn aus) oder schalte ihn aus, bevor du das Rangsystem einschaltest.",
+        "badTierGroup": "Eine Ranggruppe ist nicht möglich: {{reason}}"
+      },
+      "blockReasons": {
+        "missing": "sie ist keine normale Servergruppe (mehr)",
+        "default": "sie ist die Standardgruppe",
+        "protected": "sie ist eine geschützte Gruppe"
+      },
+      "members_one": "{{count}} Client mit gezählter Zeit",
+      "members_other": "{{count}} Clients mit gezählter Zeit",
+      "ranking": {
+        "title": "Rangliste",
+        "search": "Nickname, Datenbank-ID oder eindeutige ID suchen",
+        "empty": "Noch niemand hat gezählte Zeit.",
+        "noMatch": "Kein Client passt zur Suche.",
+        "place": "Platz",
+        "client": "Client",
+        "hours": "Zeit",
+        "activeHours": "{{hours}} h aktive Zeit ohne Gruppenfaktoren",
+        "tier": "Stufe",
+        "progress": "Bis zur nächsten Stufe",
+        "progressLabel": "{{percent}} % des Wegs zu {{name}}",
+        "toNext": "noch {{hours}} h bis {{name}}",
+        "top": "höchste Stufe",
+        "lastActive": "Zuletzt aktiv",
+        "correct": "Korrigieren",
+        "correctFor": "Zeit von {{name}} korrigieren",
+        "prev": "Zurück",
+        "next": "Weiter",
+        "pageOf": "Seite {{page}} von {{pages}}",
+        "offNote": "Das Rangsystem ist aus: Korrekturen ändern die Zeit, die Gruppen folgen, sobald es eingeschaltet ist."
+      },
+      "adjust": {
+        "title": "Zeit von {{name}} korrigieren",
+        "description": "Jetzt {{hours}} h. Die Änderung und ihr Grund kommen ins Änderungsprotokoll, und die Ranggruppe des Clients folgt sofort - auch nach unten.",
+        "mode": "Korrektur",
+        "add": "Stunden dazu oder weg",
+        "set": "Auf Stunden setzen",
+        "addHint": "Eine negative Zahl zieht Zeit ab; unter 0 geht die Zeit nie.",
+        "setHint": "Die Zeit wird genau auf so viele Stunden gesetzt.",
+        "reason": "Grund (Pflicht)",
+        "reasonHint": "Mindestens {{min}} Zeichen, wird mit der Änderung gespeichert.",
+        "after": "Danach: {{hours}} h",
+        "history": "Frühere Änderungen",
+        "noHistory": "Noch keine.",
+        "confirm": "Korrektur speichern",
+        "saved": "{{name}} hat jetzt {{hours}} h",
+        "groupError": "Die Zeit ist gespeichert, die Gruppen konnten aber gerade nicht geändert werden: {{note}}",
+        "sources": {
+          "manual": "Korrektur",
+          "flow-import": "aus Flows übernommen",
+          "decay": "Rangverlust",
+          "identity-changed": "andere Identität auf dieser ID",
+          "bonus": "Bonus"
+        }
+      },
+      "bonus": {
+        "title": "Bonusregeln",
+        "intro": "Zusätzliche Zeit zur gezählten aktiven Zeit. Jeder Bonus steht im Verlauf des Clients.",
+        "daily": "Täglicher Bonus",
+        "dailyHint": "Wird ein Client an einem Tag zum ersten Mal aktiv gesehen (nach der Zeitzone des Managers), bekommt er diese Stunden einmal.",
+        "streak": "Serien-Bonus",
+        "streakHint": "Jedes Mal, wenn ein Client so viele Tage in Folge aktiv war, bekommt er diese Stunden. Ein Tag ohne aktive Zeit beginnt die Zählung neu.",
+        "streakDays": "Tage in Folge",
+        "cap": "Bonus-Grenze pro Client und Tag (Stunden)",
+        "capHint": "Täglicher Bonus, Serien-Bonus und der Flow-Knoten Rangzeit vergeben zusammen; mehr wird abgeschnitten. 0 = keine Grenze.",
+        "channels": "Channel-Faktoren",
+        "channelsHint": "Aktive Zeit in diesen Channels zählt schneller (2 = doppelt so schnell) oder langsamer, 0 = gar nicht. Wird mit dem Faktor der Gruppen des Clients multipliziert.",
+        "channel": "Channel",
+        "pickChannel": "Channel wählen",
+        "unknownChannel": "Unbekannter Channel #{{id}}",
+        "addChannel": "Channel-Faktor hinzufügen",
+        "flowNote": "Für jeden anderen Bonus - Teilnahme an einem Event, ein Webhook von deiner Website, eine Strafe - nimm den Bot-Flow-Knoten Rangzeit vergeben."
       }
     }
   },
@@ -5154,6 +5579,13 @@
         },
         "webhookQuery": {
           "desc": "Query-Parameter (rohes JSON)"
+        },
+        "h8": "Aufnahme — trigger_recording",
+        "cidRecording": {
+          "desc": "Channel, in dem der Client ist"
+        },
+        "isRecording": {
+          "desc": "1 = nimmt auf, 0 = nimmt nicht auf (bei „beendet Aufnahme“)"
         }
       },
       "time": {
@@ -5386,6 +5818,13 @@
   "data": {
     "botTemplates": {
       "examplePlaceholder": "z. B. {{value}}",
+      "cleanupMode": {
+        "label": "Modus",
+        "options": [
+          "Probelauf: nur im Ausführungsprotokoll auflisten",
+          "Löschen"
+        ]
+      },
       "categories": {
         "infoChannels": {
           "label": "Info-Channels",
@@ -5518,23 +5957,75 @@
             "{{temp.client.0.client_totalconnections}} — Gesamtverbindungen"
           ],
           "fields": {
-            "supportChannelId": { "label": "Support-(Warte-)Channel-ID" },
-            "parentChannelId": { "label": "Eltern-Channel für die erstellten Räume (optional)" },
-            "supporterGroupIds": { "label": "Supporter-Servergruppen-IDs (kommagetrennt)" },
-            "afkChannelIds": { "label": "AFK-Channels, kommagetrennt — Supporter darin zählen nicht als verfügbar (optional)" },
-            "roomName": { "label": "Name des Support-Raums" },
-            "roomType": { "label": "Art des Support-Raums", "options": ["Temporär (wird gelöscht, wenn leer)", "Semi-permanent", "Permanent"] },
-            "notifyMethod": { "label": "Wie wird der Nutzer benachrichtigt", "options": ["Poke", "Chat"] },
-            "userMessage": { "label": "Nachricht an den Nutzer (leer = keine)" },
-            "supporterMessage": { "label": "Poke an die Supporter (leer = keine)" },
-            "offlineMessage": { "label": "Nachricht, wenn kein Supporter online ist (leer = keine)" },
-            "listMode": { "label": "Gruppenfilter", "options": ["Aus", "Whitelist (nur diese Gruppen)", "Blacklist (diese Gruppen sperren)"] },
-            "listGroupIdsWhitelist": { "label": "Erlaubte Servergruppen-IDs (kommagetrennt)" },
-            "listGroupIdsBlacklist": { "label": "Gesperrte Servergruppen-IDs (kommagetrennt)" },
-            "blockedMessage": { "label": "Nachricht an einen abgewiesenen Nutzer (leer = keine)" },
-            "waitingRoomToggle": { "label": "Warteraum je nach Verfügbarkeit umbenennen", "options": ["Nein", "Ja"] },
-            "waitingRoomOpenName": { "label": "Warteraum-Name, wenn ein Supporter online ist" },
-            "waitingRoomClosedName": { "label": "Warteraum-Name, wenn kein Supporter online ist" }
+            "supportChannelId": {
+              "label": "Support-(Warte-)Channel-ID"
+            },
+            "parentChannelId": {
+              "label": "Eltern-Channel für die erstellten Räume (optional)"
+            },
+            "supporterGroupIds": {
+              "label": "Supporter-Servergruppen-IDs (kommagetrennt)"
+            },
+            "afkChannelIds": {
+              "label": "AFK-Channels, kommagetrennt — Supporter darin zählen nicht als verfügbar (optional)"
+            },
+            "roomName": {
+              "label": "Name des Support-Raums"
+            },
+            "roomType": {
+              "label": "Art des Support-Raums",
+              "options": [
+                "Temporär (wird gelöscht, wenn leer)",
+                "Semi-permanent",
+                "Permanent"
+              ]
+            },
+            "notifyMethod": {
+              "label": "Wie wird der Nutzer benachrichtigt",
+              "options": [
+                "Poke",
+                "Chat"
+              ]
+            },
+            "userMessage": {
+              "label": "Nachricht an den Nutzer (leer = keine)"
+            },
+            "supporterMessage": {
+              "label": "Poke an die Supporter (leer = keine)"
+            },
+            "offlineMessage": {
+              "label": "Nachricht, wenn kein Supporter online ist (leer = keine)"
+            },
+            "listMode": {
+              "label": "Gruppenfilter",
+              "options": [
+                "Aus",
+                "Whitelist (nur diese Gruppen)",
+                "Blacklist (diese Gruppen sperren)"
+              ]
+            },
+            "listGroupIdsWhitelist": {
+              "label": "Erlaubte Servergruppen-IDs (kommagetrennt)"
+            },
+            "listGroupIdsBlacklist": {
+              "label": "Gesperrte Servergruppen-IDs (kommagetrennt)"
+            },
+            "blockedMessage": {
+              "label": "Nachricht an einen abgewiesenen Nutzer (leer = keine)"
+            },
+            "waitingRoomToggle": {
+              "label": "Warteraum je nach Verfügbarkeit umbenennen",
+              "options": [
+                "Nein",
+                "Ja"
+              ]
+            },
+            "waitingRoomOpenName": {
+              "label": "Warteraum-Name, wenn ein Supporter online ist"
+            },
+            "waitingRoomClosedName": {
+              "label": "Warteraum-Name, wenn kein Supporter online ist"
+            }
           }
         },
         "privateChannelCreator": {
@@ -5614,7 +6105,7 @@
         },
         "autoRank": {
           "name": "Auto-Rang",
-          "description": "Weist automatisch Servergruppen basierend auf kumulierter Online-Zeit zu.",
+          "description": "Vergibt Servergruppen nach Onlinezeit, gezählt in diesem Flow. Die Seite Rangsystem zählt nur aktive Zeit (nicht untätig, stumm oder abwesend), gewichtet sie nach Servergruppe und kann die Zeiten dieses Flows übernehmen.",
           "fields": {
             "ranks": {
               "label": "Ränge (JSON)"
@@ -5766,6 +6257,339 @@
                 "0": "Kicken",
                 "1": "Bannen (1h)"
               }
+            }
+          }
+        },
+        "recordingGuard": {
+          "name": "Aufnahme-Wächter",
+          "description": "Reagiert, wenn ein Client die eingebaute TeamSpeak-Aufnahme startet: warnt ihn, stupst dein Team an und kickt ihn auf Wunsch. Jeder Fall landet im Ausführungslog.",
+          "variablesHint": [
+            "{{event.client_nickname}} — Name des aufnehmenden Clients",
+            "{{event.cid}} — Channel, in dem er ist",
+            "{{event.client_unique_identifier}} — seine eindeutige ID"
+          ],
+          "fields": {
+            "warnMessage": {
+              "label": "Warnung an den Client (leer = keine)"
+            },
+            "notifyGroupIds": {
+              "label": "Diese Servergruppen anstupsen (IDs, mit Komma getrennt)"
+            },
+            "notifyMessage": {
+              "label": "Nachricht an das Team"
+            },
+            "action": {
+              "label": "Danach",
+              "options": [
+                "Nichts weiter",
+                "Vom Server kicken"
+              ]
+            },
+            "kickReason": {
+              "label": "Kick-Grund"
+            },
+            "excludeGroupIds": {
+              "label": "Dürfen aufnehmen: Servergruppen (IDs, mit Komma getrennt)"
+            },
+            "excludeChannelIds": {
+              "label": "Dürfen aufnehmen: Channels (IDs, mit Komma getrennt)"
+            }
+          }
+        },
+        "autoMoveOnConnect": {
+          "name": "Beim Verbinden verschieben",
+          "description": "Verschiebt Clients beim Verbinden je nach Servergruppe in einen Channel. Bis zu drei Regeln, die erste passende gewinnt.",
+          "fields": {
+            "groupIds": {
+              "label": "Regel {{n}}: Servergruppen (IDs, mit Komma getrennt)"
+            },
+            "channelId": {
+              "label": "Regel {{n}}: in diesen Channel verschieben (ID)"
+            },
+            "onlyFromChannelId": {
+              "label": "Nur, wenn sie in diesem Channel ankommen (ID)",
+              "placeholder": "leer = immer, z. B. der Standard-Channel"
+            },
+            "message": {
+              "label": "Nachricht an den verschobenen Client (leer = keine)"
+            }
+          }
+        },
+        "groupNotify": {
+          "name": "Gruppen-Benachrichtigung",
+          "description": "Stupst dein Team an, wenn ein Mitglied bestimmter Servergruppen sich verbindet, z. B. VIPs oder neue Bewerber. Schreibt jede Verbindung ins Ausführungsprotokoll.",
+          "variablesHint": [
+            "{{event.client_nickname}} — wer sich verbunden hat",
+            "{{event.client_servergroups}} — seine Servergruppen",
+            "{{event.client_unique_identifier}} — seine eindeutige ID"
+          ],
+          "fields": {
+            "watchGroupIds": {
+              "label": "Diese Servergruppen beobachten (IDs, mit Komma getrennt)"
+            },
+            "notifyGroupIds": {
+              "label": "Diese Servergruppen anstupsen (IDs, mit Komma getrennt)"
+            },
+            "message": {
+              "label": "Text zum Anstupsen (max. 100 Zeichen)"
+            }
+          }
+        },
+        "scheduledAnnouncements": {
+          "name": "Zeitgesteuerte Ansagen",
+          "description": "Schickt Nachrichten nach Zeitplan in den Server-Chat oder einen Channel, entweder abwechselnd nacheinander oder alle auf einmal.",
+          "fields": {
+            "messages": {
+              "label": "Nachrichten (eine pro Zeile, max. 10)"
+            },
+            "schedule": {
+              "label": "Wann",
+              "options": [
+                "Alle 15 Minuten",
+                "Alle 30 Minuten",
+                "Jede Stunde",
+                "Alle 2 Stunden",
+                "Alle 6 Stunden",
+                "Täglich um 20:00"
+              ]
+            },
+            "mode": {
+              "label": "Pro Lauf",
+              "options": [
+                "Nächste Nachricht (abwechselnd)",
+                "Alle Nachrichten"
+              ]
+            },
+            "target": {
+              "label": "Senden an",
+              "options": [
+                "Server-Chat",
+                "Chat eines Channels"
+              ]
+            },
+            "channelId": {
+              "label": "Channel (ID)"
+            }
+          }
+        },
+        "stickyChannel": {
+          "name": "Channel-Bindung",
+          "description": "Hält Mitglieder bestimmter Servergruppen in einem Channel: Wer ihn verlässt oder sich woanders verbindet, wird zurückverschoben.",
+          "fields": {
+            "groupIds": {
+              "label": "Diese Servergruppen dort halten (IDs, mit Komma getrennt)"
+            },
+            "channelId": {
+              "label": "Channel (ID)"
+            },
+            "message": {
+              "label": "Nachricht nach dem Zurückverschieben (leer = keine)"
+            }
+          }
+        },
+        "badChannelName": {
+          "name": "Unzulässige Channelnamen",
+          "description": "Prüft Channelnamen, wenn ein Channel angelegt oder umbenannt wird. Meldet verbotene Wörter ins Protokoll und an dein Team; umbenennen oder löschen ist optional.",
+          "variablesHint": [
+            "{{event.channel_name}} — der neue Channelname",
+            "{{event.cid}} — die Channel-ID",
+            "{{event.invokername}} — wer ihn angelegt oder umbenannt hat"
+          ],
+          "fields": {
+            "badWords": {
+              "label": "Verbotene Wörter (mit Komma getrennt, irgendwo im Namen)"
+            },
+            "action": {
+              "label": "Dann",
+              "options": [
+                "Nur melden",
+                "Channel umbenennen",
+                "Channel löschen (Clients darin kommen in den Standard-Channel)"
+              ]
+            },
+            "renameTo": {
+              "label": "Neuer Name (max. 40 Zeichen, muss eindeutig sein)"
+            },
+            "warnMessage": {
+              "label": "Nachricht an den, der ihn benannt hat (leer = keine)"
+            },
+            "notifyGroupIds": {
+              "label": "Diese Servergruppen anstupsen (IDs, mit Komma getrennt)"
+            },
+            "notifyMessage": {
+              "label": "Nachricht an das Team"
+            }
+          }
+        },
+        "staffOnline": {
+          "name": "Team online",
+          "description": "Zeigt die Mitglieder deiner Team-Gruppen, die online sind, jede Minute in der Beschreibung eines Channels; optional auch die Anzahl im Channelnamen.",
+          "fields": {
+            "groupIds": {
+              "label": "Team-Servergruppen (IDs, mit Komma getrennt)"
+            },
+            "channelId": {
+              "label": "Anzeigen in Channel (ID)"
+            },
+            "skipAway": {
+              "label": "Als abwesend markierte Clients",
+              "options": [
+                "Nicht anzeigen",
+                "Auch anzeigen"
+              ]
+            },
+            "excludeChannelIds": {
+              "label": "Clients in diesen Channels nicht anzeigen (IDs, z. B. AFK)"
+            },
+            "title": {
+              "label": "Überschrift"
+            },
+            "emptyText": {
+              "label": "Text, wenn niemand online ist"
+            },
+            "countInName": {
+              "label": "Anzahl im Channelnamen",
+              "options": [
+                "Nein",
+                "Ja"
+              ]
+            },
+            "nameTemplate": {
+              "label": "Channelname (max. 40 Zeichen)"
+            }
+          }
+        },
+        "dynamicServerName": {
+          "name": "Dynamischer Servername",
+          "description": "Hält den Servernamen mit Platzhaltern aktuell, z. B. mit der Zahl der Clients online. Geändert wird nur der Name, und nur wenn er sich unterscheidet.",
+          "variablesHint": [
+            "{{temp.onlineCount}} — Clients online (ohne Query-Logins)",
+            "{{time.time}} — die Uhrzeit, HH:MM"
+          ],
+          "fields": {
+            "nameTemplate": {
+              "label": "Servername (max. 64 Zeichen)"
+            },
+            "schedule": {
+              "label": "Aktualisieren",
+              "options": [
+                "Jede Minute",
+                "Alle 5 Minuten",
+                "Alle 15 Minuten"
+              ]
+            }
+          }
+        },
+        "muteMover": {
+          "name": "Stumm-Verschieber",
+          "description": "Verschiebt Clients, die eine Weile stummgeschaltet sind, in einen Channel, z. B. einen AFK-Channel.",
+          "fields": {
+            "afkChannelId": {
+              "label": "In Channel verschieben (ID)"
+            },
+            "mutedOnly": {
+              "label": "Stumm",
+              "options": [
+                "Mikrofon oder Lautsprecher",
+                "Mikrofon",
+                "Lautsprecher"
+              ]
+            },
+            "idleThresholdSeconds": {
+              "label": "Mindestens so lange stumm (Sekunden)"
+            }
+          }
+        },
+        "channelPool": {
+          "name": "Automatischer Channel-Pool",
+          "description": "Hält unter einem Oberchannel eine Anzahl freier Channels bereit: Sind sie belegt, wird der nächste angelegt (Talk 1, Talk 2 …), überzählige leere werden wieder entfernt.",
+          "fields": {
+            "parentChannelId": {
+              "label": "Oberchannel (ID)"
+            },
+            "nameTemplate": {
+              "label": "Channelname, {n} wird zur Nummer"
+            },
+            "minFree": {
+              "label": "Frei zu haltende Channels (1-10)"
+            },
+            "maxChannels": {
+              "label": "Höchstens so viele Channels (1-50)"
+            },
+            "channelKind": {
+              "label": "Channel-Art",
+              "options": [
+                "Semi-permanent",
+                "Permanent"
+              ]
+            },
+            "maxClients": {
+              "label": "Clients pro Channel (leer oder 0 = unbegrenzt)"
+            },
+            "removeExtra": {
+              "label": "Überzählige leere Channels entfernen",
+              "options": [
+                "Ja",
+                "Nein"
+              ]
+            }
+          }
+        },
+        "inactiveChannels": {
+          "name": "Inaktive Channels aufräumen",
+          "description": "Löscht Unterchannels der gewählten Oberchannels, die seit einer Anzahl Tage niemand benutzt hat. Startet als Probelauf, der sie nur im Ausführungsprotokoll auflistet.",
+          "fields": {
+            "parentChannelIds": {
+              "label": "Oberchannels (IDs, mit Komma getrennt)"
+            },
+            "inactiveDays": {
+              "label": "Unbenutzt seit mindestens (Tage)"
+            },
+            "protectedChannelIds": {
+              "label": "Nie löschen (Channel-IDs)"
+            },
+            "includePermanent": {
+              "label": "Auch permanente Channels",
+              "options": [
+                "Nein, nur semi-permanente",
+                "Ja"
+              ]
+            }
+          }
+        },
+        "inactiveClients": {
+          "name": "Inaktive Clients aufräumen",
+          "description": "Löscht Datenbankeinträge von Clients, die sich seit einer Anzahl Tage nicht verbunden haben, nie Mitglieder der genannten Gruppen. Startet als Probelauf, der sie nur im Ausführungsprotokoll auflistet.",
+          "fields": {
+            "inactiveDays": {
+              "label": "Nicht verbunden seit mindestens (Tage)"
+            },
+            "exemptGroupIds": {
+              "label": "Mitglieder dieser Gruppen nie löschen (Servergruppen-IDs, z. B. Admin- und Team-Gruppen)"
+            }
+          }
+        },
+        "exclusiveGroups": {
+          "name": "Exklusive Gruppen",
+          "description": "Servergruppen, die sich gegenseitig ausschließen: Wer mehr als eine hat, behält die zuerst genannte und verliert die anderen. Geprüft nach Zeitplan (auch Offline-Mitglieder) und beim Verbinden.",
+          "fields": {
+            "groupIds": {
+              "label": "Servergruppen (IDs, mit Komma getrennt), höchste Priorität zuerst"
+            },
+            "schedule": {
+              "label": "Alle Mitglieder prüfen",
+              "options": [
+                "Jede Minute",
+                "Alle 5 Minuten",
+                "Jede Stunde"
+              ]
+            },
+            "checkOnJoin": {
+              "label": "Auch beim Verbinden prüfen",
+              "options": [
+                "Ja",
+                "Nein"
+              ]
             }
           }
         }

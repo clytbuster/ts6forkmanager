@@ -18,6 +18,19 @@ function isImported(flowData: string): boolean {
   }
 }
 
+/** Inactive Channels / Inactive Clients nodes with dry run switched off: they really delete. */
+export function reallyDeletingNodes(flowData: any): string[] {
+  const nodes = Array.isArray(flowData?.nodes) ? flowData.nodes : [];
+  return nodes.filter((n: any) => {
+    const type = n.type === 'action' ? n.data?.actionType : String(n.type ?? '').replace(/^action_/, '');
+    const dryRun = n.type === 'action' ? n.data?.dryRun : n.config?.dryRun;
+    return (type === 'inactiveChannels' || type === 'inactiveClients') && (dryRun === false || dryRun === 'false');
+  }).map((n: any) => String(n.id));
+}
+
+const confirmDeletesError = () =>
+  new AppError(409, 'This flow really deletes (dry run is off); confirm to switch it on', undefined, 'CONFIRM_DELETES');
+
 /**
  * Bot Flows aren't mounted under /api/servers/:configId (see app.ts), so
  * they don't get the requireServerAccess middleware other per-server
@@ -141,6 +154,9 @@ botRoutes.put('/:botId', requirePermission('bots.manage'), async (req: Request, 
         Object.assign(data, { approvedAt: null, approvedBy: null, enabled: false });
         approvalRevoked = true;
       }
+      // A running flow that starts deleting for real is like switching it on: confirmed once.
+      const newlyDeleting = reallyDeletingNodes(next).some((id) => !reallyDeletingNodes(stored).includes(id));
+      if (existing.enabled && !approvalRevoked && newlyDeleting && req.body.confirmDeletes !== true) throw confirmDeletesError();
     }
     if (req.body.serverConfigId !== undefined) data.serverConfigId = parseInt(req.body.serverConfigId);
     if (req.body.virtualServerId !== undefined) data.virtualServerId = parseInt(req.body.virtualServerId);
@@ -194,6 +210,7 @@ botRoutes.post('/:botId/enable', requirePermission('bots.manage'), async (req: R
     if (approve && req.user!.role !== 'admin') {
       throw new AppError(403, 'An imported flow must be approved by an admin: an admin has to enable it', undefined, 'APPROVAL_REQUIRED');
     }
+    if (!existing.enabled && reallyDeletingNodes(JSON.parse(existing.flowData)).length && req.body?.confirmDeletes !== true) throw confirmDeletesError();
     await prisma.botFlow.update({ where: { id: botId }, data: { enabled: true, ...(approve ? { approvedAt: new Date(), approvedBy: req.user!.username } : {}) } });
 
     // Enable in bot engine

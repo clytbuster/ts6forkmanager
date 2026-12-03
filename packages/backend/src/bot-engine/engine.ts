@@ -13,10 +13,12 @@ import type {
 import { FLOW_TEST_MAX_FRAMES } from '@ts6/common';
 import { AnimationManager } from './animation-manager.js';
 import { normalizeFlowData } from './normalize-flow.js';
+import type { RankSystemService } from '../utils/rank-system.js';
 import { eventFilterMismatch, matchCommand, supportQueueMismatch, webhookEventData, webhookSecretFrom, webhookSecretMatches, webhookSignatureCheck, SignatureReplayGuard } from './trigger-match.js';
 import { webhookSettings } from '../utils/webhook-settings.js';
 import { noteQuerySecretUse, startQuerySecretFlusher, stopQuerySecretFlusher } from '../utils/webhook-query-secret.js';
 import { onSupportCaseTaken } from '../utils/support-queue.js';
+import { RecordingWatcher, recordingExclusion, type RecordingChange } from './recording-watcher.js';
 import { AppError } from '../middleware/error-handler.js';
 import { animationConfig, animationFrames } from './animation-manager.js';
 import { instanceAudience, sendToAudience } from '../utils/ws-audience.js';
@@ -63,6 +65,7 @@ export class BotEngine {
   private eventBridge: EventBridge;
   private flowRunner: FlowRunner;
   private animationManager: AnimationManager;
+  private recordingWatcher: RecordingWatcher;
   private cronJobs: CronEntry[] = [];
   private webhookEntries: WebhookEntry[] = [];
   private signatureGuard = new SignatureReplayGuard();
@@ -80,10 +83,16 @@ export class BotEngine {
     this.eventBridge = new EventBridge(prisma);
     this.flowRunner = new FlowRunner(prisma, connectionPool, wss, (flowId) => this.flows.get(flowId));
     this.animationManager = new AnimationManager();
+    this.recordingWatcher = new RecordingWatcher((configId) => connectionPool.tryGetClient(configId), this.onRecordingChange.bind(this));
   }
 
   setVoiceBotManager(manager: any): void {
     this.flowRunner.setVoiceBotManager(manager);
+  }
+
+  /** The Give Rank Time node gives its hours through the rank system (stage 3). */
+  setRankSystem(ranks: RankSystemService): void {
+    this.flowRunner.setRankSystem(ranks);
   }
 
   getEventBridge(): EventBridge {
@@ -141,7 +150,9 @@ export class BotEngine {
     const botLogSettings = await getBotLogSettings(this.prisma);
     this.maxConcurrentPerFlow = botLogSettings.maxConcurrentPerFlow;
     this.setMaxRuntimeMinutes(botLogSettings.maxRuntimeMinutes);
+    this.recordingWatcher.setIntervalSeconds(botLogSettings.recordingPollSeconds);
     await this.loadFlows();
+    this.syncRecordingWatches();
 
     if (this.flows.size === 0) {
       console.log('[BotEngine] No enabled flows found, engine idle (will activate when flows are enabled)');
@@ -174,6 +185,7 @@ export class BotEngine {
   async stop(): Promise<void> {
     this.running = false;
     this.animationManager.stopAll();
+    this.recordingWatcher.stopAll();
     this.teardownCronJobs();
     this.webhookEntries = [];
     this.eventBridge.removeAllListeners('tsEvent');
@@ -188,6 +200,11 @@ export class BotEngine {
   /** Longest total runtime of one execution; 0 = no limit. Applies to running executions at their next node. */
   setMaxRuntimeMinutes(minutes: number): void {
     this.flowRunner.maxRuntimeMs = minutes * 60_000;
+  }
+
+  /** How often the recording triggers read the client list. */
+  setRecordingPollSeconds(seconds: number): void {
+    this.recordingWatcher.setIntervalSeconds(seconds);
   }
 
   async enableFlow(flowId: number): Promise<void> {
@@ -217,9 +234,10 @@ export class BotEngine {
 
       for (const t of triggerNodes) {
         const td = t.data as any;
-        console.log(`[BotEngine]   Trigger: type=${td.triggerType}, ${td.triggerType === 'event' ? `event=${td.eventName}` : td.triggerType === 'cron' ? `cron=${td.cronExpression}` : td.triggerType === 'command' ? `cmd=${td.commandPrefix}${td.commandName}` : td.triggerType === 'support' ? `support=${td.supportEvent} queue=${td.queueId || 'any'}` : `webhook=${td.webhookPath}`}`);
+        console.log(`[BotEngine]   Trigger: type=${td.triggerType}, ${td.triggerType === 'event' ? `event=${td.eventName}` : td.triggerType === 'cron' ? `cron=${td.cronExpression}` : td.triggerType === 'command' ? `cmd=${td.commandPrefix}${td.commandName}` : td.triggerType === 'support' ? `support=${td.supportEvent} queue=${td.queueId || 'any'}` : td.triggerType === 'recording' ? `recording=${td.recordingEvent}` : `webhook=${td.webhookPath}`}`);
       }
 
+      const wasLoaded = this.flows.has(flowId);
       this.flows.set(flowId, {
         id: dbFlow.id,
         name: dbFlow.name,
@@ -228,6 +246,12 @@ export class BotEngine {
         flowData,
         triggerNodes,
       });
+
+      this.syncRecordingWatches();
+      // A watch that already runs has seen its recordings start; a newly enabled flow still gets them once (his decision 4).
+      for (const data of (wasLoaded ? null : this.recordingWatcher.recording(dbFlow.serverConfigId, dbFlow.virtualServerId)) ?? []) {
+        this.fireRecording(this.flows.get(flowId)!, { kind: 'started', data });
+      }
 
       // Ensure SSH connection exists for event/command triggers
       const hasEventTrigger = triggerNodes.some(t => {
@@ -269,6 +293,7 @@ export class BotEngine {
     this.teardownCronJobs(flowId);
     this.webhookEntries = this.webhookEntries.filter(w => w.flowId !== flowId);
     this.flows.delete(flowId);
+    this.syncRecordingWatches();
     // executionCounts stays: executions already running finish after a disable and still
     // count against the limit when the flow is enabled again; the entry goes once they are done.
 
@@ -420,6 +445,9 @@ export class BotEngine {
     } else if (td.triggerType === 'support') {
       const mismatch = supportQueueMismatch(td, sample);
       if (mismatch) return notTriggered(mismatch);
+    } else if (td.triggerType === 'recording') {
+      const mismatch = recordingExclusion(td, sample);
+      if (mismatch) return notTriggered(mismatch);
     } else {
       data = {};
     }
@@ -557,6 +585,30 @@ export class BotEngine {
       for (const triggerNode of flow.triggerNodes) {
         const td = triggerNode.data as TriggerNodeData;
         if (td.triggerType === 'support' && !supportQueueMismatch(td, data)) this.executeFlow(flow, triggerNode.id, 'support', data);
+      }
+    }
+  }
+
+  /** Watches exactly the virtual servers that a loaded flow has a recording trigger on. */
+  private syncRecordingWatches(): void {
+    const needed = new Set<string>();
+    for (const flow of this.flows.values()) {
+      if (flow.triggerNodes.some((t) => (t.data as TriggerNodeData).triggerType === 'recording')) needed.add(`${flow.serverConfigId}:${flow.virtualServerId}`);
+    }
+    this.recordingWatcher.sync(needed);
+  }
+
+  private onRecordingChange(configId: number, sid: number, change: RecordingChange): void {
+    for (const flow of this.flows.values()) {
+      if (flow.serverConfigId === configId && flow.virtualServerId === sid) this.fireRecording(flow, change);
+    }
+  }
+
+  private fireRecording(flow: LoadedFlow, change: RecordingChange): void {
+    for (const triggerNode of flow.triggerNodes) {
+      const td = triggerNode.data as TriggerNodeData;
+      if (td.triggerType === 'recording' && td.recordingEvent === change.kind && !recordingExclusion(td, change.data)) {
+        this.executeFlow(flow, triggerNode.id, 'recording', change.data);
       }
     }
   }

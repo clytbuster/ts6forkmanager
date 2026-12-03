@@ -1353,6 +1353,7 @@
       "levelWarning": "Avertissement",
       "levelInfo": "Informations",
       "levelDebug": "Débogage",
+      "exportTitle": "Export du journal du serveur",
       "noEntriesFound": "Aucune entrée de log trouvée.",
       "skippingFirst": "ignore les {{count}} premières",
       "newer": "Plus récent",
@@ -1361,8 +1362,7 @@
       "nLines_one": "{{count}} ligne",
       "nLines_other": "{{count}} lignes",
       "entriesShown_one": "{{count}} entrée affichée",
-      "entriesShown_other": "{{count}} entrées affichées",
-      "exportTitle": "Export du journal du serveur"
+      "entriesShown_other": "{{count}} entrées affichées"
     },
     "virtualServers": {
       "started": "Serveur démarré",
@@ -2010,6 +2010,19 @@
         },
         "darkGroup": "Sombre",
         "lightGroup": "Clair",
+        "themeDescriptions": {
+          "command-deck": "Bleu marine profond – l’apparence par défaut.",
+          "oled": "Fond noir intégral – économise l’énergie sur les écrans OLED.",
+          "graphite": "Gris neutre sans dominante de couleur.",
+          "carbon": "Anthracite chaud avec une légère teinte brune.",
+          "frost": "Gris-bleu froid, contraste réduit.",
+          "deep-forest": "Vert-noir sombre.",
+          "petrol": "Bleu-vert profond, conçu pour la disposition Lounge.",
+          "daylight": "Gris clair neutre et blanc.",
+          "paper": "Blanc cassé chaud avec une légère teinte sépia.",
+          "frost-light": "Gris-bleu clair et froid.",
+          "chalk": "Gris-vert clair avec une barre pétrole foncée."
+        },
         "myBaseTheme": "Mon thème de base",
         "myDesign": "Ma disposition",
         "designDescription": "Structure et typographie de l'interface, indépendamment du thème de base et de l'accent. Remplace la valeur par défaut de l'installation ci-dessous, uniquement pour vous - enregistré uniquement dans ce navigateur.",
@@ -2047,19 +2060,6 @@
           "onToast": "Information sur le stockage des données activée",
           "offToast": "Information sur le stockage des données désactivée",
           "failed": "Échec de la mise à jour de l'information sur le stockage des données"
-        },
-        "themeDescriptions": {
-          "command-deck": "Bleu marine profond – l’apparence par défaut.",
-          "oled": "Fond noir intégral – économise l’énergie sur les écrans OLED.",
-          "graphite": "Gris neutre sans dominante de couleur.",
-          "carbon": "Anthracite chaud avec une légère teinte brune.",
-          "frost": "Gris-bleu froid, contraste réduit.",
-          "deep-forest": "Vert-noir sombre.",
-          "petrol": "Bleu-vert profond, conçu pour la disposition Lounge.",
-          "daylight": "Gris clair neutre et blanc.",
-          "paper": "Blanc cassé chaud avec une légère teinte sépia.",
-          "frost-light": "Gris-bleu clair et froid.",
-          "chalk": "Gris-vert clair avec une barre pétrole foncée."
         }
       },
       "title": "Paramètres",
@@ -2251,10 +2251,10 @@
         "noIdentityDescription": "Facultatif : donnez aux flux de bot leur propre identité ServerQuery séparée, afin que leurs actions (p. ex. renommer un salon) apparaissent sous ce nom dans les logs TeamSpeak au lieu d'être mélangées avec vos actions manuelles dans cette appli. Rien ne change pour les flux de bot tant que vous n'en créez pas une.",
         "scopeFixHint": "Les actions de flux de bot échouent avec une erreur de permission ou \"out of scope\" ? Cette identité a peut-être été créée avant un correctif de portée — utilisez \"Corriger les permissions\" ci-dessous pour réémettre sa clé sans rien changer d'autre.",
         "displayNameLabel": "Nom affiché",
+        "displayNamePlaceholder": "Concierge",
         "fixing": "Correction...",
         "fixPermissions": "Corriger les permissions",
-        "createBotIdentityButton": "Créer une identité de bot",
-        "displayNamePlaceholder": "Concierge"
+        "createBotIdentityButton": "Créer une identité de bot"
       },
       "users": {
         "manageDescription": "Gérer les utilisateurs et rôles de la webapp",
@@ -2420,6 +2420,7 @@
       },
       "streaming": {
         "title": "Paramètres par défaut du stream",
+        "descriptionLead": "Ce que",
         "descriptionUsage": "utilise quand personne ne précise de qualité. En nommer une dans le chat ({{names}}) reste prioritaire pour ce stream. Des valeurs plus élevées nécessitent plus de bande passante d'upload et plus de CPU sur cette machine ; si les spectateurs signalent des saccades, revenez ici et baissez-les.",
         "resolutionLabel": "Résolution",
         "pixelsSuffix": "{{width}}x{{height}} pixels",
@@ -2442,8 +2443,7 @@
         "restoreShippedValues": "Restaurer les valeurs fournies",
         "unsavedChanges": "Modifications non enregistrées",
         "streamDefaultsSaved": "Paramètres par défaut du stream enregistrés",
-        "streamDefaultsSaveFailed": "Échec de l'enregistrement des paramètres par défaut du stream",
-        "descriptionLead": "Ce que"
+        "streamDefaultsSaveFailed": "Échec de l'enregistrement des paramètres par défaut du stream"
       },
       "network": {
         "title": "Adresse du visiteur",
@@ -2490,6 +2490,8 @@
         "serverQueryDebugHint": "Chaque commande WebQuery/SSH envoyée à un serveur TeamSpeak et sa réponse brute, erreurs incluses (p. ex. permissions insuffisantes) — utile quand une action de flux de bot ne fait silencieusement pas ce qui est attendu.",
         "streamSignalingDebugLabel": "Debug de signalisation du stream",
         "streamSignalingDebugHint": "Chaque message de signalisation d'un stream vidéo entre le client TeamSpeak et le bot de stream (entrée, offer, answer, candidats ICE) et s'il a atteint le sidecar vidéo — utile quand « Watch Stream » reste noir. Les adresses IP sont masquées.",
+        "streamAudioDebugLabel": "",
+        "streamAudioDebugHint": "",
         "debugFlagUpdateFailed": "Échec de la mise à jour du flag de debug",
         "dangerZone": "Zone de danger",
         "idResetHint": "Les compteurs d'ID de SQLite ne redescendent jamais seuls, même après avoir tout supprimé — ceci efface entièrement une table (sur tous les serveurs, pas seulement celui sélectionné ci-dessus) afin que sa prochaine entrée reparte à #1.",
@@ -5400,6 +5402,7 @@
   },
   "data": {
     "botTemplates": {
+      "examplePlaceholder": "p. ex. {{value}}",
       "categories": {
         "infoChannels": {
           "label": "Salons d’info",
@@ -5835,8 +5838,7 @@
             }
           }
         }
-      },
-      "examplePlaceholder": "p. ex. {{value}}"
+      }
     }
   },
   "errors": {

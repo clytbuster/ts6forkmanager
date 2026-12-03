@@ -52,6 +52,7 @@ function fakePrisma(refs = false) {
   return {
     supportQueue: { findMany: async () => (refs ? [{ channelId: 3, settings: JSON.stringify({ afkChannelIds: [2] }) }] : []) },
     musicBot: { findMany: async ({ where }: any) => (refs && where.defaultChannel === '2' ? [{ name: 'Radio' }] : []) },
+    rankSystem: { findFirst: async () => (refs ? { settings: JSON.stringify({ channelMultipliers: [{ channelId: 2, factor: 0 }] }) } : null) },
     botFlow: { findMany: async () => (refs ? [{ name: 'Mover', flowData: JSON.stringify({ nodes: [{ id: 'n', type: 'action_move', label: 'Move', config: { channelId: '3' } }] }) }] : []) },
   } as any;
 }
@@ -124,7 +125,7 @@ describe('restoreChannels', () => {
   it('lists the manager places naming the old channel id', async () => {
     const outs = await restoreChannels(new FakeTs(), fakePrisma(true), 1, 1, snap, [{ id: 2 }, { id: 3 }], { dryRun: true });
     assert.deepEqual(outs.map((o) => o.references), [
-      [{ where: 'support-queue', detail: '3:afkChannelIds' }, { where: 'music-bot', detail: 'Radio' }],
+      [{ where: 'support-queue', detail: '3:afkChannelIds' }, { where: 'rank-system', detail: 'channelMultipliers' }, { where: 'music-bot', detail: 'Radio' }],
       [{ where: 'support-queue', detail: '3:channelId' }, { where: 'flow', detail: 'Mover / Move / channelId' }],
     ]);
   });

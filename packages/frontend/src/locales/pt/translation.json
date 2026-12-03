@@ -1353,6 +1353,7 @@
       "levelWarning": "Aviso",
       "levelInfo": "Info",
       "levelDebug": "Debug",
+      "exportTitle": "Exportação do log do servidor",
       "noEntriesFound": "Nenhuma entrada de log encontrada.",
       "skippingFirst": "pulando as primeiras {{count}}",
       "newer": "Mais recentes",
@@ -2009,6 +2010,19 @@
         },
         "darkGroup": "Escuro",
         "lightGroup": "Claro",
+        "themeDescriptions": {
+          "command-deck": "Azul-marinho profundo - o visual padrão.",
+          "oled": "Fundo preto total - economiza energia em telas OLED.",
+          "graphite": "Cinza neutro, sem tonalidade.",
+          "carbon": "Antracito quente, com um leve tom marrom.",
+          "frost": "Azul-acinzentado frio, com menos contraste.",
+          "deep-forest": "Verde-escuro quase preto.",
+          "petrol": "Verde-azulado profundo, feito para o layout Lounge.",
+          "daylight": "Cinza-claro neutro e branco.",
+          "paper": "Branco-amarelado quente, com um leve tom sépia.",
+          "frost-light": "Azul-acinzentado claro e frio.",
+          "chalk": "Cinza-esverdeado claro, com uma barra petróleo escura."
+        },
         "myBaseTheme": "Meu tema base",
         "myDesign": "Meu layout",
         "designDescription": "Como a interface é organizada e configurada, independentemente do tema base e do destaque. Substitui o padrão da instalação abaixo, só para você - guardado apenas neste navegador.",
@@ -2237,6 +2251,7 @@
         "noIdentityDescription": "Opcional: dê aos fluxos de bot uma identidade ServerQuery separada, para que as ações deles (por exemplo, renomear um canal) apareçam sob este nome nos logs do próprio TeamSpeak, sem se misturar às suas ações manuais neste app. Nada muda para os fluxos de bot até você criar uma.",
         "scopeFixHint": "As ações de fluxo de bot falham com erro de permissão ou \"fora do escopo\"? Esta identidade pode ter sido criada antes de uma correção de escopo - use \"Corrigir permissões\" abaixo para reemitir a chave sem alterar mais nada.",
         "displayNameLabel": "Nome de exibição",
+        "displayNamePlaceholder": "Cuidador",
         "fixing": "Corrigindo...",
         "fixPermissions": "Corrigir permissões",
         "createBotIdentityButton": "Criar identidade do bot"
@@ -2405,6 +2420,7 @@
       },
       "streaming": {
         "title": "Padrões de transmissão",
+        "descriptionLead": "Estes são os valores que o bot de transmissão",
         "descriptionUsage": "usa quando ninguém informa uma qualidade. Informar uma no chat ({{names}}) ainda prevalece para aquela transmissão. Valores maiores exigem mais largura de banda de envio e mais CPU nesta máquina; se os espectadores relatarem travamentos, volte aqui e reduza-os.",
         "resolutionLabel": "Resolução",
         "pixelsSuffix": "{{width}}x{{height}} pixels",
@@ -2474,6 +2490,8 @@
         "serverQueryDebugHint": "Todo comando WebQuery/SSH enviado a um servidor TeamSpeak e sua resposta bruta, inclusive erros (por exemplo, permissões insuficientes) - útil quando uma ação de fluxo de bot não faz silenciosamente o que se espera.",
         "streamSignalingDebugLabel": "Depuração da sinalização de transmissão",
         "streamSignalingDebugHint": "Toda mensagem de sinalização de transmissão de vídeo entre o cliente TeamSpeak e o bot de transmissão (entrada, oferta, resposta, candidatos ICE) e se ela chegou ao sidecar de vídeo - útil quando Assistir transmissão fica preta. Os endereços IP são mascarados.",
+        "streamAudioDebugLabel": "Depuração de áudio da transmissão",
+        "streamAudioDebugHint": "A cada 10 s, o sidecar de vídeo registra quantos pacotes de áudio perdidos cada espectador pediu de novo (eles são reenviados automaticamente) - mostra se a conexão de um espectador está perdendo pacotes.",
         "debugFlagUpdateFailed": "Falha ao atualizar a opção de depuração",
         "dangerZone": "Zona de perigo",
         "idResetHint": "Os contadores de ID do SQLite nunca voltam sozinhos, mesmo depois de apagar tudo - estas ações limpam uma tabela inteira (em todos os servidores, não só no selecionado acima), para que o próximo registro comece de novo em #1.",
@@ -5384,6 +5402,7 @@
   },
   "data": {
     "botTemplates": {
+      "examplePlaceholder": "ex.: {{value}}",
       "categories": {
         "infoChannels": {
           "label": "Canais de informação",
@@ -5497,7 +5516,8 @@
               }
             },
             "ignoreGroupIds": {
-              "label": "Grupos ignorados (separados por vírgula, opcional)"
+              "label": "Grupos ignorados (separados por vírgula, opcional)",
+              "placeholder": "ex.: IDs dos grupos do Music Bot / da equipe - estes clientes nunca recebem a mensagem de boas-vindas"
             },
             "teamGroupIds": {
               "label": "Grupos da equipe para {{temp.teamOnline}} (separados por vírgula, opcional)"
@@ -5613,7 +5633,8 @@
               "label": "Modelo de nome do canal"
             },
             "channelDescriptionTemplate": {
-              "label": "Modelo de descrição do canal (opcional)"
+              "label": "Modelo de descrição do canal (opcional)",
+              "placeholder": "ex.: Canal privado de {{temp.joinerInfo.0.client_nickname}}, criado em {{time.date}}"
             },
             "privateChannelType": {
               "label": "Tipo de canal privado",
@@ -5675,7 +5696,8 @@
               }
             },
             "excludeGroupIds": {
-              "label": "IDs dos grupos a excluir (separados por vírgula, opcional)"
+              "label": "IDs dos grupos a excluir (separados por vírgula, opcional)",
+              "placeholder": "ex.: ID do grupo do bot"
             },
             "pollInterval": {
               "label": "Intervalo de verificação",

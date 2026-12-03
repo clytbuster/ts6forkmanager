@@ -16,6 +16,8 @@ export * from './types/flow-test.js';
 export * from './types/temporary-groups.js';
 export * from './types/support-queue.js';
 export * from './types/raid-protection.js';
+export * from './types/rank-system.js';
+export * from './types/portal.js';
 export * from './types/snapshot-compare.js';
 export * from './types/snapshot-restore.js';
 export * from './constants/events.js';

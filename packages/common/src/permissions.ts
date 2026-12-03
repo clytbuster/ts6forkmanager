@@ -35,6 +35,7 @@ export const USER_PERMISSIONS = [
   'vserver.edit',       // virtual server settings, server-wide message, log entries
   'music.manage',       // music bots, library, playlists, radio stations, chat-command permissions
   'bots.manage',        // bot flows
+  'ranks.manage',       // the rank system: settings, taking over old rank flows (it gives server groups)
 ] as const;
 
 export type UserPermission = (typeof USER_PERMISSIONS)[number];
@@ -44,7 +45,7 @@ export type UserPermission = (typeof USER_PERMISSIONS)[number];
  * (group membership and rights, privilege keys, files, flows that can run any query command).
  */
 export const ESCALATING_PERMISSIONS: readonly UserPermission[] = [
-  'groups.members', 'groups.edit', 'permissions.edit', 'tokens.manage', 'files.manage', 'bots.manage',
+  'groups.members', 'groups.edit', 'permissions.edit', 'tokens.manage', 'files.manage', 'bots.manage', 'ranks.manage',
 ];
 
 /** Every role, in the order the user management shows them. */

@@ -1,5 +1,6 @@
 {
   "GET /api/servers": {
+    "portal": "401",
     "admin": "ok",
     "viewer": "ok",
     "bot-operator": "ok",
@@ -8,6 +9,7 @@
     "moderator": "ok"
   },
   "POST /api/servers": {
+    "portal": "401",
     "admin": "ok",
     "viewer": "403",
     "bot-operator": "403",
@@ -16,6 +18,7 @@
     "moderator": "403"
   },
   "GET /api/servers/:configId": {
+    "portal": "401",
     "admin": "ok",
     "admin (no grant)": "ok",
     "viewer": "ok",
@@ -30,6 +33,7 @@
     "moderator (no grant)": "403"
   },
   "PUT /api/servers/:configId": {
+    "portal": "401",
     "admin": "ok",
     "admin (no grant)": "ok",
     "viewer": "403",
@@ -44,6 +48,7 @@
     "moderator (no grant)": "403"
   },
   "DELETE /api/servers/:configId": {
+    "portal": "401",
     "admin": "ok",
     "admin (no grant)": "ok",
     "viewer": "403",
@@ -58,6 +63,7 @@
     "moderator (no grant)": "403"
   },
   "GET /api/servers/:configId/identity": {
+    "portal": "401",
     "admin": "ok",
     "admin (no grant)": "ok",
     "viewer": "403",
@@ -72,6 +78,7 @@
     "moderator (no grant)": "403"
   },
   "PUT /api/servers/:configId/identity": {
+    "portal": "401",
     "admin": "ok",
     "admin (no grant)": "ok",
     "viewer": "403",
@@ -86,6 +93,7 @@
     "moderator (no grant)": "403"
   },
   "POST /api/servers/:configId/global-message": {
+    "portal": "401",
     "admin": "ok",
     "admin (no grant)": "ok",
     "viewer": "403",
@@ -100,6 +108,7 @@
     "moderator (no grant)": "403"
   },
   "POST /api/servers/:configId/test": {
+    "portal": "401",
     "admin": "ok",
     "admin (no grant)": "ok",
     "viewer": "403",
@@ -114,6 +123,7 @@
     "moderator (no grant)": "403"
   },
   "POST /api/servers/:configId/diagnose": {
+    "portal": "401",
     "admin": "ok",
     "admin (no grant)": "ok",
     "viewer": "403",
@@ -128,6 +138,7 @@
     "moderator (no grant)": "403"
   },
   "POST /api/servers/diagnose": {
+    "portal": "401",
     "admin": "ok",
     "viewer": "403",
     "bot-operator": "403",
@@ -136,6 +147,7 @@
     "moderator": "403"
   },
   "POST /api/servers/:configId/bot-identity": {
+    "portal": "401",
     "admin": "ok",
     "admin (no grant)": "ok",
     "viewer": "403",
@@ -150,6 +162,7 @@
     "moderator (no grant)": "403"
   },
   "GET /api/servers/:configId/virtual-servers": {
+    "portal": "401",
     "admin": "ok",
     "admin (no grant)": "ok",
     "viewer": "ok",
@@ -164,6 +177,7 @@
     "moderator (no grant)": "403"
   },
   "GET /api/servers/:configId/virtual-servers/:sid/info": {
+    "portal": "401",
     "admin": "ok",
     "admin (no grant)": "ok",
     "viewer": "403",
@@ -178,6 +192,7 @@
     "moderator (no grant)": "403"
   },
   "PUT /api/servers/:configId/virtual-servers/:sid": {
+    "portal": "401",
     "admin": "ok",
     "admin (no grant)": "ok",
     "viewer": "403",
@@ -192,6 +207,7 @@
     "moderator (no grant)": "403"
   },
   "POST /api/servers/:configId/virtual-servers": {
+    "portal": "401",
     "admin": "ok",
     "admin (no grant)": "ok",
     "viewer": "403",
@@ -206,6 +222,7 @@
     "moderator (no grant)": "403"
   },
   "POST /api/servers/:configId/virtual-servers/:sid/start": {
+    "portal": "401",
     "admin": "ok",
     "admin (no grant)": "ok",
     "viewer": "403",
@@ -220,6 +237,7 @@
     "moderator (no grant)": "403"
   },
   "POST /api/servers/:configId/virtual-servers/:sid/stop": {
+    "portal": "401",
     "admin": "ok",
     "admin (no grant)": "ok",
     "viewer": "403",
@@ -234,6 +252,7 @@
     "moderator (no grant)": "403"
   },
   "DELETE /api/servers/:configId/virtual-servers/:sid": {
+    "portal": "401",
     "admin": "ok",
     "admin (no grant)": "ok",
     "viewer": "403",
@@ -248,6 +267,7 @@
     "moderator (no grant)": "403"
   },
   "POST /api/servers/:configId/virtual-servers/:sid/snapshot": {
+    "portal": "401",
     "admin": "ok",
     "admin (no grant)": "ok",
     "viewer": "403",
@@ -262,6 +282,7 @@
     "moderator (no grant)": "403"
   },
   "POST /api/servers/:configId/virtual-servers/:sid/snapshot/deploy": {
+    "portal": "401",
     "admin": "ok",
     "admin (no grant)": "ok",
     "viewer": "403",
@@ -276,6 +297,7 @@
     "moderator (no grant)": "403"
   },
   "GET /api/servers/:configId/virtual-servers/:sid/snapshot/compare-sources": {
+    "portal": "401",
     "admin": "ok",
     "admin (no grant)": "ok",
     "viewer": "403",
@@ -290,6 +312,7 @@
     "moderator (no grant)": "403"
   },
   "POST /api/servers/:configId/virtual-servers/:sid/snapshot/compare": {
+    "portal": "401",
     "admin": "ok",
     "admin (no grant)": "ok",
     "viewer": "403",
@@ -304,6 +327,7 @@
     "moderator (no grant)": "403"
   },
   "POST /api/servers/:configId/virtual-servers/:sid/snapshot/restore": {
+    "portal": "401",
     "admin": "ok",
     "admin (no grant)": "ok",
     "viewer": "403",
@@ -318,6 +342,7 @@
     "moderator (no grant)": "403"
   },
   "GET /api/servers/:configId/virtual-servers/:sid/connection-info": {
+    "portal": "401",
     "admin": "ok",
     "admin (no grant)": "ok",
     "viewer": "403",
@@ -332,6 +357,7 @@
     "moderator (no grant)": "403"
   },
   "POST /api/servers/:configId/virtual-servers/:sid/message": {
+    "portal": "401",
     "admin": "ok",
     "admin (no grant)": "ok",
     "viewer": "403",
@@ -346,6 +372,7 @@
     "moderator (no grant)": "403"
   },
   "POST /api/servers/:configId/virtual-servers/:sid/permission-reset": {
+    "portal": "401",
     "admin": "ok",
     "admin (no grant)": "ok",
     "viewer": "403",
@@ -360,6 +387,7 @@
     "moderator (no grant)": "403"
   },
   "GET /api/servers/:configId/vs/:sid/channels": {
+    "portal": "401",
     "admin": "ok",
     "admin (no grant)": "ok",
     "viewer": "ok",
@@ -374,6 +402,7 @@
     "moderator (no grant)": "403"
   },
   "GET /api/servers/:configId/vs/:sid/channels/:cid": {
+    "portal": "401",
     "admin": "ok",
     "admin (no grant)": "ok",
     "viewer": "403",
@@ -388,6 +417,7 @@
     "moderator (no grant)": "403"
   },
   "POST /api/servers/:configId/vs/:sid/channels": {
+    "portal": "401",
     "admin": "ok",
     "admin (no grant)": "ok",
     "viewer": "403",
@@ -402,6 +432,7 @@
     "moderator (no grant)": "403"
   },
   "PUT /api/servers/:configId/vs/:sid/channels/:cid": {
+    "portal": "401",
     "admin": "ok",
     "admin (no grant)": "ok",
     "viewer": "403",
@@ -416,6 +447,7 @@
     "moderator (no grant)": "403"
   },
   "DELETE /api/servers/:configId/vs/:sid/channels/:cid": {
+    "portal": "401",
     "admin": "ok",
     "admin (no grant)": "ok",
     "viewer": "403",
@@ -430,6 +462,7 @@
     "moderator (no grant)": "403"
   },
   "POST /api/servers/:configId/vs/:sid/channels/:cid/move": {
+    "portal": "401",
     "admin": "ok",
     "admin (no grant)": "ok",
     "viewer": "403",
@@ -444,6 +477,7 @@
     "moderator (no grant)": "403"
   },
   "GET /api/servers/:configId/vs/:sid/channels/:cid/permissions": {
+    "portal": "401",
     "admin": "ok",
     "admin (no grant)": "ok",
     "viewer": "403",
@@ -458,6 +492,7 @@
     "moderator (no grant)": "403"
   },
   "PUT /api/servers/:configId/vs/:sid/channels/:cid/permissions": {
+    "portal": "401",
     "admin": "ok",
     "admin (no grant)": "ok",
     "viewer": "403",
@@ -472,6 +507,7 @@
     "moderator (no grant)": "403"
   },
   "DELETE /api/servers/:configId/vs/:sid/channels/:cid/permissions": {
+    "portal": "401",
     "admin": "ok",
     "admin (no grant)": "ok",
     "viewer": "403",
@@ -486,6 +522,7 @@
     "moderator (no grant)": "403"
   },
   "GET /api/servers/:configId/vs/:sid/channels/:cid/clients/:cldbid/permissions": {
+    "portal": "401",
     "admin": "ok",
     "admin (no grant)": "ok",
     "viewer": "403",
@@ -500,6 +537,7 @@
     "moderator (no grant)": "403"
   },
   "PUT /api/servers/:configId/vs/:sid/channels/:cid/clients/:cldbid/permissions": {
+    "portal": "401",
     "admin": "ok",
     "admin (no grant)": "ok",
     "viewer": "403",
@@ -514,6 +552,7 @@
     "moderator (no grant)": "403"
   },
   "DELETE /api/servers/:configId/vs/:sid/channels/:cid/clients/:cldbid/permissions": {
+    "portal": "401",
     "admin": "ok",
     "admin (no grant)": "ok",
     "viewer": "403",
@@ -528,6 +567,7 @@
     "moderator (no grant)": "403"
   },
   "GET /api/servers/:configId/vs/:sid/clients": {
+    "portal": "401",
     "admin": "ok",
     "admin (no grant)": "ok",
     "viewer": "ok",
@@ -542,6 +582,7 @@
     "moderator (no grant)": "403"
   },
   "GET /api/servers/:configId/vs/:sid/clients/database": {
+    "portal": "401",
     "admin": "ok",
     "admin (no grant)": "ok",
     "viewer": "403",
@@ -556,6 +597,7 @@
     "moderator (no grant)": "403"
   },
   "GET /api/servers/:configId/vs/:sid/clients/database/list": {
+    "portal": "401",
     "admin": "ok",
     "admin (no grant)": "ok",
     "viewer": "403",
@@ -570,6 +612,7 @@
     "moderator (no grant)": "403"
   },
   "GET /api/servers/:configId/vs/:sid/clients/database/search": {
+    "portal": "401",
     "admin": "ok",
     "admin (no grant)": "ok",
     "viewer": "403",
@@ -584,6 +627,7 @@
     "moderator (no grant)": "403"
   },
   "GET /api/servers/:configId/vs/:sid/clients/database/groups": {
+    "portal": "401",
     "admin": "ok",
     "admin (no grant)": "ok",
     "viewer": "403",
@@ -598,6 +642,7 @@
     "moderator (no grant)": "403"
   },
   "GET /api/servers/:configId/vs/:sid/clients/database/:cldbid/details": {
+    "portal": "401",
     "admin": "ok",
     "admin (no grant)": "ok",
     "viewer": "403",
@@ -612,6 +657,7 @@
     "moderator (no grant)": "403"
   },
   "POST /api/servers/:configId/vs/:sid/clients/database/ban": {
+    "portal": "401",
     "admin": "ok",
     "admin (no grant)": "ok",
     "viewer": "403",
@@ -626,6 +672,7 @@
     "moderator (no grant)": "403"
   },
   "POST /api/servers/:configId/vs/:sid/clients/database/delete": {
+    "portal": "401",
     "admin": "ok",
     "admin (no grant)": "ok",
     "viewer": "403",
@@ -640,6 +687,7 @@
     "moderator (no grant)": "403"
   },
   "GET /api/servers/:configId/vs/:sid/clients/database/:cldbid": {
+    "portal": "401",
     "admin": "ok",
     "admin (no grant)": "ok",
     "viewer": "403",
@@ -654,6 +702,7 @@
     "moderator (no grant)": "403"
   },
   "POST /api/servers/:configId/vs/:sid/clients/bulk/move": {
+    "portal": "401",
     "admin": "ok",
     "admin (no grant)": "ok",
     "viewer": "403",
@@ -668,6 +717,7 @@
     "moderator (no grant)": "403"
   },
   "POST /api/servers/:configId/vs/:sid/clients/bulk/kick": {
+    "portal": "401",
     "admin": "ok",
     "admin (no grant)": "ok",
     "viewer": "403",
@@ -682,6 +732,7 @@
     "moderator (no grant)": "403"
   },
   "POST /api/servers/:configId/vs/:sid/clients/bulk/ban": {
+    "portal": "401",
     "admin": "ok",
     "admin (no grant)": "ok",
     "viewer": "403",
@@ -696,6 +747,7 @@
     "moderator (no grant)": "403"
   },
   "POST /api/servers/:configId/vs/:sid/clients/bulk/describe": {
+    "portal": "401",
     "admin": "ok",
     "admin (no grant)": "ok",
     "viewer": "403",
@@ -710,6 +762,7 @@
     "moderator (no grant)": "403"
   },
   "GET /api/servers/:configId/vs/:sid/clients/:clid": {
+    "portal": "401",
     "admin": "ok",
     "admin (no grant)": "ok",
     "viewer": "403",
@@ -724,6 +777,7 @@
     "moderator (no grant)": "403"
   },
   "POST /api/servers/:configId/vs/:sid/clients/:clid/kick": {
+    "portal": "401",
     "admin": "ok",
     "admin (no grant)": "ok",
     "viewer": "403",
@@ -738,6 +792,7 @@
     "moderator (no grant)": "403"
   },
   "POST /api/servers/:configId/vs/:sid/clients/:clid/ban": {
+    "portal": "401",
     "admin": "ok",
     "admin (no grant)": "ok",
     "viewer": "403",
@@ -752,6 +807,7 @@
     "moderator (no grant)": "403"
   },
   "POST /api/servers/:configId/vs/:sid/clients/:clid/move": {
+    "portal": "401",
     "admin": "ok",
     "admin (no grant)": "ok",
     "viewer": "403",
@@ -766,6 +822,7 @@
     "moderator (no grant)": "403"
   },
   "POST /api/servers/:configId/vs/:sid/clients/:clid/poke": {
+    "portal": "401",
     "admin": "ok",
     "admin (no grant)": "ok",
     "viewer": "403",
@@ -780,6 +837,7 @@
     "moderator (no grant)": "403"
   },
   "POST /api/servers/:configId/vs/:sid/clients/:clid/message": {
+    "portal": "401",
     "admin": "ok",
     "admin (no grant)": "ok",
     "viewer": "403",
@@ -794,6 +852,7 @@
     "moderator (no grant)": "403"
   },
   "GET /api/servers/:configId/vs/:sid/clients/:cldbid/permissions": {
+    "portal": "401",
     "admin": "ok",
     "admin (no grant)": "ok",
     "viewer": "403",
@@ -808,6 +867,7 @@
     "moderator (no grant)": "403"
   },
   "PUT /api/servers/:configId/vs/:sid/clients/:cldbid/permissions": {
+    "portal": "401",
     "admin": "ok",
     "admin (no grant)": "ok",
     "viewer": "403",
@@ -822,6 +882,7 @@
     "moderator (no grant)": "403"
   },
   "DELETE /api/servers/:configId/vs/:sid/clients/:cldbid/permissions": {
+    "portal": "401",
     "admin": "ok",
     "admin (no grant)": "ok",
     "viewer": "403",
@@ -836,6 +897,7 @@
     "moderator (no grant)": "403"
   },
   "GET /api/servers/:configId/vs/:sid/clients/:clid/groups": {
+    "portal": "401",
     "admin": "ok",
     "admin (no grant)": "ok",
     "viewer": "403",
@@ -850,6 +912,7 @@
     "moderator (no grant)": "403"
   },
   "GET /api/servers/:configId/vs/:sid/server-groups": {
+    "portal": "401",
     "admin": "ok",
     "admin (no grant)": "ok",
     "viewer": "403",
@@ -864,6 +927,7 @@
     "moderator (no grant)": "403"
   },
   "GET /api/servers/:configId/vs/:sid/server-groups/protected": {
+    "portal": "401",
     "admin": "ok",
     "admin (no grant)": "ok",
     "viewer": "403",
@@ -878,6 +942,7 @@
     "moderator (no grant)": "403"
   },
   "PUT /api/servers/:configId/vs/:sid/server-groups/:sgid/protected": {
+    "portal": "401",
     "admin": "ok",
     "admin (no grant)": "ok",
     "viewer": "403",
@@ -892,6 +957,7 @@
     "moderator (no grant)": "403"
   },
   "POST /api/servers/:configId/vs/:sid/server-groups": {
+    "portal": "401",
     "admin": "ok",
     "admin (no grant)": "ok",
     "viewer": "403",
@@ -906,6 +972,7 @@
     "moderator (no grant)": "403"
   },
   "PUT /api/servers/:configId/vs/:sid/server-groups/:sgid": {
+    "portal": "401",
     "admin": "ok",
     "admin (no grant)": "ok",
     "viewer": "403",
@@ -920,6 +987,7 @@
     "moderator (no grant)": "403"
   },
   "DELETE /api/servers/:configId/vs/:sid/server-groups/:sgid": {
+    "portal": "401",
     "admin": "ok",
     "admin (no grant)": "ok",
     "viewer": "403",
@@ -934,6 +1002,7 @@
     "moderator (no grant)": "403"
   },
   "POST /api/servers/:configId/vs/:sid/server-groups/:sgid/copy": {
+    "portal": "401",
     "admin": "ok",
     "admin (no grant)": "ok",
     "viewer": "403",
@@ -948,6 +1017,7 @@
     "moderator (no grant)": "403"
   },
   "GET /api/servers/:configId/vs/:sid/server-groups/:sgid/members": {
+    "portal": "401",
     "admin": "ok",
     "admin (no grant)": "ok",
     "viewer": "403",
@@ -962,6 +1032,7 @@
     "moderator (no grant)": "403"
   },
   "POST /api/servers/:configId/vs/:sid/server-groups/:sgid/members": {
+    "portal": "401",
     "admin": "ok",
     "admin (no grant)": "ok",
     "viewer": "403",
@@ -976,6 +1047,7 @@
     "moderator (no grant)": "403"
   },
   "DELETE /api/servers/:configId/vs/:sid/server-groups/:sgid/members/:cldbid": {
+    "portal": "401",
     "admin": "ok",
     "admin (no grant)": "ok",
     "viewer": "403",
@@ -990,6 +1062,7 @@
     "moderator (no grant)": "403"
   },
   "GET /api/servers/:configId/vs/:sid/server-groups/:sgid/permissions": {
+    "portal": "401",
     "admin": "ok",
     "admin (no grant)": "ok",
     "viewer": "403",
@@ -1004,6 +1077,7 @@
     "moderator (no grant)": "403"
   },
   "PUT /api/servers/:configId/vs/:sid/server-groups/:sgid/permissions": {
+    "portal": "401",
     "admin": "ok",
     "admin (no grant)": "ok",
     "viewer": "403",
@@ -1018,6 +1092,7 @@
     "moderator (no grant)": "403"
   },
   "DELETE /api/servers/:configId/vs/:sid/server-groups/:sgid/permissions": {
+    "portal": "401",
     "admin": "ok",
     "admin (no grant)": "ok",
     "viewer": "403",
@@ -1032,6 +1107,7 @@
     "moderator (no grant)": "403"
   },
   "GET /api/servers/:configId/vs/:sid/temporary-groups/notice-settings": {
+    "portal": "401",
     "admin": "ok",
     "admin (no grant)": "ok",
     "viewer": "403",
@@ -1046,6 +1122,7 @@
     "moderator (no grant)": "403"
   },
   "PUT /api/servers/:configId/vs/:sid/temporary-groups/notice-settings": {
+    "portal": "401",
     "admin": "ok",
     "admin (no grant)": "ok",
     "viewer": "403",
@@ -1060,6 +1137,7 @@
     "moderator (no grant)": "403"
   },
   "GET /api/servers/:configId/vs/:sid/temporary-groups": {
+    "portal": "401",
     "admin": "ok",
     "admin (no grant)": "ok",
     "viewer": "403",
@@ -1074,6 +1152,7 @@
     "moderator (no grant)": "403"
   },
   "POST /api/servers/:configId/vs/:sid/temporary-groups": {
+    "portal": "401",
     "admin": "ok",
     "admin (no grant)": "ok",
     "viewer": "403",
@@ -1088,6 +1167,7 @@
     "moderator (no grant)": "403"
   },
   "PUT /api/servers/:configId/vs/:sid/temporary-groups/:id": {
+    "portal": "401",
     "admin": "ok",
     "admin (no grant)": "ok",
     "viewer": "403",
@@ -1102,6 +1182,7 @@
     "moderator (no grant)": "403"
   },
   "POST /api/servers/:configId/vs/:sid/temporary-groups/:id/permanent": {
+    "portal": "401",
     "admin": "ok",
     "admin (no grant)": "ok",
     "viewer": "403",
@@ -1116,6 +1197,7 @@
     "moderator (no grant)": "403"
   },
   "POST /api/servers/:configId/vs/:sid/temporary-groups/:id/revoke": {
+    "portal": "401",
     "admin": "ok",
     "admin (no grant)": "ok",
     "viewer": "403",
@@ -1130,6 +1212,7 @@
     "moderator (no grant)": "403"
   },
   "GET /api/servers/:configId/vs/:sid/support-queue/queues": {
+    "portal": "401",
     "admin": "ok",
     "admin (no grant)": "ok",
     "viewer": "ok",
@@ -1144,6 +1227,7 @@
     "moderator (no grant)": "403"
   },
   "GET /api/servers/:configId/vs/:sid/support-queue/history": {
+    "portal": "401",
     "admin": "ok",
     "admin (no grant)": "ok",
     "viewer": "ok",
@@ -1158,6 +1242,7 @@
     "moderator (no grant)": "403"
   },
   "GET /api/servers/:configId/vs/:sid/support-queue/queues/:queueId/history": {
+    "portal": "401",
     "admin": "ok",
     "admin (no grant)": "ok",
     "viewer": "ok",
@@ -1172,6 +1257,7 @@
     "moderator (no grant)": "403"
   },
   "GET /api/servers/:configId/vs/:sid/support-queue/queues/:queueId/config": {
+    "portal": "401",
     "admin": "ok",
     "admin (no grant)": "ok",
     "viewer": "403",
@@ -1186,6 +1272,7 @@
     "moderator (no grant)": "403"
   },
   "POST /api/servers/:configId/vs/:sid/support-queue/queues": {
+    "portal": "401",
     "admin": "ok",
     "admin (no grant)": "ok",
     "viewer": "403",
@@ -1200,6 +1287,7 @@
     "moderator (no grant)": "403"
   },
   "PUT /api/servers/:configId/vs/:sid/support-queue/queues/:queueId/config": {
+    "portal": "401",
     "admin": "ok",
     "admin (no grant)": "ok",
     "viewer": "403",
@@ -1214,6 +1302,7 @@
     "moderator (no grant)": "403"
   },
   "DELETE /api/servers/:configId/vs/:sid/support-queue/queues/:queueId": {
+    "portal": "401",
     "admin": "ok",
     "admin (no grant)": "ok",
     "viewer": "403",
@@ -1228,6 +1317,7 @@
     "moderator (no grant)": "403"
   },
   "POST /api/servers/:configId/vs/:sid/support-queue/cases/:id/take": {
+    "portal": "401",
     "admin": "ok",
     "admin (no grant)": "ok",
     "viewer": "403",
@@ -1242,6 +1332,7 @@
     "moderator (no grant)": "403"
   },
   "POST /api/servers/:configId/vs/:sid/support-queue/cases/:id/bring-back": {
+    "portal": "401",
     "admin": "ok",
     "admin (no grant)": "ok",
     "viewer": "403",
@@ -1256,6 +1347,7 @@
     "moderator (no grant)": "403"
   },
   "POST /api/servers/:configId/vs/:sid/support-queue/cases/:id/remove": {
+    "portal": "401",
     "admin": "ok",
     "admin (no grant)": "ok",
     "viewer": "403",
@@ -1270,6 +1362,7 @@
     "moderator (no grant)": "403"
   },
   "POST /api/servers/:configId/vs/:sid/support-queue/cases/:id/close": {
+    "portal": "401",
     "admin": "ok",
     "admin (no grant)": "ok",
     "viewer": "403",
@@ -1283,7 +1376,83 @@
     "moderator": "ok",
     "moderator (no grant)": "403"
   },
+  "GET /api/servers/:configId/vs/:sid/portal/settings": {
+    "portal": "401",
+    "admin": "ok",
+    "admin (no grant)": "ok",
+    "viewer": "403",
+    "viewer (no grant)": "403",
+    "bot-operator": "403",
+    "bot-operator (no grant)": "403",
+    "music-operator": "403",
+    "music-operator (no grant)": "403",
+    "server-admin": "403",
+    "server-admin (no grant)": "403",
+    "moderator": "403",
+    "moderator (no grant)": "403"
+  },
+  "PUT /api/servers/:configId/vs/:sid/portal/settings": {
+    "portal": "401",
+    "admin": "ok",
+    "admin (no grant)": "ok",
+    "viewer": "403",
+    "viewer (no grant)": "403",
+    "bot-operator": "403",
+    "bot-operator (no grant)": "403",
+    "music-operator": "403",
+    "music-operator (no grant)": "403",
+    "server-admin": "403",
+    "server-admin (no grant)": "403",
+    "moderator": "403",
+    "moderator (no grant)": "403"
+  },
+  "GET /api/servers/:configId/vs/:sid/portal/group-check": {
+    "portal": "401",
+    "admin": "ok",
+    "admin (no grant)": "ok",
+    "viewer": "403",
+    "viewer (no grant)": "403",
+    "bot-operator": "403",
+    "bot-operator (no grant)": "403",
+    "music-operator": "403",
+    "music-operator (no grant)": "403",
+    "server-admin": "403",
+    "server-admin (no grant)": "403",
+    "moderator": "403",
+    "moderator (no grant)": "403"
+  },
+  "GET /api/servers/:configId/vs/:sid/portal/links": {
+    "portal": "401",
+    "admin": "ok",
+    "admin (no grant)": "ok",
+    "viewer": "403",
+    "viewer (no grant)": "403",
+    "bot-operator": "403",
+    "bot-operator (no grant)": "403",
+    "music-operator": "403",
+    "music-operator (no grant)": "403",
+    "server-admin": "403",
+    "server-admin (no grant)": "403",
+    "moderator": "403",
+    "moderator (no grant)": "403"
+  },
+  "DELETE /api/servers/:configId/vs/:sid/portal/links/:id": {
+    "portal": "401",
+    "admin": "ok",
+    "admin (no grant)": "ok",
+    "viewer": "403",
+    "viewer (no grant)": "403",
+    "bot-operator": "403",
+    "bot-operator (no grant)": "403",
+    "music-operator": "403",
+    "music-operator (no grant)": "403",
+    "server-admin": "403",
+    "server-admin (no grant)": "403",
+    "moderator": "403",
+    "moderator (no grant)": "403"
+  },
   "GET /api/servers/:configId/vs/:sid/raid-protection": {
+    "portal": "401",
     "admin": "ok",
     "admin (no grant)": "ok",
     "viewer": "403",
@@ -1298,6 +1467,7 @@
     "moderator (no grant)": "403"
   },
   "PUT /api/servers/:configId/vs/:sid/raid-protection": {
+    "portal": "401",
     "admin": "ok",
     "admin (no grant)": "ok",
     "viewer": "403",
@@ -1312,6 +1482,7 @@
     "moderator (no grant)": "403"
   },
   "POST /api/servers/:configId/vs/:sid/raid-protection/acting": {
+    "portal": "401",
     "admin": "ok",
     "admin (no grant)": "ok",
     "viewer": "403",
@@ -1326,6 +1497,7 @@
     "moderator (no grant)": "403"
   },
   "POST /api/servers/:configId/vs/:sid/raid-protection/stop": {
+    "portal": "401",
     "admin": "ok",
     "admin (no grant)": "ok",
     "viewer": "403",
@@ -1340,6 +1512,7 @@
     "moderator (no grant)": "403"
   },
   "GET /api/servers/:configId/vs/:sid/raid-protection/incidents": {
+    "portal": "401",
     "admin": "ok",
     "admin (no grant)": "ok",
     "viewer": "403",
@@ -1354,6 +1527,7 @@
     "moderator (no grant)": "403"
   },
   "GET /api/servers/:configId/vs/:sid/raid-protection/incidents/:id": {
+    "portal": "401",
     "admin": "ok",
     "admin (no grant)": "ok",
     "viewer": "403",
@@ -1367,7 +1541,113 @@
     "moderator": "ok",
     "moderator (no grant)": "403"
   },
+  "GET /api/servers/:configId/vs/:sid/ranks": {
+    "portal": "401",
+    "admin": "ok",
+    "admin (no grant)": "ok",
+    "viewer": "403",
+    "viewer (no grant)": "403",
+    "bot-operator": "403",
+    "bot-operator (no grant)": "403",
+    "music-operator": "403",
+    "music-operator (no grant)": "403",
+    "server-admin": "ok",
+    "server-admin (no grant)": "403",
+    "moderator": "403",
+    "moderator (no grant)": "403"
+  },
+  "PUT /api/servers/:configId/vs/:sid/ranks": {
+    "portal": "401",
+    "admin": "ok",
+    "admin (no grant)": "ok",
+    "viewer": "403",
+    "viewer (no grant)": "403",
+    "bot-operator": "403",
+    "bot-operator (no grant)": "403",
+    "music-operator": "403",
+    "music-operator (no grant)": "403",
+    "server-admin": "ok",
+    "server-admin (no grant)": "403",
+    "moderator": "403",
+    "moderator (no grant)": "403"
+  },
+  "GET /api/servers/:configId/vs/:sid/ranks/flow-import": {
+    "portal": "401",
+    "admin": "ok",
+    "admin (no grant)": "ok",
+    "viewer": "403",
+    "viewer (no grant)": "403",
+    "bot-operator": "403",
+    "bot-operator (no grant)": "403",
+    "music-operator": "403",
+    "music-operator (no grant)": "403",
+    "server-admin": "ok",
+    "server-admin (no grant)": "403",
+    "moderator": "403",
+    "moderator (no grant)": "403"
+  },
+  "POST /api/servers/:configId/vs/:sid/ranks/flow-import": {
+    "portal": "401",
+    "admin": "ok",
+    "admin (no grant)": "ok",
+    "viewer": "403",
+    "viewer (no grant)": "403",
+    "bot-operator": "403",
+    "bot-operator (no grant)": "403",
+    "music-operator": "403",
+    "music-operator (no grant)": "403",
+    "server-admin": "ok",
+    "server-admin (no grant)": "403",
+    "moderator": "403",
+    "moderator (no grant)": "403"
+  },
+  "GET /api/servers/:configId/vs/:sid/ranks/members": {
+    "portal": "401",
+    "admin": "ok",
+    "admin (no grant)": "ok",
+    "viewer": "403",
+    "viewer (no grant)": "403",
+    "bot-operator": "403",
+    "bot-operator (no grant)": "403",
+    "music-operator": "403",
+    "music-operator (no grant)": "403",
+    "server-admin": "ok",
+    "server-admin (no grant)": "403",
+    "moderator": "403",
+    "moderator (no grant)": "403"
+  },
+  "GET /api/servers/:configId/vs/:sid/ranks/members/:cldbid/history": {
+    "portal": "401",
+    "admin": "ok",
+    "admin (no grant)": "ok",
+    "viewer": "403",
+    "viewer (no grant)": "403",
+    "bot-operator": "403",
+    "bot-operator (no grant)": "403",
+    "music-operator": "403",
+    "music-operator (no grant)": "403",
+    "server-admin": "ok",
+    "server-admin (no grant)": "403",
+    "moderator": "403",
+    "moderator (no grant)": "403"
+  },
+  "POST /api/servers/:configId/vs/:sid/ranks/members/:cldbid/adjust": {
+    "portal": "401",
+    "admin": "ok",
+    "admin (no grant)": "ok",
+    "viewer": "403",
+    "viewer (no grant)": "403",
+    "bot-operator": "403",
+    "bot-operator (no grant)": "403",
+    "music-operator": "403",
+    "music-operator (no grant)": "403",
+    "server-admin": "ok",
+    "server-admin (no grant)": "403",
+    "moderator": "403",
+    "moderator (no grant)": "403"
+  },
   "GET /api/servers/:configId/vs/:sid/channel-groups": {
+    "portal": "401",
     "admin": "ok",
     "admin (no grant)": "ok",
     "viewer": "403",
@@ -1382,6 +1662,7 @@
     "moderator (no grant)": "403"
   },
   "POST /api/servers/:configId/vs/:sid/channel-groups": {
+    "portal": "401",
     "admin": "ok",
     "admin (no grant)": "ok",
     "viewer": "403",
@@ -1396,6 +1677,7 @@
     "moderator (no grant)": "403"
   },
   "PUT /api/servers/:configId/vs/:sid/channel-groups/:cgid": {
+    "portal": "401",
     "admin": "ok",
     "admin (no grant)": "ok",
     "viewer": "403",
@@ -1410,6 +1692,7 @@
     "moderator (no grant)": "403"
   },
   "DELETE /api/servers/:configId/vs/:sid/channel-groups/:cgid": {
+    "portal": "401",
     "admin": "ok",
     "admin (no grant)": "ok",
     "viewer": "403",
@@ -1424,6 +1707,7 @@
     "moderator (no grant)": "403"
   },
   "GET /api/servers/:configId/vs/:sid/channel-groups/:cgid/clients": {
+    "portal": "401",
     "admin": "ok",
     "admin (no grant)": "ok",
     "viewer": "403",
@@ -1438,6 +1722,7 @@
     "moderator (no grant)": "403"
   },
   "GET /api/servers/:configId/vs/:sid/channel-groups/by-client/:cldbid": {
+    "portal": "401",
     "admin": "ok",
     "admin (no grant)": "ok",
     "viewer": "403",
@@ -1452,6 +1737,7 @@
     "moderator (no grant)": "403"
   },
   "POST /api/servers/:configId/vs/:sid/channel-groups/:cgid/assign": {
+    "portal": "401",
     "admin": "ok",
     "admin (no grant)": "ok",
     "viewer": "403",
@@ -1466,6 +1752,7 @@
     "moderator (no grant)": "403"
   },
   "GET /api/servers/:configId/vs/:sid/channel-groups/:cgid/permissions": {
+    "portal": "401",
     "admin": "ok",
     "admin (no grant)": "ok",
     "viewer": "403",
@@ -1480,6 +1767,7 @@
     "moderator (no grant)": "403"
   },
   "PUT /api/servers/:configId/vs/:sid/channel-groups/:cgid/permissions": {
+    "portal": "401",
     "admin": "ok",
     "admin (no grant)": "ok",
     "viewer": "403",
@@ -1494,6 +1782,7 @@
     "moderator (no grant)": "403"
   },
   "DELETE /api/servers/:configId/vs/:sid/channel-groups/:cgid/permissions": {
+    "portal": "401",
     "admin": "ok",
     "admin (no grant)": "ok",
     "viewer": "403",
@@ -1508,6 +1797,7 @@
     "moderator (no grant)": "403"
   },
   "GET /api/servers/:configId/vs/:sid/permissions": {
+    "portal": "401",
     "admin": "ok",
     "admin (no grant)": "ok",
     "viewer": "403",
@@ -1522,6 +1812,7 @@
     "moderator (no grant)": "403"
   },
   "GET /api/servers/:configId/vs/:sid/permissions/find": {
+    "portal": "401",
     "admin": "ok",
     "admin (no grant)": "ok",
     "viewer": "403",
@@ -1536,6 +1827,7 @@
     "moderator (no grant)": "403"
   },
   "GET /api/servers/:configId/vs/:sid/permissions/overview/:cldbid": {
+    "portal": "401",
     "admin": "ok",
     "admin (no grant)": "ok",
     "viewer": "403",
@@ -1550,6 +1842,7 @@
     "moderator (no grant)": "403"
   },
   "GET /api/servers/:configId/vs/:sid/permissions/explain": {
+    "portal": "401",
     "admin": "ok",
     "admin (no grant)": "ok",
     "viewer": "403",
@@ -1564,6 +1857,7 @@
     "moderator (no grant)": "403"
   },
   "POST /api/servers/:configId/vs/:sid/permissions/explain-whatif": {
+    "portal": "401",
     "admin": "ok",
     "admin (no grant)": "ok",
     "viewer": "403",
@@ -1578,6 +1872,7 @@
     "moderator (no grant)": "403"
   },
   "POST /api/servers/:configId/vs/:sid/permissions/automatic-groups/add": {
+    "portal": "401",
     "admin": "ok",
     "admin (no grant)": "ok",
     "viewer": "403",
@@ -1592,6 +1887,7 @@
     "moderator (no grant)": "403"
   },
   "POST /api/servers/:configId/vs/:sid/permissions/automatic-groups/remove": {
+    "portal": "401",
     "admin": "ok",
     "admin (no grant)": "ok",
     "viewer": "403",
@@ -1606,6 +1902,7 @@
     "moderator (no grant)": "403"
   },
   "GET /api/servers/:configId/vs/:sid/bans": {
+    "portal": "401",
     "admin": "ok",
     "admin (no grant)": "ok",
     "viewer": "403",
@@ -1620,6 +1917,7 @@
     "moderator (no grant)": "403"
   },
   "POST /api/servers/:configId/vs/:sid/bans": {
+    "portal": "401",
     "admin": "ok",
     "admin (no grant)": "ok",
     "viewer": "403",
@@ -1634,6 +1932,7 @@
     "moderator (no grant)": "403"
   },
   "DELETE /api/servers/:configId/vs/:sid/bans/:banid": {
+    "portal": "401",
     "admin": "ok",
     "admin (no grant)": "ok",
     "viewer": "403",
@@ -1648,6 +1947,7 @@
     "moderator (no grant)": "403"
   },
   "DELETE /api/servers/:configId/vs/:sid/bans": {
+    "portal": "401",
     "admin": "ok",
     "admin (no grant)": "ok",
     "viewer": "403",
@@ -1662,6 +1962,7 @@
     "moderator (no grant)": "403"
   },
   "GET /api/servers/:configId/vs/:sid/bulk-backup/groups": {
+    "portal": "401",
     "admin": "ok",
     "admin (no grant)": "ok",
     "viewer": "403",
@@ -1676,6 +1977,7 @@
     "moderator (no grant)": "403"
   },
   "POST /api/servers/:configId/vs/:sid/bulk-backup/groups": {
+    "portal": "401",
     "admin": "ok",
     "admin (no grant)": "ok",
     "viewer": "403",
@@ -1690,6 +1992,7 @@
     "moderator (no grant)": "403"
   },
   "GET /api/servers/:configId/vs/:sid/bulk-backup/channels": {
+    "portal": "401",
     "admin": "ok",
     "admin (no grant)": "ok",
     "viewer": "403",
@@ -1704,6 +2007,7 @@
     "moderator (no grant)": "403"
   },
   "POST /api/servers/:configId/vs/:sid/bulk-backup/channels": {
+    "portal": "401",
     "admin": "ok",
     "admin (no grant)": "ok",
     "viewer": "403",
@@ -1718,6 +2022,7 @@
     "moderator (no grant)": "403"
   },
   "GET /api/servers/:configId/vs/:sid/bulk-backup/profiles": {
+    "portal": "401",
     "admin": "ok",
     "admin (no grant)": "ok",
     "viewer": "403",
@@ -1732,6 +2037,7 @@
     "moderator (no grant)": "403"
   },
   "POST /api/servers/:configId/vs/:sid/bulk-backup/profiles": {
+    "portal": "401",
     "admin": "ok",
     "admin (no grant)": "ok",
     "viewer": "403",
@@ -1746,6 +2052,7 @@
     "moderator (no grant)": "403"
   },
   "GET /api/servers/:configId/vs/:sid/tokens": {
+    "portal": "401",
     "admin": "ok",
     "admin (no grant)": "ok",
     "viewer": "403",
@@ -1760,6 +2067,7 @@
     "moderator (no grant)": "403"
   },
   "POST /api/servers/:configId/vs/:sid/tokens": {
+    "portal": "401",
     "admin": "ok",
     "admin (no grant)": "ok",
     "viewer": "403",
@@ -1774,6 +2082,7 @@
     "moderator (no grant)": "403"
   },
   "DELETE /api/servers/:configId/vs/:sid/tokens/:token": {
+    "portal": "401",
     "admin": "ok",
     "admin (no grant)": "ok",
     "viewer": "403",
@@ -1788,6 +2097,7 @@
     "moderator (no grant)": "403"
   },
   "GET /api/servers/:configId/vs/:sid/tokens/temp-passwords": {
+    "portal": "401",
     "admin": "ok",
     "admin (no grant)": "ok",
     "viewer": "403",
@@ -1802,6 +2112,7 @@
     "moderator (no grant)": "403"
   },
   "POST /api/servers/:configId/vs/:sid/tokens/temp-passwords": {
+    "portal": "401",
     "admin": "ok",
     "admin (no grant)": "ok",
     "viewer": "403",
@@ -1816,6 +2127,7 @@
     "moderator (no grant)": "403"
   },
   "DELETE /api/servers/:configId/vs/:sid/tokens/temp-passwords/:pw": {
+    "portal": "401",
     "admin": "ok",
     "admin (no grant)": "ok",
     "viewer": "403",
@@ -1830,6 +2142,7 @@
     "moderator (no grant)": "403"
   },
   "GET /api/servers/:configId/vs/:sid/files/limits": {
+    "portal": "401",
     "admin": "ok",
     "admin (no grant)": "ok",
     "viewer": "403",
@@ -1844,6 +2157,7 @@
     "moderator (no grant)": "403"
   },
   "GET /api/servers/:configId/vs/:sid/files/:cid": {
+    "portal": "401",
     "admin": "ok",
     "admin (no grant)": "ok",
     "viewer": "403",
@@ -1858,6 +2172,7 @@
     "moderator (no grant)": "403"
   },
   "POST /api/servers/:configId/vs/:sid/files/:cid/mkdir": {
+    "portal": "401",
     "admin": "ok",
     "admin (no grant)": "ok",
     "viewer": "403",
@@ -1872,6 +2187,7 @@
     "moderator (no grant)": "403"
   },
   "POST /api/servers/:configId/vs/:sid/files/:cid/mkdirs": {
+    "portal": "401",
     "admin": "ok",
     "admin (no grant)": "ok",
     "viewer": "403",
@@ -1886,6 +2202,7 @@
     "moderator (no grant)": "403"
   },
   "DELETE /api/servers/:configId/vs/:sid/files/:cid/file": {
+    "portal": "401",
     "admin": "ok",
     "admin (no grant)": "ok",
     "viewer": "403",
@@ -1900,6 +2217,7 @@
     "moderator (no grant)": "403"
   },
   "POST /api/servers/:configId/vs/:sid/files/:cid/move": {
+    "portal": "401",
     "admin": "ok",
     "admin (no grant)": "ok",
     "viewer": "403",
@@ -1914,6 +2232,7 @@
     "moderator (no grant)": "403"
   },
   "POST /api/servers/:configId/vs/:sid/files/:cid/uploads": {
+    "portal": "401",
     "admin": "ok",
     "admin (no grant)": "ok",
     "viewer": "403",
@@ -1928,6 +2247,7 @@
     "moderator (no grant)": "403"
   },
   "PUT /api/servers/:configId/vs/:sid/files/:cid/uploads/:uploadId": {
+    "portal": "401",
     "admin": "ok",
     "admin (no grant)": "ok",
     "viewer": "403",
@@ -1942,6 +2262,7 @@
     "moderator (no grant)": "403"
   },
   "POST /api/servers/:configId/vs/:sid/files/:cid/download-links": {
+    "portal": "401",
     "admin": "ok",
     "admin (no grant)": "ok",
     "viewer": "403",
@@ -1956,6 +2277,7 @@
     "moderator (no grant)": "403"
   },
   "GET /api/servers/:configId/vs/:sid/files/:cid/preview": {
+    "portal": "401",
     "admin": "ok",
     "admin (no grant)": "ok",
     "viewer": "403",
@@ -1970,6 +2292,7 @@
     "moderator (no grant)": "403"
   },
   "GET /api/servers/:configId/vs/:sid/icons": {
+    "portal": "401",
     "admin": "ok",
     "admin (no grant)": "ok",
     "viewer": "ok",
@@ -1984,6 +2307,7 @@
     "moderator (no grant)": "403"
   },
   "GET /api/servers/:configId/vs/:sid/icons/usage": {
+    "portal": "401",
     "admin": "ok",
     "admin (no grant)": "ok",
     "viewer": "ok",
@@ -1998,6 +2322,7 @@
     "moderator (no grant)": "403"
   },
   "GET /api/servers/:configId/vs/:sid/icons/:iconId/image": {
+    "portal": "401",
     "admin": "ok",
     "admin (no grant)": "ok",
     "viewer": "ok",
@@ -2012,6 +2337,7 @@
     "moderator (no grant)": "403"
   },
   "POST /api/servers/:configId/vs/:sid/icons": {
+    "portal": "401",
     "admin": "ok",
     "admin (no grant)": "ok",
     "viewer": "403",
@@ -2026,6 +2352,7 @@
     "moderator (no grant)": "403"
   },
   "POST /api/servers/:configId/vs/:sid/icons/bulk/delete": {
+    "portal": "401",
     "admin": "ok",
     "admin (no grant)": "ok",
     "viewer": "403",
@@ -2040,6 +2367,7 @@
     "moderator (no grant)": "403"
   },
   "DELETE /api/servers/:configId/vs/:sid/icons/:iconId": {
+    "portal": "401",
     "admin": "ok",
     "admin (no grant)": "ok",
     "viewer": "403",
@@ -2054,6 +2382,7 @@
     "moderator (no grant)": "403"
   },
   "GET /api/servers/:configId/vs/:sid/complaints": {
+    "portal": "401",
     "admin": "ok",
     "admin (no grant)": "ok",
     "viewer": "403",
@@ -2068,6 +2397,7 @@
     "moderator (no grant)": "403"
   },
   "POST /api/servers/:configId/vs/:sid/complaints": {
+    "portal": "401",
     "admin": "ok",
     "admin (no grant)": "ok",
     "viewer": "403",
@@ -2082,6 +2412,7 @@
     "moderator (no grant)": "403"
   },
   "DELETE /api/servers/:configId/vs/:sid/complaints/:tcldbid/:fcldbid": {
+    "portal": "401",
     "admin": "ok",
     "admin (no grant)": "ok",
     "viewer": "403",
@@ -2096,6 +2427,7 @@
     "moderator (no grant)": "403"
   },
   "GET /api/servers/:configId/vs/:sid/messages": {
+    "portal": "401",
     "admin": "ok",
     "admin (no grant)": "ok",
     "viewer": "403",
@@ -2110,6 +2442,7 @@
     "moderator (no grant)": "403"
   },
   "GET /api/servers/:configId/vs/:sid/messages/:msgid": {
+    "portal": "401",
     "admin": "ok",
     "admin (no grant)": "ok",
     "viewer": "403",
@@ -2124,6 +2457,7 @@
     "moderator (no grant)": "403"
   },
   "PATCH /api/servers/:configId/vs/:sid/messages/:msgid": {
+    "portal": "401",
     "admin": "ok",
     "admin (no grant)": "ok",
     "viewer": "403",
@@ -2138,6 +2472,7 @@
     "moderator (no grant)": "403"
   },
   "POST /api/servers/:configId/vs/:sid/messages": {
+    "portal": "401",
     "admin": "ok",
     "admin (no grant)": "ok",
     "viewer": "403",
@@ -2152,6 +2487,7 @@
     "moderator (no grant)": "403"
   },
   "DELETE /api/servers/:configId/vs/:sid/messages/:msgid": {
+    "portal": "401",
     "admin": "ok",
     "admin (no grant)": "ok",
     "viewer": "403",
@@ -2166,6 +2502,7 @@
     "moderator (no grant)": "403"
   },
   "GET /api/servers/:configId/vs/:sid/logs": {
+    "portal": "401",
     "admin": "ok",
     "admin (no grant)": "ok",
     "viewer": "403",
@@ -2180,6 +2517,7 @@
     "moderator (no grant)": "403"
   },
   "POST /api/servers/:configId/vs/:sid/logs": {
+    "portal": "401",
     "admin": "ok",
     "admin (no grant)": "ok",
     "viewer": "403",
@@ -2194,6 +2532,7 @@
     "moderator (no grant)": "403"
   },
   "POST /api/servers/:configId/console/execute": {
+    "portal": "401",
     "admin": "ok",
     "admin (no grant)": "ok",
     "viewer": "403",
@@ -2208,6 +2547,7 @@
     "moderator (no grant)": "403"
   },
   "GET /api/servers/:configId/console/events": {
+    "portal": "401",
     "admin": "ok",
     "admin (no grant)": "ok",
     "viewer": "403",
@@ -2222,6 +2562,7 @@
     "moderator (no grant)": "403"
   },
   "GET /api/servers/:configId/console/log": {
+    "portal": "401",
     "admin": "ok",
     "admin (no grant)": "ok",
     "viewer": "403",
@@ -2236,6 +2577,7 @@
     "moderator (no grant)": "403"
   },
   "GET /api/servers/:configId/instance": {
+    "portal": "401",
     "admin": "ok",
     "admin (no grant)": "ok",
     "viewer": "403",
@@ -2250,6 +2592,7 @@
     "moderator (no grant)": "403"
   },
   "PUT /api/servers/:configId/instance": {
+    "portal": "401",
     "admin": "ok",
     "admin (no grant)": "ok",
     "viewer": "403",
@@ -2264,6 +2607,7 @@
     "moderator (no grant)": "403"
   },
   "GET /api/servers/:configId/instance/host": {
+    "portal": "401",
     "admin": "ok",
     "admin (no grant)": "ok",
     "viewer": "403",
@@ -2278,6 +2622,7 @@
     "moderator (no grant)": "403"
   },
   "GET /api/servers/:configId/instance/version": {
+    "portal": "401",
     "admin": "ok",
     "admin (no grant)": "ok",
     "viewer": "403",
@@ -2292,6 +2637,7 @@
     "moderator (no grant)": "403"
   },
   "GET /api/servers/:configId/instance/bindings": {
+    "portal": "401",
     "admin": "ok",
     "admin (no grant)": "ok",
     "viewer": "403",
@@ -2306,6 +2652,7 @@
     "moderator (no grant)": "403"
   },
   "GET /api/servers/:configId/command-permissions": {
+    "portal": "401",
     "admin": "ok",
     "admin (no grant)": "ok",
     "viewer": "403",
@@ -2320,6 +2667,7 @@
     "moderator (no grant)": "403"
   },
   "PUT /api/servers/:configId/command-permissions/admin-groups": {
+    "portal": "401",
     "admin": "ok",
     "admin (no grant)": "ok",
     "viewer": "403",
@@ -2334,6 +2682,7 @@
     "moderator (no grant)": "403"
   },
   "PUT /api/servers/:configId/command-permissions/:command": {
+    "portal": "401",
     "admin": "ok",
     "admin (no grant)": "ok",
     "viewer": "403",
@@ -2348,6 +2697,7 @@
     "moderator (no grant)": "403"
   },
   "DELETE /api/servers/:configId/command-permissions/:command": {
+    "portal": "401",
     "admin": "ok",
     "admin (no grant)": "ok",
     "viewer": "403",
@@ -2362,6 +2712,7 @@
     "moderator (no grant)": "403"
   },
   "GET /api/servers/:configId/vs/:sid/dashboard": {
+    "portal": "401",
     "admin": "ok",
     "admin (no grant)": "ok",
     "viewer": "ok",
@@ -2376,6 +2727,7 @@
     "moderator (no grant)": "403"
   },
   "GET /api/servers/:configId/vs/:sid/dashboard/bandwidth-history": {
+    "portal": "401",
     "admin": "ok",
     "admin (no grant)": "ok",
     "viewer": "ok",
@@ -2390,6 +2742,7 @@
     "moderator (no grant)": "403"
   },
   "GET /api/servers/:configId/vs/:sid/dashboard/user-history": {
+    "portal": "401",
     "admin": "ok",
     "admin (no grant)": "ok",
     "viewer": "ok",
@@ -2404,6 +2757,7 @@
     "moderator (no grant)": "403"
   },
   "GET /api/servers/:configId/vs/:sid/dashboard/online-filter": {
+    "portal": "401",
     "admin": "ok",
     "admin (no grant)": "ok",
     "viewer": "403",
@@ -2418,6 +2772,7 @@
     "moderator (no grant)": "403"
   },
   "PUT /api/servers/:configId/vs/:sid/dashboard/online-filter": {
+    "portal": "401",
     "admin": "ok",
     "admin (no grant)": "ok",
     "viewer": "403",
@@ -2432,6 +2787,7 @@
     "moderator (no grant)": "403"
   },
   "GET /api/servers/:configId/vs/:sid/statistics/user-history": {
+    "portal": "401",
     "admin": "ok",
     "admin (no grant)": "ok",
     "viewer": "403",
@@ -2446,6 +2802,7 @@
     "moderator (no grant)": "403"
   },
   "GET /api/servers/:configId/vs/:sid/statistics/metric-history": {
+    "portal": "401",
     "admin": "ok",
     "admin (no grant)": "ok",
     "viewer": "403",
@@ -2460,6 +2817,7 @@
     "moderator (no grant)": "403"
   },
   "GET /api/servers/:configId/music-library/songs": {
+    "portal": "401",
     "admin": "ok",
     "admin (no grant)": "ok",
     "viewer": "403",
@@ -2474,6 +2832,7 @@
     "moderator (no grant)": "403"
   },
   "POST /api/servers/:configId/music-library/scan": {
+    "portal": "401",
     "admin": "ok",
     "admin (no grant)": "ok",
     "viewer": "403",
@@ -2488,6 +2847,7 @@
     "moderator (no grant)": "403"
   },
   "POST /api/servers/:configId/music-library/upload": {
+    "portal": "401",
     "admin": "ok",
     "admin (no grant)": "ok",
     "viewer": "403",
@@ -2502,6 +2862,7 @@
     "moderator (no grant)": "403"
   },
   "DELETE /api/servers/:configId/music-library/songs/:id": {
+    "portal": "401",
     "admin": "ok",
     "admin (no grant)": "ok",
     "viewer": "403",
@@ -2516,6 +2877,7 @@
     "moderator (no grant)": "403"
   },
   "POST /api/servers/:configId/music-library/youtube/search": {
+    "portal": "401",
     "admin": "ok",
     "admin (no grant)": "ok",
     "viewer": "403",
@@ -2530,6 +2892,7 @@
     "moderator (no grant)": "403"
   },
   "POST /api/servers/:configId/music-library/youtube/download": {
+    "portal": "401",
     "admin": "ok",
     "admin (no grant)": "ok",
     "viewer": "403",
@@ -2544,6 +2907,7 @@
     "moderator (no grant)": "403"
   },
   "POST /api/servers/:configId/music-library/youtube/info": {
+    "portal": "401",
     "admin": "ok",
     "admin (no grant)": "ok",
     "viewer": "403",
@@ -2558,6 +2922,7 @@
     "moderator (no grant)": "403"
   },
   "POST /api/servers/:configId/music-library/youtube/download-batch": {
+    "portal": "401",
     "admin": "ok",
     "admin (no grant)": "ok",
     "viewer": "403",
@@ -2572,6 +2937,7 @@
     "moderator (no grant)": "403"
   },
   "GET /api/servers/:configId/radio-stations/presets": {
+    "portal": "401",
     "admin": "ok",
     "admin (no grant)": "ok",
     "viewer": "403",
@@ -2586,6 +2952,7 @@
     "moderator (no grant)": "403"
   },
   "GET /api/servers/:configId/radio-stations": {
+    "portal": "401",
     "admin": "ok",
     "admin (no grant)": "ok",
     "viewer": "403",
@@ -2600,6 +2967,7 @@
     "moderator (no grant)": "403"
   },
   "POST /api/servers/:configId/radio-stations": {
+    "portal": "401",
     "admin": "ok",
     "admin (no grant)": "ok",
     "viewer": "403",
@@ -2614,6 +2982,7 @@
     "moderator (no grant)": "403"
   },
   "DELETE /api/servers/:configId/radio-stations/:id": {
+    "portal": "401",
     "admin": "ok",
     "admin (no grant)": "ok",
     "viewer": "403",
@@ -2628,6 +2997,7 @@
     "moderator (no grant)": "403"
   },
   "GET /api/servers/:configId/music-requests": {
+    "portal": "401",
     "admin": "ok",
     "admin (no grant)": "ok",
     "viewer": "403",
@@ -2642,6 +3012,7 @@
     "moderator (no grant)": "403"
   },
   "GET /api/bots": {
+    "portal": "401",
     "admin": "ok",
     "viewer": "ok",
     "bot-operator": "ok",
@@ -2650,6 +3021,7 @@
     "moderator": "ok"
   },
   "GET /api/bots/:botId": {
+    "portal": "401",
     "admin": "ok",
     "viewer": "403",
     "bot-operator": "ok",
@@ -2658,6 +3030,7 @@
     "moderator": "403"
   },
   "POST /api/bots": {
+    "portal": "401",
     "admin": "ok",
     "viewer": "403",
     "bot-operator": "ok",
@@ -2666,6 +3039,7 @@
     "moderator": "403"
   },
   "PUT /api/bots/:botId": {
+    "portal": "401",
     "admin": "ok",
     "viewer": "403",
     "bot-operator": "ok",
@@ -2674,6 +3048,7 @@
     "moderator": "403"
   },
   "DELETE /api/bots/:botId": {
+    "portal": "401",
     "admin": "ok",
     "viewer": "403",
     "bot-operator": "ok",
@@ -2682,6 +3057,7 @@
     "moderator": "403"
   },
   "POST /api/bots/:botId/enable": {
+    "portal": "401",
     "admin": "ok",
     "viewer": "403",
     "bot-operator": "ok",
@@ -2690,6 +3066,7 @@
     "moderator": "403"
   },
   "POST /api/bots/:botId/disable": {
+    "portal": "401",
     "admin": "ok",
     "viewer": "403",
     "bot-operator": "ok",
@@ -2698,6 +3075,7 @@
     "moderator": "403"
   },
   "GET /api/bots/:botId/executions": {
+    "portal": "401",
     "admin": "ok",
     "viewer": "403",
     "bot-operator": "ok",
@@ -2706,6 +3084,7 @@
     "moderator": "403"
   },
   "GET /api/bots/:botId/executions/:execId/logs": {
+    "portal": "401",
     "admin": "ok",
     "viewer": "403",
     "bot-operator": "ok",
@@ -2714,6 +3093,7 @@
     "moderator": "403"
   },
   "GET /api/bots/:botId/export": {
+    "portal": "401",
     "admin": "ok",
     "viewer": "403",
     "bot-operator": "ok",
@@ -2722,6 +3102,7 @@
     "moderator": "403"
   },
   "POST /api/bots/import/preview": {
+    "portal": "401",
     "admin": "ok",
     "viewer": "403",
     "bot-operator": "403",
@@ -2730,6 +3111,7 @@
     "moderator": "403"
   },
   "POST /api/bots/import": {
+    "portal": "401",
     "admin": "ok",
     "viewer": "403",
     "bot-operator": "403",
@@ -2738,6 +3120,7 @@
     "moderator": "403"
   },
   "POST /api/bots/:botId/test": {
+    "portal": "401",
     "admin": "ok",
     "viewer": "403",
     "bot-operator": "ok",
@@ -2746,6 +3129,7 @@
     "moderator": "403"
   },
   "GET /api/users": {
+    "portal": "401",
     "admin": "ok",
     "viewer": "403",
     "bot-operator": "403",
@@ -2754,6 +3138,7 @@
     "moderator": "403"
   },
   "GET /api/users/protected-groups": {
+    "portal": "401",
     "admin": "ok",
     "viewer": "403",
     "bot-operator": "403",
@@ -2762,6 +3147,7 @@
     "moderator": "403"
   },
   "POST /api/users": {
+    "portal": "401",
     "admin": "ok",
     "viewer": "403",
     "bot-operator": "403",
@@ -2770,6 +3156,7 @@
     "moderator": "403"
   },
   "PUT /api/users/:userId": {
+    "portal": "401",
     "admin": "ok",
     "viewer": "403",
     "bot-operator": "403",
@@ -2778,6 +3165,7 @@
     "moderator": "403"
   },
   "DELETE /api/users/:userId": {
+    "portal": "401",
     "admin": "ok",
     "viewer": "403",
     "bot-operator": "403",
@@ -2786,6 +3174,7 @@
     "moderator": "403"
   },
   "GET /api/users/:userId/sessions": {
+    "portal": "401",
     "admin": "ok",
     "viewer": "403",
     "bot-operator": "403",
@@ -2794,6 +3183,7 @@
     "moderator": "403"
   },
   "DELETE /api/users/:userId/sessions": {
+    "portal": "401",
     "admin": "ok",
     "viewer": "403",
     "bot-operator": "403",
@@ -2802,6 +3192,7 @@
     "moderator": "403"
   },
   "DELETE /api/users/:userId/sessions/:sessionId": {
+    "portal": "401",
     "admin": "ok",
     "viewer": "403",
     "bot-operator": "403",
@@ -2810,6 +3201,7 @@
     "moderator": "403"
   },
   "GET /api/users/:userId/server-access": {
+    "portal": "401",
     "admin": "ok",
     "viewer": "403",
     "bot-operator": "403",
@@ -2818,6 +3210,7 @@
     "moderator": "403"
   },
   "PUT /api/users/:userId/server-access": {
+    "portal": "401",
     "admin": "ok",
     "viewer": "403",
     "bot-operator": "403",
@@ -2826,6 +3219,7 @@
     "moderator": "403"
   },
   "GET /api/user-settings": {
+    "portal": "401",
     "admin": "ok",
     "viewer": "ok",
     "bot-operator": "ok",
@@ -2834,6 +3228,7 @@
     "moderator": "ok"
   },
   "PUT /api/user-settings/:key": {
+    "portal": "401",
     "admin": "ok",
     "viewer": "ok",
     "bot-operator": "ok",
@@ -2842,6 +3237,7 @@
     "moderator": "ok"
   },
   "DELETE /api/user-settings/:key": {
+    "portal": "401",
     "admin": "ok",
     "viewer": "ok",
     "bot-operator": "ok",
@@ -2850,6 +3246,7 @@
     "moderator": "ok"
   },
   "GET /api/music-bots": {
+    "portal": "401",
     "admin": "ok",
     "viewer": "403",
     "bot-operator": "ok",
@@ -2858,6 +3255,7 @@
     "moderator": "403"
   },
   "GET /api/music-bots/description-placeholders": {
+    "portal": "401",
     "admin": "ok",
     "viewer": "403",
     "bot-operator": "ok",
@@ -2866,6 +3264,7 @@
     "moderator": "403"
   },
   "GET /api/music-bots/:id": {
+    "portal": "401",
     "admin": "ok",
     "viewer": "403",
     "bot-operator": "ok",
@@ -2874,6 +3273,7 @@
     "moderator": "403"
   },
   "POST /api/music-bots": {
+    "portal": "401",
     "admin": "ok",
     "viewer": "403",
     "bot-operator": "ok",
@@ -2882,6 +3282,7 @@
     "moderator": "403"
   },
   "PUT /api/music-bots/:id": {
+    "portal": "401",
     "admin": "ok",
     "viewer": "403",
     "bot-operator": "ok",
@@ -2890,6 +3291,7 @@
     "moderator": "403"
   },
   "POST /api/music-bots/:id/avatar": {
+    "portal": "401",
     "admin": "ok",
     "viewer": "403",
     "bot-operator": "ok",
@@ -2898,6 +3300,7 @@
     "moderator": "403"
   },
   "GET /api/music-bots/:id/avatar": {
+    "portal": "401",
     "admin": "ok",
     "viewer": "403",
     "bot-operator": "ok",
@@ -2906,6 +3309,7 @@
     "moderator": "403"
   },
   "DELETE /api/music-bots/:id/avatar": {
+    "portal": "401",
     "admin": "ok",
     "viewer": "403",
     "bot-operator": "ok",
@@ -2914,6 +3318,7 @@
     "moderator": "403"
   },
   "DELETE /api/music-bots/:id": {
+    "portal": "401",
     "admin": "ok",
     "viewer": "403",
     "bot-operator": "ok",
@@ -2922,6 +3327,7 @@
     "moderator": "403"
   },
   "POST /api/music-bots/:id/start": {
+    "portal": "401",
     "admin": "ok",
     "viewer": "403",
     "bot-operator": "ok",
@@ -2930,6 +3336,7 @@
     "moderator": "403"
   },
   "POST /api/music-bots/:id/stop": {
+    "portal": "401",
     "admin": "ok",
     "viewer": "403",
     "bot-operator": "ok",
@@ -2938,6 +3345,7 @@
     "moderator": "403"
   },
   "POST /api/music-bots/:id/restart": {
+    "portal": "401",
     "admin": "ok",
     "viewer": "403",
     "bot-operator": "ok",
@@ -2946,6 +3354,7 @@
     "moderator": "403"
   },
   "POST /api/music-bots/:id/play": {
+    "portal": "401",
     "admin": "ok",
     "viewer": "403",
     "bot-operator": "ok",
@@ -2954,6 +3363,7 @@
     "moderator": "403"
   },
   "POST /api/music-bots/:id/play-url": {
+    "portal": "401",
     "admin": "ok",
     "viewer": "403",
     "bot-operator": "ok",
@@ -2962,6 +3372,7 @@
     "moderator": "403"
   },
   "POST /api/music-bots/:id/play-radio": {
+    "portal": "401",
     "admin": "ok",
     "viewer": "403",
     "bot-operator": "ok",
@@ -2970,6 +3381,7 @@
     "moderator": "403"
   },
   "POST /api/music-bots/:id/pause": {
+    "portal": "401",
     "admin": "ok",
     "viewer": "403",
     "bot-operator": "ok",
@@ -2978,6 +3390,7 @@
     "moderator": "403"
   },
   "POST /api/music-bots/:id/resume": {
+    "portal": "401",
     "admin": "ok",
     "viewer": "403",
     "bot-operator": "ok",
@@ -2986,6 +3399,7 @@
     "moderator": "403"
   },
   "POST /api/music-bots/:id/stop-playback": {
+    "portal": "401",
     "admin": "ok",
     "viewer": "403",
     "bot-operator": "ok",
@@ -2994,6 +3408,7 @@
     "moderator": "403"
   },
   "POST /api/music-bots/:id/skip": {
+    "portal": "401",
     "admin": "ok",
     "viewer": "403",
     "bot-operator": "ok",
@@ -3002,6 +3417,7 @@
     "moderator": "403"
   },
   "POST /api/music-bots/:id/previous": {
+    "portal": "401",
     "admin": "ok",
     "viewer": "403",
     "bot-operator": "ok",
@@ -3010,6 +3426,7 @@
     "moderator": "403"
   },
   "POST /api/music-bots/:id/seek": {
+    "portal": "401",
     "admin": "ok",
     "viewer": "403",
     "bot-operator": "ok",
@@ -3018,6 +3435,7 @@
     "moderator": "403"
   },
   "POST /api/music-bots/:id/volume": {
+    "portal": "401",
     "admin": "ok",
     "viewer": "403",
     "bot-operator": "ok",
@@ -3026,6 +3444,7 @@
     "moderator": "403"
   },
   "GET /api/music-bots/:id/state": {
+    "portal": "401",
     "admin": "ok",
     "viewer": "403",
     "bot-operator": "ok",
@@ -3034,6 +3453,7 @@
     "moderator": "403"
   },
   "GET /api/music-bots/:id/live-thumbnail": {
+    "portal": "401",
     "admin": "ok",
     "viewer": "403",
     "bot-operator": "ok",
@@ -3042,6 +3462,7 @@
     "moderator": "403"
   },
   "GET /api/music-bots/:id/queue": {
+    "portal": "401",
     "admin": "ok",
     "viewer": "403",
     "bot-operator": "ok",
@@ -3050,6 +3471,7 @@
     "moderator": "403"
   },
   "POST /api/music-bots/:id/queue": {
+    "portal": "401",
     "admin": "ok",
     "viewer": "403",
     "bot-operator": "ok",
@@ -3058,6 +3480,7 @@
     "moderator": "403"
   },
   "POST /api/music-bots/:id/queue/playlist": {
+    "portal": "401",
     "admin": "ok",
     "viewer": "403",
     "bot-operator": "ok",
@@ -3066,6 +3489,7 @@
     "moderator": "403"
   },
   "DELETE /api/music-bots/:id/queue/:index": {
+    "portal": "401",
     "admin": "ok",
     "viewer": "403",
     "bot-operator": "ok",
@@ -3074,6 +3498,7 @@
     "moderator": "403"
   },
   "DELETE /api/music-bots/:id/queue": {
+    "portal": "401",
     "admin": "ok",
     "viewer": "403",
     "bot-operator": "ok",
@@ -3082,6 +3507,7 @@
     "moderator": "403"
   },
   "POST /api/music-bots/:id/queue/shuffle": {
+    "portal": "401",
     "admin": "ok",
     "viewer": "403",
     "bot-operator": "ok",
@@ -3090,6 +3516,7 @@
     "moderator": "403"
   },
   "POST /api/music-bots/:id/queue/repeat": {
+    "portal": "401",
     "admin": "ok",
     "viewer": "403",
     "bot-operator": "ok",
@@ -3098,6 +3525,7 @@
     "moderator": "403"
   },
   "POST /api/music-bots/:id/queue/:index/play": {
+    "portal": "401",
     "admin": "ok",
     "viewer": "403",
     "bot-operator": "ok",
@@ -3106,6 +3534,7 @@
     "moderator": "403"
   },
   "PUT /api/music-bots/:id/queue/move": {
+    "portal": "401",
     "admin": "ok",
     "viewer": "403",
     "bot-operator": "ok",
@@ -3114,6 +3543,7 @@
     "moderator": "403"
   },
   "POST /api/music-bots/:id/stream/start": {
+    "portal": "401",
     "admin": "ok",
     "viewer": "403",
     "bot-operator": "ok",
@@ -3122,6 +3552,7 @@
     "moderator": "403"
   },
   "POST /api/music-bots/:id/stream/stop": {
+    "portal": "401",
     "admin": "ok",
     "viewer": "403",
     "bot-operator": "ok",
@@ -3130,6 +3561,7 @@
     "moderator": "403"
   },
   "POST /api/music-bots/:id/stream/source": {
+    "portal": "401",
     "admin": "ok",
     "viewer": "403",
     "bot-operator": "ok",
@@ -3138,6 +3570,7 @@
     "moderator": "403"
   },
   "GET /api/music-bots/:id/stream/queue": {
+    "portal": "401",
     "admin": "ok",
     "viewer": "403",
     "bot-operator": "ok",
@@ -3146,6 +3579,7 @@
     "moderator": "403"
   },
   "POST /api/music-bots/:id/stream/queue": {
+    "portal": "401",
     "admin": "ok",
     "viewer": "403",
     "bot-operator": "ok",
@@ -3154,6 +3588,7 @@
     "moderator": "403"
   },
   "DELETE /api/music-bots/:id/stream/queue/:itemId": {
+    "portal": "401",
     "admin": "ok",
     "viewer": "403",
     "bot-operator": "ok",
@@ -3162,6 +3597,7 @@
     "moderator": "403"
   },
   "POST /api/music-bots/:id/stream/skip": {
+    "portal": "401",
     "admin": "ok",
     "viewer": "403",
     "bot-operator": "ok",
@@ -3170,6 +3606,7 @@
     "moderator": "403"
   },
   "GET /api/music-bots/:id/stream/status": {
+    "portal": "401",
     "admin": "ok",
     "viewer": "403",
     "bot-operator": "ok",
@@ -3178,6 +3615,7 @@
     "moderator": "403"
   },
   "DELETE /api/music-bots/:id/stream/viewer/:clid": {
+    "portal": "401",
     "admin": "ok",
     "viewer": "403",
     "bot-operator": "ok",
@@ -3186,6 +3624,7 @@
     "moderator": "403"
   },
   "POST /api/music-bots/:id/stream/webrtc/offer": {
+    "portal": "401",
     "admin": "ok",
     "viewer": "403",
     "bot-operator": "ok",
@@ -3194,6 +3633,7 @@
     "moderator": "403"
   },
   "POST /api/music-bots/:id/stream/webrtc/answer": {
+    "portal": "401",
     "admin": "ok",
     "viewer": "403",
     "bot-operator": "ok",
@@ -3202,6 +3642,7 @@
     "moderator": "403"
   },
   "POST /api/music-bots/:id/stream/webrtc/ice": {
+    "portal": "401",
     "admin": "ok",
     "viewer": "403",
     "bot-operator": "ok",
@@ -3210,6 +3651,7 @@
     "moderator": "403"
   },
   "GET /api/music-bots/:id/player-widget-token": {
+    "portal": "401",
     "admin": "ok",
     "viewer": "403",
     "bot-operator": "ok",
@@ -3218,6 +3660,7 @@
     "moderator": "403"
   },
   "GET /api/playlists": {
+    "portal": "401",
     "admin": "ok",
     "viewer": "403",
     "bot-operator": "ok",
@@ -3226,6 +3669,7 @@
     "moderator": "403"
   },
   "GET /api/playlists/:id": {
+    "portal": "401",
     "admin": "ok",
     "viewer": "403",
     "bot-operator": "ok",
@@ -3234,6 +3678,7 @@
     "moderator": "403"
   },
   "POST /api/playlists": {
+    "portal": "401",
     "admin": "ok",
     "viewer": "403",
     "bot-operator": "ok",
@@ -3242,6 +3687,7 @@
     "moderator": "403"
   },
   "PUT /api/playlists/:id": {
+    "portal": "401",
     "admin": "ok",
     "viewer": "403",
     "bot-operator": "ok",
@@ -3250,6 +3696,7 @@
     "moderator": "403"
   },
   "DELETE /api/playlists/:id": {
+    "portal": "401",
     "admin": "ok",
     "viewer": "403",
     "bot-operator": "ok",
@@ -3258,6 +3705,7 @@
     "moderator": "403"
   },
   "POST /api/playlists/:id/songs": {
+    "portal": "401",
     "admin": "ok",
     "viewer": "403",
     "bot-operator": "ok",
@@ -3266,6 +3714,7 @@
     "moderator": "403"
   },
   "DELETE /api/playlists/:id/songs/:songId": {
+    "portal": "401",
     "admin": "ok",
     "viewer": "403",
     "bot-operator": "ok",
@@ -3274,6 +3723,7 @@
     "moderator": "403"
   },
   "PUT /api/playlists/:id/songs/reorder": {
+    "portal": "401",
     "admin": "ok",
     "viewer": "403",
     "bot-operator": "ok",
@@ -3282,6 +3732,7 @@
     "moderator": "403"
   },
   "GET /api/widgets": {
+    "portal": "401",
     "admin": "ok",
     "viewer": "403",
     "bot-operator": "403",
@@ -3290,6 +3741,7 @@
     "moderator": "403"
   },
   "POST /api/widgets": {
+    "portal": "401",
     "admin": "ok",
     "viewer": "403",
     "bot-operator": "403",
@@ -3298,6 +3750,7 @@
     "moderator": "403"
   },
   "PATCH /api/widgets/:id": {
+    "portal": "401",
     "admin": "ok",
     "viewer": "403",
     "bot-operator": "403",
@@ -3306,6 +3759,7 @@
     "moderator": "403"
   },
   "DELETE /api/widgets/:id": {
+    "portal": "401",
     "admin": "ok",
     "viewer": "403",
     "bot-operator": "403",
@@ -3314,6 +3768,7 @@
     "moderator": "403"
   },
   "POST /api/widgets/:id/regenerate-token": {
+    "portal": "401",
     "admin": "ok",
     "viewer": "403",
     "bot-operator": "403",
@@ -3322,6 +3777,7 @@
     "moderator": "403"
   },
   "GET /api/settings/yt-cookies": {
+    "portal": "401",
     "admin": "ok",
     "viewer": "403",
     "bot-operator": "403",
@@ -3330,6 +3786,7 @@
     "moderator": "403"
   },
   "POST /api/settings/yt-cookies": {
+    "portal": "401",
     "admin": "ok",
     "viewer": "403",
     "bot-operator": "403",
@@ -3338,6 +3795,7 @@
     "moderator": "403"
   },
   "DELETE /api/settings/yt-cookies": {
+    "portal": "401",
     "admin": "ok",
     "viewer": "403",
     "bot-operator": "403",
@@ -3346,6 +3804,7 @@
     "moderator": "403"
   },
   "GET /api/settings/debug-flags": {
+    "portal": "401",
     "admin": "ok",
     "viewer": "403",
     "bot-operator": "403",
@@ -3354,6 +3813,7 @@
     "moderator": "403"
   },
   "PUT /api/settings/debug-flags/:name": {
+    "portal": "401",
     "admin": "ok",
     "viewer": "403",
     "bot-operator": "403",
@@ -3362,6 +3822,7 @@
     "moderator": "403"
   },
   "GET /api/settings/client-ip": {
+    "portal": "401",
     "admin": "ok",
     "viewer": "403",
     "bot-operator": "403",
@@ -3370,6 +3831,7 @@
     "moderator": "403"
   },
   "POST /api/settings/reset-radio-station-ids": {
+    "portal": "401",
     "admin": "ok",
     "viewer": "403",
     "bot-operator": "403",
@@ -3378,6 +3840,7 @@
     "moderator": "403"
   },
   "POST /api/settings/reset-music-bot-ids": {
+    "portal": "401",
     "admin": "ok",
     "viewer": "403",
     "bot-operator": "403",
@@ -3386,6 +3849,7 @@
     "moderator": "403"
   },
   "GET /api/settings/temporary-groups": {
+    "portal": "401",
     "admin": "ok",
     "viewer": "403",
     "bot-operator": "403",
@@ -3394,6 +3858,7 @@
     "moderator": "403"
   },
   "PUT /api/settings/temporary-groups": {
+    "portal": "401",
     "admin": "ok",
     "viewer": "403",
     "bot-operator": "403",
@@ -3402,6 +3867,7 @@
     "moderator": "403"
   },
   "GET /api/settings/support-queue": {
+    "portal": "401",
     "admin": "ok",
     "viewer": "403",
     "bot-operator": "403",
@@ -3410,6 +3876,7 @@
     "moderator": "403"
   },
   "PUT /api/settings/support-queue": {
+    "portal": "401",
     "admin": "ok",
     "viewer": "403",
     "bot-operator": "403",
@@ -3418,6 +3885,7 @@
     "moderator": "403"
   },
   "GET /api/settings/raid-protection": {
+    "portal": "401",
     "admin": "ok",
     "viewer": "403",
     "bot-operator": "403",
@@ -3426,6 +3894,7 @@
     "moderator": "403"
   },
   "PUT /api/settings/raid-protection": {
+    "portal": "401",
     "admin": "ok",
     "viewer": "403",
     "bot-operator": "403",
@@ -3434,6 +3903,7 @@
     "moderator": "403"
   },
   "GET /api/settings/scheduled-restart": {
+    "portal": "401",
     "admin": "ok",
     "viewer": "403",
     "bot-operator": "403",
@@ -3442,6 +3912,7 @@
     "moderator": "403"
   },
   "PUT /api/settings/scheduled-restart": {
+    "portal": "401",
     "admin": "ok",
     "viewer": "403",
     "bot-operator": "403",
@@ -3450,6 +3921,7 @@
     "moderator": "403"
   },
   "GET /api/settings/oidc": {
+    "portal": "401",
     "admin": "ok",
     "viewer": "403",
     "bot-operator": "403",
@@ -3458,6 +3930,7 @@
     "moderator": "403"
   },
   "PUT /api/settings/oidc": {
+    "portal": "401",
     "admin": "ok",
     "viewer": "403",
     "bot-operator": "403",
@@ -3466,6 +3939,7 @@
     "moderator": "403"
   },
   "GET /api/settings/github-token": {
+    "portal": "401",
     "admin": "ok",
     "viewer": "403",
     "bot-operator": "403",
@@ -3474,6 +3948,7 @@
     "moderator": "403"
   },
   "PUT /api/settings/github-token": {
+    "portal": "401",
     "admin": "ok",
     "viewer": "403",
     "bot-operator": "403",
@@ -3482,6 +3957,7 @@
     "moderator": "403"
   },
   "DELETE /api/settings/github-token": {
+    "portal": "401",
     "admin": "ok",
     "viewer": "403",
     "bot-operator": "403",
@@ -3490,6 +3966,7 @@
     "moderator": "403"
   },
   "GET /api/settings/webgui-theme": {
+    "portal": "401",
     "admin": "ok",
     "viewer": "ok",
     "bot-operator": "ok",
@@ -3498,6 +3975,7 @@
     "moderator": "ok"
   },
   "PUT /api/settings/webgui-theme": {
+    "portal": "401",
     "admin": "ok",
     "viewer": "403",
     "bot-operator": "403",
@@ -3506,6 +3984,7 @@
     "moderator": "403"
   },
   "GET /api/settings/webgui-base-theme": {
+    "portal": "401",
     "admin": "ok",
     "viewer": "ok",
     "bot-operator": "ok",
@@ -3514,6 +3993,7 @@
     "moderator": "ok"
   },
   "PUT /api/settings/webgui-base-theme": {
+    "portal": "401",
     "admin": "ok",
     "viewer": "403",
     "bot-operator": "403",
@@ -3522,6 +4002,7 @@
     "moderator": "403"
   },
   "GET /api/settings/webgui-design": {
+    "portal": "401",
     "admin": "ok",
     "viewer": "ok",
     "bot-operator": "ok",
@@ -3530,6 +4011,7 @@
     "moderator": "ok"
   },
   "PUT /api/settings/webgui-design": {
+    "portal": "401",
     "admin": "ok",
     "viewer": "403",
     "bot-operator": "403",
@@ -3538,6 +4020,7 @@
     "moderator": "403"
   },
   "PUT /api/settings/privacy-notice": {
+    "portal": "401",
     "admin": "ok",
     "viewer": "403",
     "bot-operator": "403",
@@ -3546,6 +4029,7 @@
     "moderator": "403"
   },
   "GET /api/settings/music-cache": {
+    "portal": "401",
     "admin": "ok",
     "viewer": "403",
     "bot-operator": "403",
@@ -3554,6 +4038,7 @@
     "moderator": "403"
   },
   "PUT /api/settings/music-cache": {
+    "portal": "401",
     "admin": "ok",
     "viewer": "403",
     "bot-operator": "403",
@@ -3562,6 +4047,7 @@
     "moderator": "403"
   },
   "GET /api/settings/stream-defaults": {
+    "portal": "401",
     "admin": "ok",
     "viewer": "403",
     "bot-operator": "403",
@@ -3570,6 +4056,7 @@
     "moderator": "403"
   },
   "PUT /api/settings/stream-defaults": {
+    "portal": "401",
     "admin": "ok",
     "viewer": "403",
     "bot-operator": "403",
@@ -3578,6 +4065,7 @@
     "moderator": "403"
   },
   "GET /api/settings/user-history": {
+    "portal": "401",
     "admin": "ok",
     "viewer": "403",
     "bot-operator": "403",
@@ -3586,6 +4074,7 @@
     "moderator": "403"
   },
   "PUT /api/settings/user-history": {
+    "portal": "401",
     "admin": "ok",
     "viewer": "403",
     "bot-operator": "403",
@@ -3594,6 +4083,7 @@
     "moderator": "403"
   },
   "GET /api/settings/console": {
+    "portal": "401",
     "admin": "ok",
     "viewer": "403",
     "bot-operator": "403",
@@ -3602,6 +4092,7 @@
     "moderator": "403"
   },
   "PUT /api/settings/console": {
+    "portal": "401",
     "admin": "ok",
     "viewer": "403",
     "bot-operator": "403",
@@ -3610,6 +4101,7 @@
     "moderator": "403"
   },
   "GET /api/settings/bot-logs": {
+    "portal": "401",
     "admin": "ok",
     "viewer": "403",
     "bot-operator": "403",
@@ -3618,6 +4110,7 @@
     "moderator": "403"
   },
   "PUT /api/settings/bot-logs": {
+    "portal": "401",
     "admin": "ok",
     "viewer": "403",
     "bot-operator": "403",
@@ -3626,6 +4119,7 @@
     "moderator": "403"
   },
   "GET /api/settings/webhooks": {
+    "portal": "401",
     "admin": "ok",
     "viewer": "403",
     "bot-operator": "403",
@@ -3634,6 +4128,7 @@
     "moderator": "403"
   },
   "PUT /api/settings/webhooks": {
+    "portal": "401",
     "admin": "ok",
     "viewer": "403",
     "bot-operator": "403",
@@ -3642,6 +4137,7 @@
     "moderator": "403"
   },
   "GET /api/connection-journal/geoip": {
+    "portal": "401",
     "admin": "ok",
     "viewer": "403",
     "bot-operator": "403",
@@ -3650,6 +4146,7 @@
     "moderator": "403"
   },
   "PUT /api/connection-journal/geoip/settings": {
+    "portal": "401",
     "admin": "ok",
     "viewer": "403",
     "bot-operator": "403",
@@ -3658,6 +4155,7 @@
     "moderator": "403"
   },
   "POST /api/connection-journal/geoip/download": {
+    "portal": "401",
     "admin": "ok",
     "viewer": "403",
     "bot-operator": "403",
@@ -3666,6 +4164,7 @@
     "moderator": "403"
   },
   "POST /api/connection-journal/geoip/upload": {
+    "portal": "401",
     "admin": "ok",
     "viewer": "403",
     "bot-operator": "403",
@@ -3674,6 +4173,7 @@
     "moderator": "403"
   },
   "DELETE /api/connection-journal/geoip": {
+    "portal": "401",
     "admin": "ok",
     "viewer": "403",
     "bot-operator": "403",
@@ -3682,6 +4182,7 @@
     "moderator": "403"
   },
   "GET /api/connection-journal/bans": {
+    "portal": "401",
     "admin": "ok",
     "viewer": "403",
     "bot-operator": "403",
@@ -3690,6 +4191,7 @@
     "moderator": "403"
   },
   "GET /api/connection-journal/bans/check": {
+    "portal": "401",
     "admin": "ok",
     "viewer": "403",
     "bot-operator": "403",
@@ -3698,6 +4200,7 @@
     "moderator": "403"
   },
   "POST /api/connection-journal/bans": {
+    "portal": "401",
     "admin": "ok",
     "viewer": "403",
     "bot-operator": "403",
@@ -3706,6 +4209,7 @@
     "moderator": "403"
   },
   "DELETE /api/connection-journal/bans/:id": {
+    "portal": "401",
     "admin": "ok",
     "viewer": "403",
     "bot-operator": "403",
@@ -3714,6 +4218,7 @@
     "moderator": "403"
   },
   "POST /api/connection-journal/bans/ts": {
+    "portal": "401",
     "admin": "ok",
     "viewer": "403",
     "bot-operator": "403",
@@ -3722,6 +4227,7 @@
     "moderator": "403"
   },
   "GET /api/connection-journal": {
+    "portal": "401",
     "admin": "ok",
     "viewer": "403",
     "bot-operator": "403",
@@ -3730,6 +4236,7 @@
     "moderator": "403"
   },
   "GET /api/connection-journal/by-ip": {
+    "portal": "401",
     "admin": "ok",
     "viewer": "403",
     "bot-operator": "403",
@@ -3738,6 +4245,7 @@
     "moderator": "403"
   },
   "GET /api/connection-journal/countries": {
+    "portal": "401",
     "admin": "ok",
     "viewer": "403",
     "bot-operator": "403",
@@ -3746,6 +4254,7 @@
     "moderator": "403"
   },
   "GET /api/connection-journal/ts-status": {
+    "portal": "401",
     "admin": "ok",
     "viewer": "403",
     "bot-operator": "403",
@@ -3754,6 +4263,7 @@
     "moderator": "403"
   },
   "GET /api/connection-journal/settings": {
+    "portal": "401",
     "admin": "ok",
     "viewer": "403",
     "bot-operator": "403",
@@ -3762,6 +4272,7 @@
     "moderator": "403"
   },
   "PUT /api/connection-journal/settings": {
+    "portal": "401",
     "admin": "ok",
     "viewer": "403",
     "bot-operator": "403",
@@ -3770,6 +4281,7 @@
     "moderator": "403"
   },
   "DELETE /api/connection-journal": {
+    "portal": "401",
     "admin": "ok",
     "viewer": "403",
     "bot-operator": "403",
@@ -3778,6 +4290,7 @@
     "moderator": "403"
   },
   "GET /api/roles": {
+    "portal": "401",
     "admin": "ok",
     "viewer": "403",
     "bot-operator": "403",
@@ -3786,6 +4299,7 @@
     "moderator": "403"
   },
   "PUT /api/roles/fixed/:role": {
+    "portal": "401",
     "admin": "ok",
     "viewer": "403",
     "bot-operator": "403",
@@ -3794,6 +4308,7 @@
     "moderator": "403"
   },
   "DELETE /api/roles/fixed/:role": {
+    "portal": "401",
     "admin": "ok",
     "viewer": "403",
     "bot-operator": "403",
@@ -3802,6 +4317,7 @@
     "moderator": "403"
   },
   "POST /api/roles/custom": {
+    "portal": "401",
     "admin": "ok",
     "viewer": "403",
     "bot-operator": "403",
@@ -3810,6 +4326,7 @@
     "moderator": "403"
   },
   "PUT /api/roles/custom/:id": {
+    "portal": "401",
     "admin": "ok",
     "viewer": "403",
     "bot-operator": "403",
@@ -3818,6 +4335,7 @@
     "moderator": "403"
   },
   "DELETE /api/roles/custom/:id": {
+    "portal": "401",
     "admin": "ok",
     "viewer": "403",
     "bot-operator": "403",
@@ -3826,6 +4344,7 @@
     "moderator": "403"
   },
   "PUT /api/backups/uploads": {
+    "portal": "401",
     "admin": "ok",
     "viewer": "403",
     "bot-operator": "403",
@@ -3834,6 +4353,7 @@
     "moderator": "403"
   },
   "POST /api/backups/:kind/:name/restore": {
+    "portal": "401",
     "admin": "ok",
     "viewer": "403",
     "bot-operator": "403",
@@ -3842,6 +4362,7 @@
     "moderator": "403"
   },
   "DELETE /api/backups/restore": {
+    "portal": "401",
     "admin": "ok",
     "viewer": "403",
     "bot-operator": "403",
@@ -3850,6 +4371,7 @@
     "moderator": "403"
   },
   "GET /api/backups": {
+    "portal": "401",
     "admin": "ok",
     "viewer": "403",
     "bot-operator": "403",
@@ -3858,6 +4380,7 @@
     "moderator": "403"
   },
   "POST /api/backups": {
+    "portal": "401",
     "admin": "ok",
     "viewer": "403",
     "bot-operator": "403",
@@ -3866,6 +4389,7 @@
     "moderator": "403"
   },
   "PUT /api/backups/settings": {
+    "portal": "401",
     "admin": "ok",
     "viewer": "403",
     "bot-operator": "403",
@@ -3874,6 +4398,7 @@
     "moderator": "403"
   },
   "PUT /api/backups/passphrase": {
+    "portal": "401",
     "admin": "ok",
     "viewer": "403",
     "bot-operator": "403",
@@ -3882,6 +4407,7 @@
     "moderator": "403"
   },
   "POST /api/backups/:kind/:name/check": {
+    "portal": "401",
     "admin": "ok",
     "viewer": "403",
     "bot-operator": "403",
@@ -3890,6 +4416,7 @@
     "moderator": "403"
   },
   "POST /api/backups/:kind/:name/download-links": {
+    "portal": "401",
     "admin": "ok",
     "viewer": "403",
     "bot-operator": "403",
@@ -3898,6 +4425,7 @@
     "moderator": "403"
   },
   "DELETE /api/backups/:kind/:name": {
+    "portal": "401",
     "admin": "ok",
     "viewer": "403",
     "bot-operator": "403",
@@ -3906,6 +4434,7 @@
     "moderator": "403"
   },
   "GET /api/change-log": {
+    "portal": "401",
     "admin": "ok",
     "viewer": "403",
     "bot-operator": "403",
@@ -3914,6 +4443,7 @@
     "moderator": "403"
   },
   "GET /api/change-log/areas": {
+    "portal": "401",
     "admin": "ok",
     "viewer": "403",
     "bot-operator": "403",
@@ -3922,6 +4452,7 @@
     "moderator": "403"
   },
   "GET /api/change-log/settings": {
+    "portal": "401",
     "admin": "ok",
     "viewer": "403",
     "bot-operator": "403",
@@ -3930,6 +4461,7 @@
     "moderator": "403"
   },
   "PUT /api/change-log/settings": {
+    "portal": "401",
     "admin": "ok",
     "viewer": "403",
     "bot-operator": "403",
@@ -3938,6 +4470,7 @@
     "moderator": "403"
   },
   "DELETE /api/change-log": {
+    "portal": "401",
     "admin": "ok",
     "viewer": "403",
     "bot-operator": "403",
@@ -3946,6 +4479,7 @@
     "moderator": "403"
   },
   "GET /api/update-check": {
+    "portal": "401",
     "admin": "ok",
     "viewer": "ok",
     "bot-operator": "ok",
@@ -3954,6 +4488,7 @@
     "moderator": "ok"
   },
   "POST /api/update-check/recheck": {
+    "portal": "401",
     "admin": "ok",
     "viewer": "403",
     "bot-operator": "403",
@@ -3962,6 +4497,7 @@
     "moderator": "403"
   },
   "GET /api/yt-cookie-check": {
+    "portal": "401",
     "admin": "ok",
     "viewer": "ok",
     "bot-operator": "ok",
@@ -3970,6 +4506,7 @@
     "moderator": "ok"
   },
   "POST /api/yt-cookie-check/recheck": {
+    "portal": "401",
     "admin": "ok",
     "viewer": "403",
     "bot-operator": "403",

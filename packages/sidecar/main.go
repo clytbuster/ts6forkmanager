@@ -441,6 +441,18 @@ type Peer struct {
 	Started    bool
 	mu         sync.Mutex
 	stopSR     chan struct{}
+	// What the viewer's RTCP receiver reports say about each track (drainRTCP).
+	VideoRR *receiverReport
+	AudioRR *receiverReport
+}
+
+// deactivate stops forwarding to the peer. Active is read under mu by the RTP
+// forwarders and the ICE callback, so it is written under mu too; mu is let go
+// before PC.Close, whose state change callback takes it again.
+func (p *Peer) deactivate() {
+	p.mu.Lock()
+	p.Active = false
+	p.mu.Unlock()
 }
 
 type Sidecar struct {
@@ -706,17 +718,6 @@ func (s *Sidecar) processAudioRTP() {
 	}
 }
 
-// drainRTCP reads a sender's incoming RTCP until the connection closes, so the
-// interceptors (NACK responder, reports) get to act on it.
-func drainRTCP(sender *webrtc.RTPSender) {
-	buf := make([]byte, 1500)
-	for {
-		if _, _, err := sender.Read(buf); err != nil {
-			return
-		}
-	}
-}
-
 func (s *Sidecar) CreatePeer(id string) (sdp string, err error) {
 	s.peersLock.Lock()
 
@@ -825,6 +826,9 @@ func (s *Sidecar) CreatePeer(id string) (sdp string, err error) {
 
 	pc, err := api.NewPeerConnection(webrtc.Configuration{
 		ICEServers: iceServers,
+		// pion/webrtc 4.2.29 offers Cryptex (RFC 9335) by default, 4.2.20 did not; keep the offer the
+		// TS6 client is known to accept. Media stays SRTP-encrypted either way.
+		RTPHeaderEncryptionPolicy: webrtc.RTPHeaderEncryptionPolicyDisable,
 	})
 	if err != nil {
 		return "", fmt.Errorf("create PeerConnection: %w", err)
@@ -851,7 +855,8 @@ func (s *Sidecar) CreatePeer(id string) (sdp string, err error) {
 	// Send-only, not AddTrack's sendrecv: the TeamSpeak 6 client from 6.0.0-beta5 on
 	// never answers an offer whose media is sendrecv, so "Watch Stream" gave up at once.
 	sendOnly := webrtc.RTPTransceiverInit{Direction: webrtc.RTPTransceiverDirectionSendonly}
-	for _, track := range []webrtc.TrackLocal{videoTrack, audioTrack} {
+	videoRR, audioRR := newReceiverReport(videoTrack), newReceiverReport(audioTrack)
+	for _, track := range []*webrtc.TrackLocalStaticRTP{videoTrack, audioTrack} {
 		transceiver, err := pc.AddTransceiverFromTrack(track, sendOnly)
 		if err != nil {
 			pc.Close()
@@ -860,7 +865,12 @@ func (s *Sidecar) CreatePeer(id string) (sdp string, err error) {
 		// The NACK responder from RegisterDefaultInterceptors only sees the
 		// viewers' RTCP if somebody reads it; unread, every resend request was
 		// ignored and each lost packet became a freeze until the next keyframe.
-		go drainRTCP(transceiver.Sender())
+		// The receiver reports in the same RTCP give loss and jitter for /stats.
+		rr := videoRR
+		if track == audioTrack {
+			rr = audioRR
+		}
+		go drainRTCP(transceiver.Sender(), rr)
 	}
 
 	peer := &Peer{
@@ -870,6 +880,8 @@ func (s *Sidecar) CreatePeer(id string) (sdp string, err error) {
 		AudioTrack: audioTrack,
 		Active:     false,
 		stopSR:     make(chan struct{}),
+		VideoRR:    videoRR,
+		AudioRR:    audioRR,
 	}
 
 	pc.OnICEConnectionStateChange(func(state webrtc.ICEConnectionState) {
@@ -915,7 +927,7 @@ func (s *Sidecar) CreatePeer(id string) (sdp string, err error) {
 
 	s.peersLock.Lock()
 	if old, exists := s.peers[id]; exists {
-		old.Active = false
+		old.deactivate()
 		close(old.stopSR)
 		old.PC.Close()
 	}
@@ -941,7 +953,10 @@ func (s *Sidecar) sendSenderReports(peer *Peer) {
 		case <-peer.stopSR:
 			return
 		case <-ticker.C:
-			if !peer.Active {
+			peer.mu.Lock()
+			active := peer.Active
+			peer.mu.Unlock()
+			if !active {
 				continue
 			}
 
@@ -1069,7 +1084,7 @@ func (s *Sidecar) AddICECandidate(id string, candidate string, sdpMid string, sd
 func (s *Sidecar) ClosePeer(id string) {
 	s.peersLock.Lock()
 	if peer, exists := s.peers[id]; exists {
-		peer.Active = false
+		peer.deactivate()
 		close(peer.stopSR)
 		peer.PC.Close()
 		delete(s.peers, id)
@@ -1303,9 +1318,17 @@ func (s *Sidecar) GetStats() map[string]interface{} {
 
 	peers := map[string]interface{}{}
 	for id, peer := range s.peers {
+		// peersLock before peer.mu, as in the RTP forwarders; the report locks
+		// are taken last and on their own.
+		peer.mu.Lock()
+		active := peer.Active
+		peer.mu.Unlock()
 		peers[id] = map[string]interface{}{
-			"active": peer.Active,
+			"active": active,
 			"state":  peer.PC.ICEConnectionState().String(),
+			// Loss and jitter on the way to this viewer, from its RTCP receiver reports
+			"video": peer.VideoRR.snapshot(),
+			"audio": peer.AudioRR.snapshot(),
 		}
 	}
 
@@ -1335,7 +1358,7 @@ func (s *Sidecar) Stop() {
 
 	s.peersLock.Lock()
 	for id, peer := range s.peers {
-		peer.Active = false
+		peer.deactivate()
 		peer.PC.Close()
 		delete(s.peers, id)
 	}

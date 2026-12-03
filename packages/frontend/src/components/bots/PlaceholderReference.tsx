@@ -121,6 +121,15 @@ export function PlaceholderReferenceContent({ tabs = ALL_TABS }: { tabs?: Placeh
           <P code="{{event.webhook_body}}" desc={pr('event.webhookBody.desc')} />
           <P code="{{event.webhook_body.field}}" desc={pr('event.webhookBodyField.desc')} example={pr('event.webhookBodyField.example')} />
           <P code="{{event.webhook_query}}" desc={pr('event.webhookQuery.desc')} />
+
+          <SectionHeader>{pr('event.h8')}</SectionHeader>
+          <P code="{{event.clid}}" desc={pr('event.clid.desc')} />
+          <P code="{{event.client_nickname}}" desc={pr('event.clientNickname.desc')} />
+          <P code="{{event.client_database_id}}" desc={pr('event.clientDatabaseId.desc')} />
+          <P code="{{event.client_unique_identifier}}" desc={pr('event.clientUid.desc')} />
+          <P code="{{event.client_servergroups}}" desc={pr('event.clientServergroups.desc')} />
+          <P code="{{event.cid}}" desc={pr('event.cidRecording.desc')} />
+          <P code="{{event.client_is_recording}}" desc={pr('event.isRecording.desc')} />
         </TabsContent>
         )}
 

@@ -19,6 +19,8 @@ export type FlowTestEffect =
   /** A music/voice bot action; not carried out. */
   | { kind: 'voice'; action: string; params: Record<string, string> }
   | { kind: 'variable'; name: string; from: string; to: string }
+  /** Rank-system time a Give Rank Time node would give (negative: take away); not written. */
+  | { kind: 'rankTime'; cldbid: string; hours: number; reason: string }
   /** A Delay; the test does not wait. */
   | { kind: 'delay'; ms: number }
   /** Something the test left out or capped. */

@@ -1,6 +1,5 @@
-import React from 'react';
+import React, { lazy, Suspense } from 'react';
 import ReactDOM from 'react-dom/client';
-import { App } from './App';
 import './lib/i18n';
 // Fonts are served from this app's own origin (bundled by Vite from the
 // Fontsource packages), never from a third-party CDN - see
@@ -17,8 +16,16 @@ import '@fontsource-variable/source-sans-3';
 import '@fontsource-variable/bricolage-grotesque';
 import './styles/globals.css';
 
+// The self-service portal for TeamSpeak users is its own entry: a visitor of /portal never downloads the
+// admin interface (layout, stores, pages), and an admin never downloads the portal.
+const Root = window.location.pathname === '/portal' || window.location.pathname.startsWith('/portal/')
+  ? lazy(() => import('./portal/PortalApp'))
+  : lazy(() => import('./App').then((m) => ({ default: m.App })));
+
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>
-    <App />
+    <Suspense fallback={null}>
+      <Root />
+    </Suspense>
   </React.StrictMode>,
 );

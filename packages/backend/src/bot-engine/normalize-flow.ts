@@ -17,6 +17,7 @@ import type { FlowDefinition, FlowNode, FlowEdge } from '@ts6/common';
  *   trigger_webhook: { path } → { triggerType:'webhook', webhookPath: path }
  *   trigger_command: { command } → { triggerType:'command', commandPrefix:'!', commandName: command }
  *   trigger_support: { queueId } → { triggerType:'support', supportEvent:'taken', queueId } (no SSH; fired by the support queue)
+ *   trigger_recording: { recordingEvent, excludeServerGroups, excludeChannels } → { triggerType:'recording', recordingEvent:'started'|'stopped', excludeServerGroups, excludeChannels } (no SSH; fired by the RecordingWatcher)
  *   action_supportEnqueue: { queueId } → { actionType:'supportEnqueue', queueId }
  *   action_kick:     { reasonid, reason } → { actionType:'kick', reasonId: parseInt(reasonid)||5, reasonMsg: reason }
  *   action_ban:      { time, reason } → { actionType:'ban', duration: time, reason }
@@ -27,9 +28,25 @@ import type { FlowDefinition, FlowNode, FlowEdge } from '@ts6/common';
  *   variable:        { operation, name, value, storeAs } → { nodeType:'variable', operation, variableName: name, value, storeAs } (also accepts legacy varName/varValue keys; storeAs only used when operation is 'get', to name the temp.* slot the read value lands in)
  *   log:             { level, message } → { nodeType:'log', level, message }
  *   loop:            { arrayVariable, itemVariable, maxIterations } → { nodeType:'loop', arrayVariable, itemVariable, maxIterations }
+ *   action_afkMover: { ..., mutedOnly } → mutedOnly only when 'input' | 'output' | 'any'
+ *   action_countOnlineInGroups: { ..., storeNamesAs, skipAway } → both only when set
+ *   action_exclusiveGroups: { groupIds, onlyTriggeringClient } → { actionType:'exclusiveGroups', groupIds, onlyTriggeringClient: boolean }
+ *   action_serverName: { name } → { actionType:'serverName', name }
+ *   action_rankBonus: { clientDbId, hours, reason } → { actionType:'rankBonus', clientDbId, hours, reason }
+ *   action_inactiveChannels: { parentChannelIds, inactiveDays, includePermanent, protectedChannelIds, dryRun } → dryRun true unless false
+ *   action_inactiveClients: { inactiveDays, exemptGroupIds, dryRun } → dryRun true unless false
+ *   action_channelPool: { parentChannelId, nameTemplate, minFree, maxChannels, channelKind, maxClients, removeExtra } → removeExtra true unless false
  */
+const MUTED_ONLY = ['input', 'output', 'any'];
+/** A switch from the editor (true) or a hand-written/imported file ('true'). */
+const isOn = (v: unknown) => v === true || v === 'true';
+/** Deleting nodes stay in dry run unless switched off explicitly. */
+const isOff = (v: unknown) => v === false || v === 'false';
+
 export function normalizeFlowData(raw: any): FlowDefinition {
-  const targetModeMap: Record<string, number> = { client: 1, channel: 2, server: 3 };
+  // The numbers too: the "Webhook -> Server Message" template wrote targetMode '3' before frontend 3.166.0,
+  // which used to fall back to 1 (a private message without a target, "parameter not found").
+  const targetModeMap: Record<string, number> = { client: 1, channel: 2, server: 3, 1: 1, 2: 2, 3: 3 };
 
   const nodes: FlowNode[] = (raw.nodes || []).map((n: any) => {
     const nodeType: string = n.type || '';
@@ -63,6 +80,12 @@ export function normalizeFlowData(raw: any): FlowDefinition {
     } else if (nodeType === 'trigger_support') {
       type = 'trigger';
       data = { triggerType: 'support', label, supportEvent: 'taken', queueId: config.queueId ? String(config.queueId) : '' };
+    } else if (nodeType === 'trigger_recording') {
+      type = 'trigger';
+      data = {
+        triggerType: 'recording', label, recordingEvent: config.recordingEvent === 'stopped' ? 'stopped' : 'started',
+        excludeServerGroups: String(config.excludeServerGroups ?? ''), excludeChannels: String(config.excludeChannels ?? ''),
+      };
     } else if (nodeType === 'action_supportEnqueue') {
       type = 'action';
       data = { actionType: 'supportEnqueue', label, queueId: config.queueId ? String(config.queueId) : '' };
@@ -126,7 +149,9 @@ export function normalizeFlowData(raw: any): FlowDefinition {
       data = { actionType: 'httpRequest', label, url: config.url || '', method: config.method || 'GET', headers: config.headers, body: config.body, storeAs: config.storeAs || undefined };
     } else if (nodeType === 'action_afkMover') {
       type = 'action';
-      data = { actionType: 'afkMover', label, afkChannelId: config.afkChannelId || '', idleThresholdSeconds: parseInt(config.idleThresholdSeconds) || 300, exemptGroupIds: config.exemptGroupIds || '', exemptChannelIds: config.exemptChannelIds || '' };
+      data = { actionType: 'afkMover', label, afkChannelId: config.afkChannelId || '', idleThresholdSeconds: parseInt(config.idleThresholdSeconds) || 300, exemptGroupIds: config.exemptGroupIds || '', exemptChannelIds: config.exemptChannelIds || '',
+        // Only when set: an unchanged flow keeps its normalized shape (and so its approval key).
+        ...(MUTED_ONLY.includes(config.mutedOnly) && { mutedOnly: config.mutedOnly }) };
     } else if (nodeType === 'action_idleKicker') {
       type = 'action';
       data = { actionType: 'idleKicker', label, idleThresholdSeconds: parseInt(config.idleThresholdSeconds) || 1800, reason: config.reason || '', exemptGroupIds: config.exemptGroupIds || '' };
@@ -183,7 +208,30 @@ export function normalizeFlowData(raw: any): FlowDefinition {
       data = { actionType: 'generateCode', label, length: parseInt(config.length, 10) || 5, storeAs: config.storeAs || 'code', numericOnly: config.numericOnly !== false, };
     } else if (nodeType === 'action_countOnlineInGroups') {
       type = 'action';
-      data = { actionType: 'countOnlineInGroups', label, groupIds: config.groupIds || '', excludeChannelIds: config.excludeChannelIds || '', storeAs: config.storeAs || 'onlineCount' };
+      data = { actionType: 'countOnlineInGroups', label, groupIds: config.groupIds || '', excludeChannelIds: config.excludeChannelIds || '', storeAs: config.storeAs || 'onlineCount',
+        ...(config.storeNamesAs && { storeNamesAs: String(config.storeNamesAs) }),
+        ...(isOn(config.skipAway) && { skipAway: true }) };
+    } else if (nodeType === 'action_exclusiveGroups') {
+      type = 'action';
+      data = { actionType: 'exclusiveGroups', label, groupIds: config.groupIds || '', onlyTriggeringClient: isOn(config.onlyTriggeringClient) };
+    } else if (nodeType === 'action_rankBonus') {
+      type = 'action';
+      data = { actionType: 'rankBonus', label, clientDbId: String(config.clientDbId ?? '').trim() || '{{event.client_database_id}}', hours: String(config.hours ?? ''), reason: String(config.reason ?? '') };
+    } else if (nodeType === 'action_serverName') {
+      type = 'action';
+      data = { actionType: 'serverName', label, name: config.name || '' };
+    } else if (nodeType === 'action_inactiveChannels') {
+      type = 'action';
+      data = { actionType: 'inactiveChannels', label, parentChannelIds: String(config.parentChannelIds ?? ''), inactiveDays: parseFloat(config.inactiveDays) || 0,
+        includePermanent: isOn(config.includePermanent), protectedChannelIds: String(config.protectedChannelIds ?? ''), dryRun: !isOff(config.dryRun) };
+    } else if (nodeType === 'action_channelPool') {
+      type = 'action';
+      data = { actionType: 'channelPool', label, parentChannelId: String(config.parentChannelId ?? ''), nameTemplate: String(config.nameTemplate ?? ''),
+        minFree: parseInt(config.minFree) || 1, maxChannels: parseInt(config.maxChannels) || 10, channelKind: config.channelKind === 'permanent' ? 'permanent' : 'semi',
+        maxClients: parseInt(config.maxClients) || 0, removeExtra: !isOff(config.removeExtra) };
+    } else if (nodeType === 'action_inactiveClients') {
+      type = 'action';
+      data = { actionType: 'inactiveClients', label, inactiveDays: parseFloat(config.inactiveDays) || 0, exemptGroupIds: String(config.exemptGroupIds ?? ''), dryRun: !isOff(config.dryRun) };
     } else if (nodeType === 'action_listMembership') {
       type = 'action';
       data = { actionType: 'listMembership', label, listName: config.listName || '', operation: config.operation || 'add', value: config.value || '' };

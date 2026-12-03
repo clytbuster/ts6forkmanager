@@ -65,6 +65,9 @@ func TestViewerOfferIsSendOnly(t *testing.T) {
 	if !strings.Contains(sdp, "m=video") || !strings.Contains(sdp, "m=audio") {
 		t.Fatalf("offer must carry video and audio:\n%s", sdp)
 	}
+	if strings.Contains(sdp, "a=cryptex") {
+		t.Fatalf("offer must not offer Cryptex (untested with the TS6 client):\n%s", sdp)
+	}
 }
 
 func newTestRewriter() rtpRewriter {

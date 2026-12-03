@@ -2,6 +2,7 @@ import type { PrismaClient } from '../generated/prisma/client.js';
 import type { ConnectionPool } from '../ts-client/connection-pool.js';
 import type { WebQueryClient } from '../ts-client/webquery-client.js';
 import type { VoiceBotManager } from '../voice/voice-bot-manager.js';
+import type { RankSystemService } from '../utils/rank-system.js';
 import { ExecutionContext } from './context.js';
 import type { WebSocketServer } from 'ws';
 import type {
@@ -12,6 +13,7 @@ import type {
   WebQueryActionData, WebhookActionData, HttpRequestActionData,
   AfkMoverActionData, IdleKickerActionData, PokeGroupActionData, RankCheckActionData, TempChannelCleanupActionData,
   CountOnlineInGroupsActionData, ListMembershipActionData, SupportEnqueueActionData,
+  ExclusiveGroupsActionData, ServerNameActionData, InactiveChannelsActionData, InactiveClientsActionData, RankBonusActionData, ChannelPoolActionData,
   ConditionNodeData, DelayNodeData, VariableNodeData, LogNodeData, LoopNodeData,
 } from '@ts6/common';
 import axios from 'axios';
@@ -36,6 +38,22 @@ import { isAvailableSupporter, isSupporter, parseClientList, parseSettings as pa
 // caught, just a bit later.
 const MAX_NODE_VISITS = 500;
 const MAX_DELAY_MS = 300000; // 5 minutes
+/** Exclusive Groups: removals per run, so a wrong order on a big group cannot strip hundreds at once. */
+export const EXCLUSIVE_GROUPS_MAX_PER_RUN = 100;
+/** TeamSpeak refuses a longer virtualserver_name (1541, measured on 6.0.0-beta14). */
+const SERVER_NAME_MAX = 64;
+/** Give Rank Time: at most this many hours in one go, either way. */
+const RANK_BONUS_HOURS_MAX = 1000;
+/** Inactive Channels / Inactive Clients delete (or, in dry run, list) at most this many per run. */
+export const INACTIVE_CLEANUP_MAX_PER_RUN = 50;
+const CLIENTDBLIST_PAGE = 200; // TeamSpeak's own maximum per call (measured)
+// seconds_empty at (about) the server's uptime means "empty since the server started", not a real leave.
+const RESTART_SLACK_SECONDS = 60;
+const DAY_SECONDS = 86400;
+/** Channel Pool: at most this many channels in one pool, and this many kept free. */
+export const CHANNEL_POOL_MAX = 50;
+export const CHANNEL_POOL_MAX_FREE = 10;
+const CHANNEL_NAME_MAX = 40; // TeamSpeak's limit (measured: 41 = 1541)
 /** How late a Delay that a restart left waiting may still go on; later than this it is interrupted. */
 const MAX_RESUME_LATE_MS = MAX_DELAY_MS;
 const MAX_LOOP_ITERATIONS_DEFAULT = 50;
@@ -123,6 +141,7 @@ async function leaveCreatedChannelAfterCut(pool: ConnectionPool, configId: numbe
 
 export class FlowRunner {
   private voiceBotManager: VoiceBotManager | null = null;
+  private rankSystem: RankSystemService | null = null;
   /** Executions busy with a node right now - running and not waiting in a Delay. Shutdown waits for these. */
   private working = 0;
   /** Set at shutdown: no execution starts another node. */
@@ -140,6 +159,10 @@ export class FlowRunner {
 
   setVoiceBotManager(manager: VoiceBotManager): void {
     this.voiceBotManager = manager;
+  }
+
+  setRankSystem(ranks: RankSystemService): void {
+    this.rankSystem = ranks;
   }
 
   async execute(
@@ -612,6 +635,12 @@ export class FlowRunner {
         case 'listMembership': await this.executeListMembership(data as ListMembershipActionData, ctx); break;
         case 'voiceTts': await this.executeVoiceTts(data, ctx); break;
         case 'supportEnqueue': await this.executeSupportEnqueue(data as SupportEnqueueActionData, ctx, client); break;
+        case 'exclusiveGroups': await this.executeExclusiveGroups(data as ExclusiveGroupsActionData, ctx, client); break;
+        case 'serverName': await this.executeServerName(data as ServerNameActionData, ctx, client); break;
+        case 'inactiveChannels': await this.executeInactiveChannels(data as InactiveChannelsActionData, ctx, client, node.id); break;
+        case 'inactiveClients': await this.executeInactiveClients(data as InactiveClientsActionData, ctx, client); break;
+        case 'rankBonus': await this.executeRankBonus(data as RankBonusActionData, ctx, node); break;
+        case 'channelPool': await this.executeChannelPool(data as ChannelPoolActionData, ctx, client); break;
         case 'animatedChannel':
           // Animation lifecycle managed by BotEngine (not per-execution)
           await this.log(ctx, node, 'info', 'Animation managed by engine');
@@ -944,13 +973,18 @@ export class FlowRunner {
       ? (await ctx.resolveTemplate(data.exemptChannelIds)).split(',').map(s => s.trim()).filter(Boolean)
       : [];
 
-    const clients = await client.executePost(ctx.sid, 'clientlist', { '-times': '', '-groups': '' });
+    const mutedOnly = data.mutedOnly || '';
+    const clients = await client.executePost(ctx.sid, 'clientlist', { '-times': '', '-groups': '', ...(mutedOnly && { '-voice': '' }) });
     if (!Array.isArray(clients)) return;
 
     let movedCount = 0;
     for (const cl of clients) {
       // Skip query clients
       if (String(cl.client_type) === '1') continue;
+      if (mutedOnly) {
+        const mic = String(cl.client_input_muted) === '1', speakers = String(cl.client_output_muted) === '1';
+        if (!(mutedOnly === 'input' ? mic : mutedOnly === 'output' ? speakers : mic || speakers)) continue;
+      }
       // Skip clients already in the AFK channel
       if (String(cl.cid) === String(afkCid)) continue;
       // Skip clients sitting in an exempt channel (e.g. a lobby/waiting room)
@@ -1423,7 +1457,7 @@ export class FlowRunner {
       ? (await ctx.resolveTemplate(data.excludeChannelIds)).split(',').map((s) => s.trim()).filter(Boolean)
       : [];
 
-    const clients = await client.executePost(ctx.sid, 'clientlist', { '-groups': '' });
+    const clients = await client.executePost(ctx.sid, 'clientlist', { '-groups': '', ...(data.skipAway && { '-away': '' }) });
     const list = Array.isArray(clients) ? clients : [];
 
     // An empty groupIds means "every real user, regardless of group" - e.g.
@@ -1433,14 +1467,288 @@ export class FlowRunner {
     // connections too (the bot's own identity, the admin WebUI's connection,
     // SSH) - inflating the number - so it's not used for this.
     let count = 0;
+    const names: string[] = [];
     for (const cl of list) {
       if (String(cl.client_type) === '1') continue; // skip ServerQuery clients
       if (excludeChannelIds.length && excludeChannelIds.includes(String(cl.cid))) continue;
-      if (!groupIds || commaListsIntersect(String(cl.client_servergroups || ''), groupIds)) count++;
+      if (data.skipAway && String(cl.client_away) === '1') continue;
+      if (!groupIds || commaListsIntersect(String(cl.client_servergroups || ''), groupIds)) {
+        count++;
+        names.push(String(cl.client_nickname ?? ''));
+      }
     }
 
     ctx.setTemp(storeAs, count);
+    if (data.storeNamesAs) ctx.setTemp(data.storeNamesAs, names.sort((a, b) => a.localeCompare(b)).join('\n'));
     await this.log(ctx, null, 'info', `Counted ${count} online client(s)${groupIds ? ` in group(s) '${groupIds}'` : ' (all real users)'}${excludeChannelIds.length ? `, excluding channel(s) '${excludeChannelIds.join(',')}'` : ''}, stored as temp.${storeAs}`);
+  }
+
+  private async executeExclusiveGroups(data: ExclusiveGroupsActionData, ctx: ExecutionContext, client: FlowQueryClient): Promise<void> {
+    const order = (await ctx.resolveTemplate(data.groupIds)).split(',').map((s) => s.trim()).filter(Boolean);
+    if (new Set(order).size < 2) throw new Error('Exclusive Groups: at least two different server groups are needed');
+    // cldbid -> the listed groups this client holds, in priority order
+    const held = new Map<string, string[]>();
+    if (data.onlyTriggeringClient) {
+      const cldbid = String(ctx.eventData.client_database_id ?? '');
+      if (!cldbid) return void (await this.log(ctx, null, 'warn', 'Exclusive Groups: the event names no client (client_database_id)'));
+      const groups = String(ctx.eventData.client_servergroups ?? '').split(',').map((s) => s.trim());
+      held.set(cldbid, order.filter((g) => groups.includes(g)));
+    } else {
+      // servergroupclientlist lists offline members too, which clientlist would miss.
+      for (const sgid of order) {
+        const rows = await client.executePost(ctx.sid, 'servergroupclientlist', { sgid });
+        for (const r of Array.isArray(rows) ? rows : []) {
+          const id = String(r.cldbid);
+          if (!held.get(id)?.includes(sgid)) held.set(id, [...(held.get(id) ?? []), sgid]);
+        }
+      }
+    }
+    let removed = 0;
+    let capped = false;
+    outer: for (const [cldbid, groups] of held) {
+      for (const sgid of groups.slice(1)) {
+        if (removed >= EXCLUSIVE_GROUPS_MAX_PER_RUN) { capped = true; break outer; }
+        try {
+          await client.executePost(ctx.sid, 'servergroupdelclient', { sgid, cldbid });
+          removed++;
+          await this.log(ctx, null, 'info', `Exclusive Groups: removed group ${sgid} from client ${cldbid} (keeps ${groups[0]})`);
+        } catch (err: any) {
+          await this.log(ctx, null, 'warn', `Exclusive Groups: could not remove group ${sgid} from client ${cldbid}: ${err.message}`);
+        }
+      }
+    }
+    if (capped) await this.log(ctx, null, 'warn', `Exclusive Groups: stopped after ${EXCLUSIVE_GROUPS_MAX_PER_RUN} removals; the rest follows on the next run`);
+    ctx.setTemp('exclusiveRemoved', removed);
+  }
+
+  private async executeServerName(data: ServerNameActionData, ctx: ExecutionContext, client: FlowQueryClient): Promise<void> {
+    // Code points, not UTF-16 units, so an emoji is not cut in half.
+    const name = [...(await ctx.resolveTemplate(data.name)).trim()].slice(0, SERVER_NAME_MAX).join('');
+    if (!name) return void (await this.log(ctx, null, 'warn', 'Set Server Name: the name is empty, nothing changed'));
+    const current = (await client.execute(ctx.sid, 'serverinfo'))?.[0]?.virtualserver_name;
+    // Unchanged names are not written: no edit event, so a flow on "server edited" cannot loop on itself.
+    if (current === name) return void (await this.log(ctx, null, 'info', `Set Server Name: already "${name}"`));
+    await client.executePost(ctx.sid, 'serveredit', { virtualserver_name: name });
+    await this.log(ctx, null, 'info', `Set Server Name: "${current ?? ''}" -> "${name}"`);
+  }
+
+  /** Give Rank Time (rank system stage 3): hours for one client; a test only describes it. */
+  private async executeRankBonus(data: RankBonusActionData, ctx: ExecutionContext, node: FlowNode): Promise<void> {
+    const raw = (await ctx.resolveTemplate(data.clientDbId ?? '')).trim();
+    const cldbid = /^\d{1,9}$/.test(raw) ? Number(raw) : 0;
+    if (cldbid < 1) throw new Error(`Give Rank Time: "${raw}" is not a client database ID`);
+    const hours = Number((await ctx.resolveTemplate(data.hours ?? '')).trim().replace(',', '.'));
+    if (!Number.isFinite(hours) || hours === 0 || Math.abs(hours) > RANK_BONUS_HOURS_MAX) throw new Error(`Give Rank Time: hours must be a number other than 0, at most ${RANK_BONUS_HOURS_MAX}`);
+    const reason = (await ctx.resolveTemplate(data.reason ?? '')).trim().slice(0, 200);
+    if (ctx.trace) return void ctx.trace.effect({ kind: 'rankTime', cldbid: String(cldbid), hours, reason });
+    if (!this.rankSystem) throw new Error('Give Rank Time: the rank system is not available');
+    const flow = await this.prisma.botFlow.findUnique({ where: { id: ctx.flowId }, select: { name: true } });
+    const by = `Flow "${flow?.name ?? '?'}" (#${ctx.flowId})`;
+    const r = await this.rankSystem.giveBonus(ctx.configId, ctx.sid, cldbid, hours, reason || (node.data as any)?.label || 'bonus', by);
+    const text: Record<typeof r.result, string> = {
+      ok: `Give Rank Time: ${r.hours >= 0 ? '+' : ''}${r.hours.toFixed(2)} h for cldbid ${cldbid}`,
+      capped: `Give Rank Time: cldbid ${cldbid} got ${r.hours.toFixed(2)} of ${hours} h, the daily bonus limit is reached`,
+      off: 'Give Rank Time: the rank system is switched off on this virtual server, nothing given',
+      excluded: `Give Rank Time: cldbid ${cldbid} is in an excluded group, nothing given`,
+      unknown: `Give Rank Time: cldbid ${cldbid} is not in the client database, nothing given`,
+    };
+    await this.log(ctx, node, r.result === 'ok' ? 'info' : 'warn', text[r.result]);
+  }
+
+  private async executeInactiveChannels(data: InactiveChannelsActionData, ctx: ExecutionContext, client: FlowQueryClient, nodeId: string): Promise<void> {
+    const ids = async (v?: string) => new Set((v ? await ctx.resolveTemplate(v) : '').split(',').map((s) => s.trim()).filter(Boolean));
+    const parents = await ids(data.parentChannelIds);
+    const protectedIds = await ids(data.protectedChannelIds);
+    if (!parents.size) throw new Error('Inactive Channels: no parent channel set');
+    if (!(data.inactiveDays >= 1)) throw new Error('Inactive Channels: at least 1 day is needed');
+
+    const uptime = Number((await client.execute(ctx.sid, 'serverinfo'))?.[0]?.virtualserver_uptime) || 0;
+    const channels = await client.execute(ctx.sid, 'channellist', { '-flags': '', '-secondsempty': '' });
+    if (!Array.isArray(channels)) return;
+    const now = Math.floor(Date.now() / 1000);
+
+    // Last use per channel (unix seconds), kept between runs: seconds_empty restarts at server start.
+    const key = `inactiveChannels_${nodeId}`;
+    let stored: Record<string, number> = {};
+    try { stored = JSON.parse((await ctx.getVariable(key)) || '{}') ?? {}; } catch { /* start over */ }
+    const next: Record<string, number> = {};
+    const parentsOfOthers = new Set(channels.map((c: any) => String(c.pid)));
+    const due: Array<{ cid: string; name: string; days: number }> = [];
+    for (const ch of channels) {
+      const cid = String(ch.cid);
+      if (!parents.has(String(ch.pid))) continue;
+      const empty = Number(ch.seconds_empty);
+      if (!Number.isFinite(empty)) continue; // no answer to judge by
+      const candidate = now - Math.max(0, empty);
+      // In use now (-1), or a real leave since the server started: that is the truth. Otherwise the
+      // counter only says "since the server started", so an older stored last use wins.
+      const lastUsed = empty < 0 ? now : empty < uptime - RESTART_SLACK_SECONDS ? candidate : Math.min(stored[cid] ?? candidate, candidate);
+      next[cid] = lastUsed;
+      if (protectedIds.has(cid)) continue;
+      if (parentsOfOthers.has(cid)) continue; // deleting it would take its sub-channels along
+      const permanent = String(ch.channel_flag_permanent) === '1';
+      if (permanent ? !data.includePermanent : String(ch.channel_flag_semi_permanent) !== '1') continue; // temporary ones go by themselves
+      const days = (now - lastUsed) / DAY_SECONDS;
+      if (days >= data.inactiveDays) due.push({ cid, name: String(ch.channel_name ?? ''), days: Math.floor(days) });
+    }
+    await ctx.setVariable(key, JSON.stringify(next));
+
+    let deleted = 0;
+    for (const ch of due.slice(0, INACTIVE_CLEANUP_MAX_PER_RUN)) {
+      const what = `channel ${ch.cid} "${ch.name}", unused for ${ch.days} days`;
+      if (data.dryRun) { await this.log(ctx, null, 'info', `Inactive Channels (dry run): would delete ${what}`); continue; }
+      try {
+        // force 0: TeamSpeak refuses if someone joined since the list was read.
+        await client.executePost(ctx.sid, 'channeldelete', { cid: ch.cid, force: 0 });
+        deleted++;
+        await this.log(ctx, null, 'info', `Inactive Channels: ${ctx.trace ? 'would delete (test run)' : 'deleted'} ${what}`);
+      } catch (err: any) {
+        if (err instanceof FlowTestReadLimit) throw err;
+        await this.log(ctx, null, 'warn', `Inactive Channels: could not delete ${what}: ${err.message}`);
+      }
+    }
+    if (due.length > INACTIVE_CLEANUP_MAX_PER_RUN) await this.log(ctx, null, 'warn', `Inactive Channels: ${due.length} channels are due, only ${INACTIVE_CLEANUP_MAX_PER_RUN} per run; the rest follows on the next run`);
+    if (!due.length) await this.log(ctx, null, 'info', 'Inactive Channels: no channel is due');
+    ctx.setTemp('inactiveChannelsFound', due.length);
+    ctx.setTemp('inactiveChannelsDeleted', deleted);
+  }
+
+  private async executeInactiveClients(data: InactiveClientsActionData, ctx: ExecutionContext, client: FlowQueryClient): Promise<void> {
+    if (!(data.inactiveDays >= 1)) throw new Error('Inactive Clients: at least 1 day is needed');
+    const exempt = (data.exemptGroupIds ? await ctx.resolveTemplate(data.exemptGroupIds) : '').split(',').map((s) => s.trim()).filter(Boolean);
+    // Members of exempt groups are never touched; a failing lookup ends the run rather than guessing.
+    const keep = new Set<string>();
+    for (const sgid of exempt) {
+      const rows = await client.executePost(ctx.sid, 'servergroupclientlist', { sgid });
+      for (const r of Array.isArray(rows) ? rows : []) keep.add(String(r.cldbid));
+    }
+    const online = await client.execute(ctx.sid, 'clientlist');
+    for (const cl of Array.isArray(online) ? online : []) keep.add(String(cl.client_database_id));
+
+    const cutoff = Math.floor(Date.now() / 1000) - data.inactiveDays * DAY_SECONDS;
+    const due: Array<{ cldbid: string; name: string; last: number }> = [];
+    for (let start = 0; due.length <= INACTIVE_CLEANUP_MAX_PER_RUN; start += CLIENTDBLIST_PAGE) {
+      let rows: any;
+      try {
+        rows = await client.execute(ctx.sid, 'clientdblist', { start, duration: CLIENTDBLIST_PAGE });
+      } catch (err: any) {
+        // Past the last entry (WebQuery already answers 1281 with no rows; this is for other clients).
+        if (start > 0 && (err.code === 1281 || /empty result/i.test(err.message))) break;
+        throw err;
+      }
+      if (!Array.isArray(rows) || !rows.length) break;
+      for (const r of rows) {
+        const id = String(r.cldbid), last = Number(r.client_lastconnected) || 0;
+        if (!last || last >= cutoff || keep.has(id) || r.client_unique_identifier === 'serveradmin') continue;
+        due.push({ cldbid: id, name: String(r.client_nickname ?? ''), last });
+      }
+      if (rows.length < CLIENTDBLIST_PAGE) break;
+    }
+
+    let deleted = 0;
+    for (const c of due.slice(0, INACTIVE_CLEANUP_MAX_PER_RUN)) {
+      const what = `client ${c.cldbid} "${c.name}", last connected ${new Date(c.last * 1000).toISOString().slice(0, 10)}`;
+      if (data.dryRun) { await this.log(ctx, null, 'info', `Inactive Clients (dry run): would delete ${what}`); continue; }
+      try {
+        await client.executePost(ctx.sid, 'clientdbdelete', { cldbid: c.cldbid });
+        deleted++;
+        await this.log(ctx, null, 'info', `Inactive Clients: ${ctx.trace ? 'would delete (test run)' : 'deleted'} ${what}`);
+      } catch (err: any) {
+        if (err instanceof FlowTestReadLimit) throw err;
+        await this.log(ctx, null, 'warn', `Inactive Clients: could not delete ${what}: ${err.message}`);
+      }
+    }
+    if (due.length > INACTIVE_CLEANUP_MAX_PER_RUN) await this.log(ctx, null, 'warn', `Inactive Clients: more than ${INACTIVE_CLEANUP_MAX_PER_RUN} clients are due, only ${INACTIVE_CLEANUP_MAX_PER_RUN} per run; the rest follows on the next run`);
+    if (!due.length) await this.log(ctx, null, 'info', 'Inactive Clients: no client is due');
+    ctx.setTemp('inactiveClientsDeleted', deleted);
+  }
+
+  private async executeChannelPool(data: ChannelPoolActionData, ctx: ExecutionContext, client: FlowQueryClient): Promise<void> {
+    const parent = (await ctx.resolveTemplate(data.parentChannelId)).trim();
+    const parts = (await ctx.resolveTemplate(data.nameTemplate)).trim().split('{n}');
+    if (!parent) throw new Error('Channel Pool: no parent channel set');
+    if (parts.length !== 2) throw new Error('Channel Pool: the channel name needs {n} exactly once, e.g. "Talk {n}"');
+    const max = Math.min(Math.max(1, data.maxChannels || 10), CHANNEL_POOL_MAX);
+    const minFree = Math.min(Math.max(1, data.minFree || 1), max, CHANNEL_POOL_MAX_FREE);
+    const nameOf = (n: number) => `${parts[0]}${n}${parts[1]}`;
+    if ([...nameOf(max)].length > CHANNEL_NAME_MAX) throw new Error(`Channel Pool: "${nameOf(max)}" is longer than TeamSpeak's ${CHANNEL_NAME_MAX} characters`);
+    const esc = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const pattern = new RegExp(`^${esc(parts[0])}([1-9]\\d*)${esc(parts[1])}$`);
+
+    // A test creates nothing, so it neither waits for nor holds the lock other channel creates use.
+    const test = !!ctx.trace;
+    // An earlier Create Channel node of this run may already hold it (waiting for it would never end).
+    const release = test || ctx.releaseChannelLock ? undefined : await acquireChannelCreateLock(`${ctx.configId}:${ctx.sid}`);
+    let who: any;
+    let created = 0;
+    try {
+      // Read inside the lock: two runs at once (a join and a leave) must not both create the same number.
+      who = test ? undefined : (await client.execute(ctx.sid, 'whoami'))?.[0];
+      const channels = await client.execute(ctx.sid, 'channellist');
+      const pool = new Map<number, { cid: string; clients: number }>();
+      for (const ch of Array.isArray(channels) ? channels : []) {
+        if (String(ch.pid) !== parent) continue;
+        const m = pattern.exec(String(ch.channel_name ?? ''));
+        if (!m) continue;
+        const cid = String(ch.cid);
+        // The flow's own query client sitting in it does not make a channel busy.
+        const own = who && String(who.client_channel_id) === cid ? 1 : 0;
+        pool.set(Number(m[1]), { cid, clients: Math.max(0, (parseInt(ch.total_clients) || 0) - own) });
+      }
+      let free = [...pool.values()].filter((c) => c.clients === 0).length;
+
+      while (free < minFree && pool.size < max) {
+        let n = 1;
+        while (pool.has(n)) n++;
+        const before = [...pool.keys()].filter((k) => k < n).sort((a, b) => b - a)[0];
+        const params: Record<string, string> = {
+          channel_name: nameOf(n), cpid: parent,
+          ...(data.channelKind === 'permanent' ? { channel_flag_permanent: '1' } : { channel_flag_semi_permanent: '1' }),
+          // Sorted by number: after the next lower one, or first below the parent.
+          channel_order: before !== undefined ? pool.get(before)!.cid : '0',
+          ...((data.maxClients ?? 0) > 0 && { channel_maxclients: String(data.maxClients), channel_flag_maxclients_unlimited: '0' }),
+        };
+        const result = await client.executePost(ctx.sid, 'channelcreate', params);
+        pool.set(n, { cid: String(result?.[0]?.cid ?? ''), clients: 0 });
+        free++;
+        created++;
+        await this.log(ctx, null, 'info', `Channel Pool: created "${nameOf(n)}"`);
+      }
+      if (free < minFree) await this.log(ctx, null, 'warn', `Channel Pool: all ${max} channels are in use; no more are created`);
+
+      let deleted = 0;
+      if (data.removeExtra) {
+        const empty = [...pool.entries()].filter(([, c]) => c.clients === 0).sort((a, b) => b[0] - a[0]);
+        for (const [n, c] of empty) {
+          if (free <= minFree) break;
+          try {
+            // force 0: TeamSpeak refuses if someone joined since the list was read.
+            await client.executePost(ctx.sid, 'channeldelete', { cid: c.cid, force: 0 });
+            free--;
+            deleted++;
+            await this.log(ctx, null, 'info', `Channel Pool: removed empty "${nameOf(n)}"`);
+          } catch (err: any) {
+            if (err instanceof FlowTestReadLimit) throw err;
+            await this.log(ctx, null, 'warn', `Channel Pool: could not remove "${nameOf(n)}": ${err.message}`);
+          }
+        }
+      }
+      ctx.setTemp('poolFree', free);
+      ctx.setTemp('poolChannels', pool.size - deleted);
+    } finally {
+      if (!test) {
+        // TeamSpeak may put the creating query client into the new channel; it goes back at once.
+        if (created && who?.client_id) {
+          try {
+            const now = (await client.execute(ctx.sid, 'whoami'))?.[0]?.client_channel_id;
+            if (String(now) !== String(who.client_channel_id)) await clientMoveTolerating770(client, ctx.sid, String(who.client_id), String(who.client_channel_id));
+          } catch (err: any) {
+            await this.log(ctx, null, 'warn', `Channel Pool: could not move the query client back: ${err.message}`);
+          }
+        }
+        release?.();
+      }
+    }
   }
 
   // Backs a persistent, JSON-array-shaped BotVariable (e.g. an "ignore list" clients

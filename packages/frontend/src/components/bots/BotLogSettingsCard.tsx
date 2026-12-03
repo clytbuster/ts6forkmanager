@@ -39,18 +39,20 @@ export function BotLogSettingsCard() {
 
   const active: BotLogSettings = draft ?? {
     retentionDays: data.retentionDays, maxRows: data.maxRows, maxConcurrentPerFlow: data.maxConcurrentPerFlow,
-    maxRuntimeMinutes: data.maxRuntimeMinutes,
+    maxRuntimeMinutes: data.maxRuntimeMinutes, recordingPollSeconds: data.recordingPollSeconds,
   };
-  const { retentionMin, retentionMax, maxRowsMin, maxRowsMax, maxConcurrentMin, maxConcurrentMax, maxRuntimeMin, maxRuntimeMax } = data.bounds;
+  const { retentionMin, retentionMax, maxRowsMin, maxRowsMax, maxConcurrentMin, maxConcurrentMax, maxRuntimeMin, maxRuntimeMax, recordingPollMin, recordingPollMax } = data.bounds;
   const valid =
     Number.isInteger(active.retentionDays) && active.retentionDays >= retentionMin && active.retentionDays <= retentionMax &&
     Number.isInteger(active.maxRows) && active.maxRows >= maxRowsMin && active.maxRows <= maxRowsMax &&
     Number.isInteger(active.maxConcurrentPerFlow) &&
     active.maxConcurrentPerFlow >= maxConcurrentMin && active.maxConcurrentPerFlow <= maxConcurrentMax &&
-    Number.isInteger(active.maxRuntimeMinutes) && active.maxRuntimeMinutes >= maxRuntimeMin && active.maxRuntimeMinutes <= maxRuntimeMax;
+    Number.isInteger(active.maxRuntimeMinutes) && active.maxRuntimeMinutes >= maxRuntimeMin && active.maxRuntimeMinutes <= maxRuntimeMax &&
+    Number.isInteger(active.recordingPollSeconds) && active.recordingPollSeconds >= recordingPollMin && active.recordingPollSeconds <= recordingPollMax;
   const matchesDefaults =
     active.retentionDays === data.defaults.retentionDays && active.maxRows === data.defaults.maxRows &&
-    active.maxConcurrentPerFlow === data.defaults.maxConcurrentPerFlow && active.maxRuntimeMinutes === data.defaults.maxRuntimeMinutes;
+    active.maxConcurrentPerFlow === data.defaults.maxConcurrentPerFlow && active.maxRuntimeMinutes === data.defaults.maxRuntimeMinutes &&
+    active.recordingPollSeconds === data.defaults.recordingPollSeconds;
 
   return (
     <Card className="card-hero">
@@ -120,6 +122,21 @@ export function BotLogSettingsCard() {
             />
             <p className="text-[11px] text-muted-foreground">
               {t('pages.botList.retention.maxRuntimeHint', { max: maxRuntimeMax })}
+            </p>
+          </div>
+
+          <div className="space-y-2">
+            <Label className="text-xs" htmlFor="bot-flow-recording-poll">{t('pages.botList.retention.recordingPollLabel')}</Label>
+            <Input
+              id="bot-flow-recording-poll"
+              type="number"
+              min={recordingPollMin}
+              max={recordingPollMax}
+              value={active.recordingPollSeconds}
+              onChange={(e) => setDraft({ ...active, recordingPollSeconds: Number(e.target.value) })}
+            />
+            <p className="text-[11px] text-muted-foreground">
+              {t('pages.botList.retention.recordingPollHint', { min: recordingPollMin, max: recordingPollMax })}
             </p>
           </div>
         </div>

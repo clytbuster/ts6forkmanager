@@ -40,3 +40,8 @@ export const TS_EVENT_FIELDS: Readonly<Record<TSEventName, TSEventFields | null>
   [TS_EVENTS.TEXT_MESSAGE]: { main: ['msg', 'targetmode', ...INVOKER], more: [] },
   [TS_EVENTS.TOKEN_USED]: null,
 };
+
+/** The event data of the recording triggers (one clientlist row), all strings like every flow event. */
+export const RECORDING_TRIGGER_FIELDS = [
+  'clid', 'cid', 'client_database_id', 'client_nickname', 'client_unique_identifier', 'client_servergroups', 'client_is_recording',
+] as const;

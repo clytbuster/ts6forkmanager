@@ -4,6 +4,7 @@ const KEY_RETENTION = 'bot_log_retention_days';
 const KEY_MAX_ROWS = 'bot_log_max_rows';
 const KEY_MAX_CONCURRENT = 'bot_flow_max_concurrent';
 const KEY_MAX_RUNTIME = 'bot_flow_max_runtime_min';
+const KEY_RECORDING_POLL = 'bot_flow_recording_poll_s';
 
 /**
  * How long one execution may run in total, counted from its start (also across a backend restart,
@@ -12,6 +13,18 @@ const KEY_MAX_RUNTIME = 'bot_flow_max_runtime_min';
  */
 export const BOT_FLOW_MAX_RUNTIME_MIN = 0;
 export const BOT_FLOW_MAX_RUNTIME_MAX = 1440;
+
+/**
+ * How often the recording triggers read the client list, in seconds (one clientlist per watched
+ * virtual server each time). Two is about as fast as is worth asking; a minute is the slowest a
+ * recording guard still makes sense with.
+ */
+export const BOT_FLOW_RECORDING_POLL_MIN = 2;
+export const BOT_FLOW_RECORDING_POLL_MAX = 60;
+
+export function isValidRecordingPoll(value: unknown): value is number {
+  return typeof value === 'number' && Number.isInteger(value) && value >= BOT_FLOW_RECORDING_POLL_MIN && value <= BOT_FLOW_RECORDING_POLL_MAX;
+}
 
 export function isValidBotFlowMaxRuntime(value: unknown): value is number {
   return typeof value === 'number' && Number.isInteger(value) && value >= BOT_FLOW_MAX_RUNTIME_MIN && value <= BOT_FLOW_MAX_RUNTIME_MAX;
@@ -45,6 +58,7 @@ export const BOT_LOG_DEFAULTS = {
   maxRows: 50_000,
   maxConcurrentPerFlow: 20,
   maxRuntimeMinutes: 30,
+  recordingPollSeconds: 5,
 } as const;
 
 export interface BotLogSettings {
@@ -53,6 +67,8 @@ export interface BotLogSettings {
   maxConcurrentPerFlow: number;
   /** Longest total runtime of one execution in minutes; 0 = no limit. */
   maxRuntimeMinutes: number;
+  /** Seconds between two reads of the client list for the recording triggers. */
+  recordingPollSeconds: number;
 }
 
 export function isValidBotLogRetention(value: unknown): value is number {
@@ -83,7 +99,7 @@ export function isValidBotFlowMaxConcurrent(value: unknown): value is number {
 }
 
 export async function getBotLogSettings(prisma: PrismaClient): Promise<BotLogSettings> {
-  const rows = await prisma.appSetting.findMany({ where: { key: { in: [KEY_RETENTION, KEY_MAX_ROWS, KEY_MAX_CONCURRENT, KEY_MAX_RUNTIME] } } });
+  const rows = await prisma.appSetting.findMany({ where: { key: { in: [KEY_RETENTION, KEY_MAX_ROWS, KEY_MAX_CONCURRENT, KEY_MAX_RUNTIME, KEY_RECORDING_POLL] } } });
   const stored = new Map(rows.map((r) => [r.key, r.value]));
 
   // A stored value that is no longer allowed (a bound that moved in an update,
@@ -93,11 +109,13 @@ export async function getBotLogSettings(prisma: PrismaClient): Promise<BotLogSet
   const maxRows = Number(stored.get(KEY_MAX_ROWS));
   const maxConcurrent = Number(stored.get(KEY_MAX_CONCURRENT));
   const maxRuntime = stored.has(KEY_MAX_RUNTIME) ? Number(stored.get(KEY_MAX_RUNTIME)) : NaN;
+  const recordingPoll = Number(stored.get(KEY_RECORDING_POLL));
   return {
     retentionDays: isValidBotLogRetention(retention) ? retention : BOT_LOG_DEFAULTS.retentionDays,
     maxRows: isValidBotLogMaxRows(maxRows) ? maxRows : BOT_LOG_DEFAULTS.maxRows,
     maxConcurrentPerFlow: isValidBotFlowMaxConcurrent(maxConcurrent) ? maxConcurrent : BOT_LOG_DEFAULTS.maxConcurrentPerFlow,
     maxRuntimeMinutes: isValidBotFlowMaxRuntime(maxRuntime) ? maxRuntime : BOT_LOG_DEFAULTS.maxRuntimeMinutes,
+    recordingPollSeconds: isValidRecordingPoll(recordingPoll) ? recordingPoll : BOT_LOG_DEFAULTS.recordingPollSeconds,
   };
 }
 
@@ -107,6 +125,7 @@ export async function setBotLogSettings(prisma: PrismaClient, values: BotLogSett
     [KEY_MAX_ROWS, String(values.maxRows)],
     [KEY_MAX_CONCURRENT, String(values.maxConcurrentPerFlow)],
     [KEY_MAX_RUNTIME, String(values.maxRuntimeMinutes)],
+    [KEY_RECORDING_POLL, String(values.recordingPollSeconds)],
   ];
   await prisma.$transaction(
     pairs.map(([key, value]) =>

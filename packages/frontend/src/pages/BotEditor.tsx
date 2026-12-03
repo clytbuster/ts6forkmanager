@@ -3,7 +3,7 @@ import { useParams, useNavigate } from 'react-router';
 import { useBot, useUpdateBot } from '@/hooks/use-bots';
 import { useServers, serverCapabilities } from '@/hooks/use-servers';
 import { SupportQueuePicker } from '@/components/bots/SupportQueuePicker';
-import { SUPPORT_TRIGGER_FIELDS } from '@ts6/common';
+import { RECORDING_TRIGGER_FIELDS, SUPPORT_TRIGGER_FIELDS } from '@ts6/common';
 import { PageLoader } from '@/components/shared/LoadingSpinner';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -17,9 +17,9 @@ import {
   ArrowLeft, Save, HelpCircle, Zap, MessageSquare, Ban, UserX, ArrowRightLeft,
   Clock, GitBranch, Variable, FileText, Webhook, Terminal, Plus, Trash2,
   Bell, PenLine, FolderPlus, FolderMinus, Users, Globe, Send,
-  Moon, Timer, Megaphone, Award, Shield, Maximize2, AlertTriangle,
+  Moon, Timer, Megaphone, Award, Gift, Shield, Maximize2, AlertTriangle,
   Music, Volume2, LogIn, LogOut, Pause, SkipForward, Navigation, Mic, Sparkles, Repeat, ListChecks,
-  BookOpen, Info, SlidersHorizontal, History, FlaskConical, X, Headset,
+  BookOpen, Info, SlidersHorizontal, History, FlaskConical, X, Headset, CircleDot,
 } from 'lucide-react';
 import { ExecutionsPanel } from '@/components/bots/ExecutionsPanel';
 import { TestPanel, stepProblem } from '@/components/bots/TestPanel';
@@ -30,6 +30,7 @@ import { cn } from '@/lib/utils';
 import { PlaceholderReference, PlaceholderReferenceContent } from '@/components/bots/PlaceholderReference';
 import { Textarea } from '@/components/ui/textarea';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { ConfirmDialog } from '@/components/shared/ConfirmDialog';
 import { useTranslation } from 'react-i18next';
 import i18n from '@/lib/i18n';
 import type { TFunction } from 'i18next';
@@ -56,6 +57,7 @@ function getTriggerNodes(t: TFunction): NodeTypeDef[] {
     { type: 'trigger_webhook', label: l('trigger_webhook'), icon: Webhook, color: 'bg-violet-500/20 text-violet-400 border-violet-500/30', handles: { inputs: [], outputs: ['out'] } },
     { type: 'trigger_command', label: l('trigger_command'), icon: Terminal, color: 'bg-cyan-500/20 text-cyan-400 border-cyan-500/30', handles: { inputs: [], outputs: ['out'] } },
     { type: 'trigger_support', label: l('trigger_support'), icon: Headset, color: 'bg-rose-500/20 text-rose-400 border-rose-500/30', handles: { inputs: [], outputs: ['out'] } },
+    { type: 'trigger_recording', label: l('trigger_recording'), icon: CircleDot, color: 'bg-red-500/20 text-red-400 border-red-500/30', handles: { inputs: [], outputs: ['out'] } },
   ];
 }
 
@@ -100,7 +102,13 @@ function getSmartActionNodes(t: TFunction): NodeTypeDef[] {
     { type: 'action_idleKicker', label: l('action_idleKicker'), icon: Timer, color: 'bg-yellow-500/20 text-yellow-400 border-yellow-500/30', handles: { inputs: ['in'], outputs: ['out'] } },
     { type: 'action_pokeGroup', label: l('action_pokeGroup'), icon: Megaphone, color: 'bg-yellow-500/20 text-yellow-400 border-yellow-500/30', handles: { inputs: ['in'], outputs: ['out'] } },
     { type: 'action_rankCheck', label: l('action_rankCheck'), icon: Award, color: 'bg-yellow-500/20 text-yellow-400 border-yellow-500/30', handles: { inputs: ['in'], outputs: ['out'] } },
+    { type: 'action_rankBonus', label: l('action_rankBonus'), icon: Gift, color: 'bg-yellow-500/20 text-yellow-400 border-yellow-500/30', handles: { inputs: ['in'], outputs: ['out'] } },
     { type: 'action_tempChannelCleanup', label: l('action_tempChannelCleanup'), icon: Trash2, color: 'bg-yellow-500/20 text-yellow-400 border-yellow-500/30', handles: { inputs: ['in'], outputs: ['out'] } },
+    { type: 'action_exclusiveGroups', label: l('action_exclusiveGroups'), icon: Shield, color: 'bg-yellow-500/20 text-yellow-400 border-yellow-500/30', handles: { inputs: ['in'], outputs: ['out'] } },
+    { type: 'action_serverName', label: l('action_serverName'), icon: PenLine, color: 'bg-yellow-500/20 text-yellow-400 border-yellow-500/30', handles: { inputs: ['in'], outputs: ['out'] } },
+    { type: 'action_inactiveChannels', label: l('action_inactiveChannels'), icon: FolderMinus, color: 'bg-yellow-500/20 text-yellow-400 border-yellow-500/30', handles: { inputs: ['in'], outputs: ['out'] } },
+    { type: 'action_inactiveClients', label: l('action_inactiveClients'), icon: UserX, color: 'bg-yellow-500/20 text-yellow-400 border-yellow-500/30', handles: { inputs: ['in'], outputs: ['out'] } },
+    { type: 'action_channelPool', label: l('action_channelPool'), icon: FolderPlus, color: 'bg-yellow-500/20 text-yellow-400 border-yellow-500/30', handles: { inputs: ['in'], outputs: ['out'] } },
     { type: 'action_supportEnqueue', label: l('action_supportEnqueue'), icon: Headset, color: 'bg-rose-500/20 text-rose-400 border-rose-500/30', handles: { inputs: ['in'], outputs: ['out'] } },
     { type: 'action_animatedChannel', label: l('action_animatedChannel'), icon: Sparkles, color: 'bg-yellow-500/20 text-yellow-400 border-yellow-500/30', handles: { inputs: [], outputs: [] } },
   ];
@@ -735,6 +743,7 @@ export default function BotEditor() {
   const [showTest, setShowTest] = useState(false);
   // Below md the node palette is an overlay opened from the toolbar; on wider screens it is always shown.
   const [showPalette, setShowPalette] = useState(false);
+  const [confirmDeletesOpen, setConfirmDeletesOpen] = useState(false);
   const [testReport, setTestReport] = useState<FlowTestReport | null>(null);
   const canvasRef = useRef<HTMLDivElement>(null);
   // What the last test did, for the canvas: step numbers and problems per node, and the connections it went along.
@@ -817,14 +826,15 @@ export default function BotEditor() {
     }
   }, [bot]);
 
-  const handleSave = () => {
+  const handleSave = (confirmDeletes?: boolean) => {
     if (!botId) return;
     updateBot.mutate({
       id: parseInt(botId),
-      data: { name: botName, flowData: { nodes, edges, ...(template ? { template } : {}) } },
+      data: { name: botName, flowData: { nodes, edges, ...(template ? { template } : {}) }, ...(confirmDeletes && { confirmDeletes }) },
     }, {
-      onSuccess: (res: any) => (res?.approvalRevoked ? toast.warning(t('pages.botEditor.approvalRevoked')) : toast.success(t('pages.botEditor.flowSaved'))),
-      onError: () => toast.error(t('pages.botEditor.flowSaveFailed')),
+      onSuccess: (res: any) => { setConfirmDeletesOpen(false); res?.approvalRevoked ? toast.warning(t('pages.botEditor.approvalRevoked')) : toast.success(t('pages.botEditor.flowSaved')); },
+      // A running flow whose dry run was switched off is saved only after one more confirmation.
+      onError: (err: any) => (err?.response?.data?.code === 'CONFIRM_DELETES' ? setConfirmDeletesOpen(true) : toast.error(t('pages.botEditor.flowSaveFailed'))),
     });
   };
 
@@ -1138,7 +1148,7 @@ export default function BotEditor() {
           <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => setShowHelp(true)} title={t('pages.botEditor.placeholderReference')}>
             <HelpCircle className="h-4 w-4" />
           </Button>
-          <Button variant="outline" size="sm" className="h-8" onClick={handleSave} disabled={updateBot.isPending}>
+          <Button variant="outline" size="sm" className="h-8" onClick={() => handleSave()} disabled={updateBot.isPending}>
             <Save className="h-4 w-4 mr-1" /> {t('pages.botEditor.save')}
           </Button>
         </div>
@@ -1639,6 +1649,47 @@ export default function BotEditor() {
                     </div>
                   )}
 
+                  {selectedNodeData.type === 'trigger_recording' && (
+                    <div className="space-y-2">
+                      <div>
+                        <Label htmlFor="cfg-recording-event" className="text-[10px] text-muted-foreground">{t('pages.botEditor.config.recording.eventLabel')}</Label>
+                        <Select
+                          value={selectedNodeData.config.recordingEvent === 'stopped' ? 'stopped' : 'started'}
+                          onValueChange={(v) => setNodes((prev) => prev.map((n) => n.id === selectedNode ? { ...n, config: { ...n.config, recordingEvent: v } } : n))}
+                        >
+                          <SelectTrigger id="cfg-recording-event" className="h-7 text-xs mt-1"><SelectValue /></SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="started">{t('pages.botEditor.config.recording.started')}</SelectItem>
+                            <SelectItem value="stopped">{t('pages.botEditor.config.recording.stopped')}</SelectItem>
+                          </SelectContent>
+                        </Select>
+                      </div>
+                      <div>
+                        <Label htmlFor="cfg-recording-groups" className="text-[10px] text-muted-foreground">{t('pages.botEditor.config.recording.excludeGroupsLabel')}</Label>
+                        <Input
+                          id="cfg-recording-groups"
+                          className="h-7 text-xs mt-1 font-mono-data"
+                          placeholder="6, 9"
+                          value={selectedNodeData.config.excludeServerGroups || ''}
+                          onChange={(e) => setNodes((prev) => prev.map((n) => n.id === selectedNode ? { ...n, config: { ...n.config, excludeServerGroups: e.target.value } } : n))}
+                        />
+                      </div>
+                      <div>
+                        <Label htmlFor="cfg-recording-channels" className="text-[10px] text-muted-foreground">{t('pages.botEditor.config.recording.excludeChannelsLabel')}</Label>
+                        <Input
+                          id="cfg-recording-channels"
+                          className="h-7 text-xs mt-1 font-mono-data"
+                          placeholder="12, 15"
+                          value={selectedNodeData.config.excludeChannels || ''}
+                          onChange={(e) => setNodes((prev) => prev.map((n) => n.id === selectedNode ? { ...n, config: { ...n.config, excludeChannels: e.target.value } } : n))}
+                        />
+                        <p className="text-[9px] text-muted-foreground/60 mt-0.5">{t('pages.botEditor.config.recording.excludeHint')}</p>
+                      </div>
+                      <p className="text-[10px] text-muted-foreground">{t('pages.botEditor.config.recording.triggerHint')}</p>
+                      <p className="break-words font-mono-data text-[10px] text-muted-foreground">{RECORDING_TRIGGER_FIELDS.map((f) => `{{event.${f}}}`).join(' ')}</p>
+                    </div>
+                  )}
+
                   {selectedNodeData.type === 'trigger_command' && (
                   <div className="space-y-2">
                       <div>
@@ -2011,6 +2062,18 @@ export default function BotEditor() {
                       <div>
                         <Label className="text-[10px] text-muted-foreground">{t('pages.botEditor.config.actionAfkMover.exemptChannelIdsLabel')}</Label>
                         <Input className="h-7 text-xs mt-1 font-mono-data" placeholder="12,15" value={selectedNodeData.config.exemptChannelIds || ''} onChange={(e) => setNodes((prev) => prev.map((n) => n.id === selectedNode ? { ...n, config: { ...n.config, exemptChannelIds: e.target.value } } : n))} />
+                      </div>
+                      <div>
+                        <Label className="text-[10px] text-muted-foreground">{t('pages.botEditor.config.actionAfkMover.mutedOnlyLabel')}</Label>
+                        <Select value={selectedNodeData.config.mutedOnly || 'off'} onValueChange={(v) => setNodes((prev) => prev.map((n) => n.id === selectedNode ? { ...n, config: { ...n.config, mutedOnly: v === 'off' ? '' : v } } : n))}>
+                          <SelectTrigger className="h-7 text-xs mt-1"><SelectValue /></SelectTrigger>
+                          <SelectContent>
+                            {(['off', 'any', 'input', 'output'] as const).map((v) => (
+                              <SelectItem key={v} value={v}>{t(`pages.botEditor.config.actionAfkMover.mutedOnlyOptions.${v}`)}</SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                        {selectedNodeData.config.mutedOnly && <p className="text-[9px] text-muted-foreground mt-1">{t('pages.botEditor.config.actionAfkMover.mutedOnlyHint')}</p>}
                       </div>
                     </div>
                   )}
@@ -2450,8 +2513,164 @@ export default function BotEditor() {
                           {t('pages.botEditor.config.shared.useAsHintPrefix')} {'{{temp.'}{(selectedNodeData.config.storeAs || 'teamOnline')}{'}}'}
                         </p>
                       </div>
+                      <div>
+                        <Label className="text-[10px] text-muted-foreground">{t('pages.botEditor.config.actionCountOnlineInGroups.storeNamesAsLabel')}</Label>
+                        <Input className="h-7 text-xs mt-1 font-mono-data" placeholder="teamNames" value={selectedNodeData.config.storeNamesAs || ''} onChange={(e) => setNodes((prev) => prev.map((n) => n.id === selectedNode ? { ...n, config: { ...n.config, storeNamesAs: e.target.value } } : n))} />
+                        {selectedNodeData.config.storeNamesAs && (
+                          <p className="text-[9px] text-muted-foreground/60 mt-0.5 break-words">
+                            {t('pages.botEditor.config.actionCountOnlineInGroups.storeNamesAsHint')} {'{{temp.'}{selectedNodeData.config.storeNamesAs}{'}}'}
+                          </p>
+                        )}
+                      </div>
+                      <div className="flex items-center justify-between gap-2">
+                        <Label className="text-[10px] text-muted-foreground">{t('pages.botEditor.config.actionCountOnlineInGroups.skipAwayLabel')}</Label>
+                        <Switch checked={selectedNodeData.config.skipAway === true} onCheckedChange={(v) => setNodes((prev) => prev.map((n) => n.id === selectedNode ? { ...n, config: { ...n.config, skipAway: v } } : n))} />
+                      </div>
                     </div>
                   )}
+
+                  {selectedNodeData.type === 'action_exclusiveGroups' && (
+                    <div className="space-y-2">
+                      <div>
+                        <Label className="text-[10px] text-muted-foreground">{t('pages.botEditor.config.actionExclusiveGroups.groupIdsLabel')}</Label>
+                        <Input className="h-7 text-xs mt-1 font-mono-data" placeholder="9,10,11" value={selectedNodeData.config.groupIds || ''} onChange={(e) => setNodes((prev) => prev.map((n) => n.id === selectedNode ? { ...n, config: { ...n.config, groupIds: e.target.value } } : n))} />
+                        <p className="text-[9px] text-muted-foreground mt-1">{t('pages.botEditor.config.actionExclusiveGroups.groupIdsHint')}</p>
+                      </div>
+                      <div className="flex items-center justify-between gap-2">
+                        <Label className="text-[10px] text-muted-foreground">{t('pages.botEditor.config.actionExclusiveGroups.onlyTriggeringClientLabel')}</Label>
+                        <Switch checked={selectedNodeData.config.onlyTriggeringClient === true} onCheckedChange={(v) => setNodes((prev) => prev.map((n) => n.id === selectedNode ? { ...n, config: { ...n.config, onlyTriggeringClient: v } } : n))} />
+                      </div>
+                    </div>
+                  )}
+
+                  {selectedNodeData.type === 'action_serverName' && (
+                    <div className="space-y-2">
+                      <div>
+                        <Label className="text-[10px] text-muted-foreground">{t('pages.botEditor.config.actionServerName.nameLabel')}</Label>
+                        <Input className="h-7 text-xs mt-1" placeholder="My Server | {{temp.onlineCount}} online" value={selectedNodeData.config.name || ''} onChange={(e) => setNodes((prev) => prev.map((n) => n.id === selectedNode ? { ...n, config: { ...n.config, name: e.target.value } } : n))} />
+                        <p className="text-[9px] text-muted-foreground mt-1">{t('pages.botEditor.config.actionServerName.nameHint')}</p>
+                      </div>
+                    </div>
+                  )}
+
+                  {selectedNodeData.type === 'action_rankBonus' && (() => {
+                    const setCfg = (key: string, value: unknown) => setNodes((prev) => prev.map((n) => n.id === selectedNode ? { ...n, config: { ...n.config, [key]: value } } : n));
+                    return (
+                      <div className="space-y-2">
+                        <p className="text-[9px] text-muted-foreground">{t('pages.botEditor.config.actionRankBonus.intro')}</p>
+                        <div>
+                          <Label className="text-[10px] text-muted-foreground">{t('pages.botEditor.config.actionRankBonus.clientLabel')}</Label>
+                          <Input className="h-7 text-xs mt-1 font-mono-data" placeholder="{{event.client_database_id}}" value={selectedNodeData.config.clientDbId ?? ''} onChange={(e) => setCfg('clientDbId', e.target.value)} />
+                          <p className="text-[9px] text-muted-foreground mt-1">{t('pages.botEditor.config.actionRankBonus.clientHint', { placeholder: '{{event.client_database_id}}', interpolation: { escapeValue: false } })}</p>
+                        </div>
+                        <div>
+                          <Label className="text-[10px] text-muted-foreground">{t('pages.botEditor.config.actionRankBonus.hoursLabel')}</Label>
+                          <Input className="h-7 text-xs mt-1 font-mono-data" placeholder="0.5" value={selectedNodeData.config.hours ?? ''} onChange={(e) => setCfg('hours', e.target.value)} />
+                          <p className="text-[9px] text-muted-foreground mt-1">{t('pages.botEditor.config.actionRankBonus.hoursHint')}</p>
+                        </div>
+                        <div>
+                          <Label className="text-[10px] text-muted-foreground">{t('pages.botEditor.config.actionRankBonus.reasonLabel')}</Label>
+                          <Input className="h-7 text-xs mt-1" placeholder={t('pages.botEditor.config.actionRankBonus.reasonPlaceholder')} value={selectedNodeData.config.reason ?? ''} onChange={(e) => setCfg('reason', e.target.value)} />
+                        </div>
+                      </div>
+                    );
+                  })()}
+
+                  {(selectedNodeData.type === 'action_inactiveChannels' || selectedNodeData.type === 'action_inactiveClients') && (() => {
+                    const setCfg = (key: string, value: unknown) => setNodes((prev) => prev.map((n) => n.id === selectedNode ? { ...n, config: { ...n.config, [key]: value } } : n));
+                    const channels = selectedNodeData.type === 'action_inactiveChannels';
+                    const k = channels ? 'actionInactiveChannels' : 'actionInactiveClients';
+                    const dryRun = selectedNodeData.config.dryRun !== false;
+                    return (
+                      <div className="space-y-2">
+                        {channels && (
+                          <div>
+                            <Label className="text-[10px] text-muted-foreground">{t('pages.botEditor.config.actionInactiveChannels.parentChannelIdsLabel')}</Label>
+                            <Input className="h-7 text-xs mt-1 font-mono-data" placeholder="19,20" value={selectedNodeData.config.parentChannelIds || ''} onChange={(e) => setCfg('parentChannelIds', e.target.value)} />
+                            <p className="text-[9px] text-muted-foreground mt-1">{t('pages.botEditor.config.actionInactiveChannels.parentChannelIdsHint')}</p>
+                          </div>
+                        )}
+                        <div>
+                          <Label className="text-[10px] text-muted-foreground">{t(`pages.botEditor.config.${k}.inactiveDaysLabel`)}</Label>
+                          <Input type="number" min={1} className="h-7 text-xs mt-1 font-mono-data" placeholder={channels ? '30' : '180'} value={selectedNodeData.config.inactiveDays ?? ''} onChange={(e) => setCfg('inactiveDays', e.target.value)} />
+                        </div>
+                        {channels ? (
+                          <>
+                            <div>
+                              <Label className="text-[10px] text-muted-foreground">{t('pages.botEditor.config.actionInactiveChannels.protectedChannelIdsLabel')}</Label>
+                              <Input className="h-7 text-xs mt-1 font-mono-data" placeholder="21,22" value={selectedNodeData.config.protectedChannelIds || ''} onChange={(e) => setCfg('protectedChannelIds', e.target.value)} />
+                            </div>
+                            <div className="flex items-center justify-between gap-2">
+                              <Label className="text-[10px] text-muted-foreground">{t('pages.botEditor.config.actionInactiveChannels.includePermanentLabel')}</Label>
+                              <Switch checked={selectedNodeData.config.includePermanent === true} onCheckedChange={(v) => setCfg('includePermanent', v)} />
+                            </div>
+                            <p className="text-[9px] text-muted-foreground">{t('pages.botEditor.config.actionInactiveChannels.hint')}</p>
+                          </>
+                        ) : (
+                          <>
+                            <div>
+                              <Label className="text-[10px] text-muted-foreground">{t('pages.botEditor.config.actionInactiveClients.exemptGroupIdsLabel')}</Label>
+                              <Input className="h-7 text-xs mt-1 font-mono-data" placeholder="6,7" value={selectedNodeData.config.exemptGroupIds || ''} onChange={(e) => setCfg('exemptGroupIds', e.target.value)} />
+                            </div>
+                            <p className="text-[9px] text-muted-foreground">{t('pages.botEditor.config.actionInactiveClients.hint')}</p>
+                          </>
+                        )}
+                        <div className="flex items-center justify-between gap-2">
+                          <Label className="text-[10px] text-muted-foreground">{t('pages.botEditor.config.inactiveCleanup.dryRunLabel')}</Label>
+                          <Switch checked={dryRun} onCheckedChange={(v) => setCfg('dryRun', v)} />
+                        </div>
+                        <p className={`text-[9px] mt-1 ${dryRun ? 'text-muted-foreground' : 'text-destructive'}`}>{t(dryRun ? 'pages.botEditor.config.inactiveCleanup.dryRunOnHint' : 'pages.botEditor.config.inactiveCleanup.dryRunOffHint')}</p>
+                      </div>
+                    );
+                  })()}
+
+                  {selectedNodeData.type === 'action_channelPool' && (() => {
+                    const setCfg = (key: string, value: unknown) => setNodes((prev) => prev.map((n) => n.id === selectedNode ? { ...n, config: { ...n.config, [key]: value } } : n));
+                    const cfg = selectedNodeData.config;
+                    const k = (s: string) => t(`pages.botEditor.config.actionChannelPool.${s}`);
+                    return (
+                      <div className="space-y-2">
+                        <div>
+                          <Label className="text-[10px] text-muted-foreground">{t('pages.botEditor.config.shared.parentChannelIdLabel')}</Label>
+                          <Input className="h-7 text-xs mt-1 font-mono-data" placeholder="19" value={cfg.parentChannelId || ''} onChange={(e) => setCfg('parentChannelId', e.target.value)} />
+                        </div>
+                        <div>
+                          <Label className="text-[10px] text-muted-foreground">{k('nameTemplateLabel')}</Label>
+                          <Input className="h-7 text-xs mt-1" placeholder="Talk {n}" value={cfg.nameTemplate || ''} onChange={(e) => setCfg('nameTemplate', e.target.value)} />
+                          <p className="text-[9px] text-muted-foreground mt-1">{k('nameTemplateHint')}</p>
+                        </div>
+                        <div className="grid grid-cols-2 gap-2">
+                          <div>
+                            <Label className="text-[10px] text-muted-foreground">{k('minFreeLabel')}</Label>
+                            <Input type="number" min={1} max={10} className="h-7 text-xs mt-1 font-mono-data" placeholder="1" value={cfg.minFree ?? ''} onChange={(e) => setCfg('minFree', e.target.value)} />
+                          </div>
+                          <div>
+                            <Label className="text-[10px] text-muted-foreground">{k('maxChannelsLabel')}</Label>
+                            <Input type="number" min={1} max={50} className="h-7 text-xs mt-1 font-mono-data" placeholder="10" value={cfg.maxChannels ?? ''} onChange={(e) => setCfg('maxChannels', e.target.value)} />
+                          </div>
+                        </div>
+                        <div>
+                          <Label className="text-[10px] text-muted-foreground">{k('channelKindLabel')}</Label>
+                          <Select value={cfg.channelKind === 'permanent' ? 'permanent' : 'semi'} onValueChange={(v) => setCfg('channelKind', v)}>
+                            <SelectTrigger className="h-7 text-xs mt-1"><SelectValue /></SelectTrigger>
+                            <SelectContent>
+                              <SelectItem value="semi">{k('kindSemi')}</SelectItem>
+                              <SelectItem value="permanent">{k('kindPermanent')}</SelectItem>
+                            </SelectContent>
+                          </Select>
+                        </div>
+                        <div>
+                          <Label className="text-[10px] text-muted-foreground">{k('maxClientsLabel')}</Label>
+                          <Input type="number" min={0} className="h-7 text-xs mt-1 font-mono-data" placeholder="0" value={cfg.maxClients ?? ''} onChange={(e) => setCfg('maxClients', e.target.value)} />
+                        </div>
+                        <div className="flex items-center justify-between gap-2">
+                          <Label className="text-[10px] text-muted-foreground">{k('removeExtraLabel')}</Label>
+                          <Switch checked={cfg.removeExtra !== false} onCheckedChange={(v) => setCfg('removeExtra', v)} />
+                        </div>
+                        <p className="text-[9px] text-muted-foreground">{k('hint')}</p>
+                      </div>
+                    );
+                  })()}
 
                   {selectedNodeData.type === 'action_supportEnqueue' && (
                     <div className="space-y-2">
@@ -2593,6 +2812,16 @@ export default function BotEditor() {
         open={showEditorHelp}
         onOpenChange={setShowEditorHelp}
         showDismiss={!helpWasRequested}
+      />
+      <ConfirmDialog
+        open={confirmDeletesOpen}
+        onOpenChange={setConfirmDeletesOpen}
+        title={t('pages.botList.confirmDeletesTitle')}
+        description={t('pages.botList.confirmDeletesDescription')}
+        confirmLabel={t('pages.botEditor.confirmDeletesSave')}
+        loading={updateBot.isPending}
+        onConfirm={() => handleSave(true)}
+        destructive
       />
     </div>
   );

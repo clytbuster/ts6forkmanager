@@ -124,11 +124,11 @@ export function TemplateGallery({ open, onOpenChange, onSelect, reconfigure }: T
                               <Icon className="h-4 w-4 text-primary" />
                             </div>
                             <div className="min-w-0 flex-1">
-                              <p className="text-xs font-medium">{tpl.name}</p>
+                              <p className="text-xs font-medium break-words">{tpl.name}</p>
                               <p className="text-[10px] text-muted-foreground line-clamp-2 mt-0.5 break-words">{tpl.description}</p>
                               {tpl.configFields.length > 0 && (
                                 <div className="flex gap-1 mt-1.5 flex-wrap">
-                                  {tpl.configFields.filter(f => f.required).map(f => (
+                                  {tpl.configFields.filter(f => f.required && !f.conditions?.length).map(f => (
                                     <Badge key={f.key} variant="secondary" className="text-[8px] px-1 py-0">{f.label}</Badge>
                                   ))}
                                 </div>

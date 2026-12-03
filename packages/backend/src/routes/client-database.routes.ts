@@ -22,6 +22,7 @@ import {
 import { requirePermission } from '../middleware/rbac.js';
 import type { ConnectionPool } from '../ts-client/connection-pool.js';
 import type { WebQueryClient } from '../ts-client/webquery-client.js';
+import type { PrismaClient } from '../generated/prisma/client.js';
 import { AppError, TSApiError } from '../middleware/error-handler.js';
 import { assertProfilesNotProtected } from '../utils/protected-groups.js';
 import { isDryRun, planned, sendPreview } from '../utils/bulk.js';
@@ -409,6 +410,12 @@ clientDatabaseRoutes.post('/delete', async (req: Request, res: Response, next) =
         else if (isTsRefusal(err)) result.failed.push({ cldbid, message: err.message, code: err.code });
         else throw err;
       }
+    }
+    // The rank system keeps nothing of a deleted profile (his decision 11).
+    if (result.deleted.length) {
+      const where = { serverConfigId: parseInt(String(req.params.configId)), sid, cldbid: { in: result.deleted } };
+      const prisma = req.app.locals.prisma as PrismaClient;
+      await prisma.$transaction([prisma.rankMember.deleteMany({ where }), prisma.rankAdjustment.deleteMany({ where })]);
     }
     res.locals.bulkOutcomes = clientDbDeleteToBulk(result); // one change-log entry with the result list
     res.json(result);

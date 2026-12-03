@@ -1,6 +1,7 @@
 import { lazy, Suspense } from 'react';
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { QueryClientProvider } from '@tanstack/react-query';
+import { queryClient } from '@/lib/query-client';
 import { AppLayout } from '@/components/layout/AppLayout';
 import { PageLoader } from '@/components/shared/LoadingSpinner';
 import { PrivacyNotice } from '@/components/layout/PrivacyNotice';
@@ -38,16 +39,6 @@ function WebQueryRoute({ children }: { children: React.ReactNode }) {
   return <>{children}</>;
 }
 
-const queryClient = new QueryClient({
-  defaultOptions: {
-    queries: {
-      retry: 1,
-      refetchOnWindowFocus: false,
-      staleTime: 30_000,
-    },
-  },
-});
-
 // Lazy-loaded pages
 const Login = lazy(() => import('@/pages/Login'));
 const Dashboard = lazy(() => import('@/pages/Dashboard'));
@@ -69,6 +60,8 @@ const Icons = lazy(() => import('@/pages/Icons'));
 const Complaints = lazy(() => import('@/pages/Complaints'));
 const Support = lazy(() => import('@/pages/Support'));
 const RaidProtection = lazy(() => import('@/pages/RaidProtection'));
+const RankSystem = lazy(() => import('@/pages/RankSystem'));
+const PortalSettings = lazy(() => import('@/pages/PortalSettings'));
 const Messages = lazy(() => import('@/pages/Messages'));
 const ServerLogs = lazy(() => import('@/pages/ServerLogs'));
 const Console = lazy(() => import('@/pages/Console'));
@@ -108,6 +101,8 @@ export function App() {
               <Route path="/clients" element={<WebQueryRoute><Clients /></WebQueryRoute>} />
               <Route path="/support" element={<PermissionRoute permission="server.view"><WebQueryRoute><Support /></WebQueryRoute></PermissionRoute>} />
               <Route path="/raid-protection" element={<PermissionRoute permission="clients.kick"><WebQueryRoute><RaidProtection /></WebQueryRoute></PermissionRoute>} />
+              <Route path="/rank-system" element={<PermissionRoute permission="ranks.manage"><WebQueryRoute><RankSystem /></WebQueryRoute></PermissionRoute>} />
+              <Route path="/portal-settings" element={<AdminRoute><WebQueryRoute><PortalSettings /></WebQueryRoute></AdminRoute>} />
               <Route path="/client-database" element={<PermissionRoute permission="clients.database"><WebQueryRoute><ClientDatabase /></WebQueryRoute></PermissionRoute>} />
               <Route path="/server-groups" element={<PermissionRoute permission="groups.edit"><WebQueryRoute><ServerGroups /></WebQueryRoute></PermissionRoute>} />
               <Route path="/channel-groups" element={<PermissionRoute permission="groups.edit"><WebQueryRoute><ChannelGroups /></WebQueryRoute></PermissionRoute>} />

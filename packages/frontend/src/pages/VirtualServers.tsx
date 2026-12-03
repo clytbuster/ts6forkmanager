@@ -45,6 +45,7 @@ function DeleteCleanupList({ result }: { result: VirtualServerDeleteResult }) {
     c.temporaryGroups > 0 && t('pages.virtualServers.cleanupTempGroups', { count: c.temporaryGroups }),
     c.supportQueues > 0 && t('pages.virtualServers.cleanupQueues', { count: c.supportQueues }),
     c.raidProtection && t('pages.virtualServers.cleanupRaid'),
+    c.rankSystem && t('pages.virtualServers.cleanupRanks'),
     c.flowsDisabled.length > 0 && t('pages.virtualServers.cleanupFlows', { names: c.flowsDisabled.map((f) => f.name).join(', ') }),
   ].filter(Boolean) as string[];
   return (

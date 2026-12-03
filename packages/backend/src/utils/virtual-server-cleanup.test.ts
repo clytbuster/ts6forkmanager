@@ -41,6 +41,7 @@ test('clean-up touches only the deleted virtual server of that connection', asyn
     temporaryGroupNoticeSettings: [on(1, 2), on(3, 2)],
     supportQueue: [on(1, 2, { id: 1, enabled: true }), on(1, 1, { id: 2, enabled: true }), on(3, 2, { id: 3, enabled: true })],
     raidProtection: [on(1, 2), on(1, 1)],
+    rankSystem: [on(1, 2, { enabled: true }), on(1, 1, { enabled: true }), on(3, 2, { enabled: true })],
     botFlow: [
       { id: 1, name: 'a', serverConfigId: 1, virtualServerId: 2, enabled: true },
       { id: 2, name: 'b', serverConfigId: 1, virtualServerId: 2, enabled: false },
@@ -51,15 +52,17 @@ test('clean-up touches only the deleted virtual server of that connection', asyn
   };
   const disabled: number[] = [];
   const reloaded: string[] = [];
+  const rankReloaded: string[] = [];
   const now = new Date('2026-11-14T12:00:00Z');
   const result = await cleanUpDeletedVirtualServer({
     prisma: fakePrisma(db),
     botEngine: { disableFlow: async (id: number) => { disabled.push(id); } },
     raid: { reload: async (c: number, s: number) => { reloaded.push(`${c}:${s}`); } },
+    ranks: { reload: async (c: number, s: number) => { rankReloaded.push(`${c}:${s}`); } },
   }, 1, 2, now);
 
   assert.deepEqual(result, {
-    accessGrants: 1, protectedGroups: 1, temporaryGroups: 1, supportQueues: 1, raidProtection: true,
+    accessGrants: 1, protectedGroups: 1, temporaryGroups: 1, supportQueues: 1, raidProtection: true, rankSystem: true,
     flowsDisabled: [{ id: 1, name: 'a' }], widgets: [{ id: 1, name: 'w' }],
   });
   assert.deepEqual(db.userVirtualServerAccess, [{ accessId: 10, sid: 1 }, { accessId: 11, sid: 2 }]);
@@ -73,5 +76,7 @@ test('clean-up touches only the deleted virtual server of that connection', asyn
   assert.deepEqual(db.botFlow.map((r) => r.enabled), [false, false, true, true]);
   assert.deepEqual(disabled, [1]);
   assert.deepEqual(reloaded, ['1:2']);
+  assert.deepEqual(db.rankSystem.map((r) => r.enabled), [false, true, true], 'switched off, the row stays');
+  assert.deepEqual(rankReloaded, ['1:2']);
   assert.equal(db.widget.length, 2, 'widgets are left as they are');
 });

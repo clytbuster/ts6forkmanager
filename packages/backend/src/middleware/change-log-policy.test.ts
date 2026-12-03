@@ -126,7 +126,8 @@ function hasMutatingLeaf(router: any): boolean {
 const underPrefix = (path: string, prefix: string) => path === prefix || path.startsWith(prefix.endsWith('/') ? prefix : `${prefix}/`);
 
 /** Writing routers that are public on purpose (no signed-in user to attribute a change to). */
-const PUBLIC_PREFIXES = ['/api/setup', '/api/widget', '/api/file-downloads'];
+// /api/portal: TeamSpeak users signing in to the self-service portal, not changes made by a web user.
+const PUBLIC_PREFIXES = ['/api/setup', '/api/widget', '/api/file-downloads', '/api/portal'];
 
 test('the change-log middleware is mounted in front of the routers', () => {
   assert.ok(mounts.some((m) => m.handle === changeLogMiddleware && m.path === '/api'), 'global mount missing');

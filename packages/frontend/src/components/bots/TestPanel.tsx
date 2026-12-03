@@ -3,7 +3,7 @@ import { useMutation } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
 import { AlertTriangle, CheckCircle2, CircleSlash, FlaskConical, History, Plus, Trash2, X, XCircle } from 'lucide-react';
-import { SUPPORT_TRIGGER_FIELDS, TS_EVENT_FIELDS, TS_EVENTS, type FlowTestEffect, type FlowTestReport, type FlowTestStep, type TSEventFields } from '@ts6/common';
+import { RECORDING_TRIGGER_FIELDS, SUPPORT_TRIGGER_FIELDS, TS_EVENT_FIELDS, TS_EVENTS, type FlowTestEffect, type FlowTestReport, type FlowTestStep, type TSEventFields } from '@ts6/common';
 import { botsApi } from '@/api/bots.api';
 import { badgeVariants } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -21,6 +21,7 @@ type Row = { key: string; value: string };
 /** The measured fields of the event a trigger listens to (a chat command arrives as a text message); undefined: not measured. */
 function eventFields(trigger: EditorNode): TSEventFields | undefined {
   if (trigger.type === 'trigger_support') return { main: SUPPORT_TRIGGER_FIELDS, more: [] };
+  if (trigger.type === 'trigger_recording') return { main: RECORDING_TRIGGER_FIELDS, more: [] };
   const event = trigger.type === 'trigger_command' ? TS_EVENTS.TEXT_MESSAGE : trigger.config.eventName;
   return (TS_EVENT_FIELDS as Record<string, TSEventFields | null>)[event] ?? undefined;
 }
@@ -34,6 +35,7 @@ function defaultRows(trigger: EditorNode): Row[] {
   }
   // A support trigger bound to one queue only starts for that queue.
   if (trigger.type === 'trigger_support' && trigger.config.queueId) rows.find((r) => r.key === 'queue_id')!.value = String(trigger.config.queueId);
+  if (trigger.type === 'trigger_recording') rows.find((r) => r.key === 'client_is_recording')!.value = trigger.config.recordingEvent === 'stopped' ? '0' : '1';
   for (const [key, value] of Object.entries(trigger.config.filters || {})) {
     const row = rows.find((r) => r.key === key);
     if (row) row.value = String(value); else rows.push({ key, value: String(value) });
@@ -41,7 +43,7 @@ function defaultRows(trigger: EditorNode): Row[] {
   return rows;
 }
 
-const TRIGGER_TYPE: Record<string, string> = { trigger_event: 'event', trigger_command: 'command', trigger_webhook: 'webhook', trigger_cron: 'cron', trigger_support: 'support' };
+const TRIGGER_TYPE: Record<string, string> = { trigger_event: 'event', trigger_command: 'command', trigger_webhook: 'webhook', trigger_cron: 'cron', trigger_support: 'support', trigger_recording: 'recording' };
 
 /** The webhook secret, if a stored run still has it in its query, is never shown. */
 function withoutSecret(queryJson: string): string {
@@ -85,6 +87,13 @@ function EffectLine({ effect, t }: { effect: FlowTestEffect; t: TFunction }) {
         <div className="rounded-sm border border-amber-500/30 bg-amber-500/10 px-1.5 py-1">
           <p className="font-medium text-amber-300">{t('pages.botEditor.test.effect.voice', { action: effect.action })}</p>
           <p className="break-all font-mono-data text-[10px] text-muted-foreground">{paramText(effect.params)}</p>
+        </div>
+      );
+    case 'rankTime':
+      return (
+        <div className="rounded-sm border border-amber-500/30 bg-amber-500/10 px-1.5 py-1">
+          <p className="font-medium text-amber-300">{t('pages.botEditor.test.effect.rankTime', { cldbid: effect.cldbid, hours: (effect.hours > 0 ? '+' : '') + effect.hours.toLocaleString() })}</p>
+          {effect.reason && <p className="break-all text-[10px] text-muted-foreground">{effect.reason}</p>}
         </div>
       );
     case 'variable':
@@ -203,7 +212,7 @@ export function TestPanel({ botId, nodes, edges, template, onClose, onPick, onRe
   };
 
   const effects = report?.steps.flatMap((s) => s.effects) ?? [];
-  const writes = effects.filter((e) => e.kind === 'write' || e.kind === 'http' || e.kind === 'voice').length;
+  const writes = effects.filter((e) => e.kind === 'write' || e.kind === 'http' || e.kind === 'voice' || e.kind === 'rankTime').length;
   const empty = report?.steps.reduce((n, s) => n + s.placeholders.filter((p) => p.empty).length, 0) ?? 0;
 
   return (
@@ -253,7 +262,7 @@ export function TestPanel({ botId, nodes, edges, template, onClose, onPick, onRe
 
                 {type === 'cron' && <p className="text-muted-foreground">{t('pages.botEditor.test.cronNoData')}</p>}
 
-                {(type === 'event' || type === 'command' || type === 'support') && (
+                {(type === 'event' || type === 'command' || type === 'support' || type === 'recording') && (
                   <div className="space-y-1">
                     {rows.map((row, i) => (
                       <div key={i} className="flex items-center gap-1">

@@ -76,7 +76,14 @@ function collect(router: any, prefix: string): void {
       collect(layer.handle, `${prefix}${sub}`);
       continue;
     }
-    if (!layer.route || typeof layer.route.path !== 'string') continue;
+    if (!layer.route) continue;
+    // A route this collector cannot model (array or pattern path, `.all()`, only other methods) is skipped
+    // here - but never under the portal, where the deny test below must see every route.
+    const modelled = typeof layer.route.path === 'string' && !layer.route.methods?._all && METHODS.some((x) => layer.route.methods?.[x]);
+    if (!modelled) {
+      assert.ok(!prefix.startsWith('/api/portal'), `a portal route under ${prefix} the access test cannot model (use a plain path and get/post/put/patch/delete)`);
+      continue;
+    }
     const stack = layer.route.stack;
     stack[stack.length - 1].handle = (_req: any, res: any) => res.status(REACHED).end();
     const full = `${prefix}${layer.route.path === '/' ? '' : layer.route.path}`;
@@ -105,6 +112,9 @@ const model = (name: string) => new Proxy({}, {
     // on voice port 9987 = virtual server 1 (see the connection pool stand-in below).
     if (name === 'musicBot' && op === 'findUnique') return { id: 3, serverConfigId: GRANTED_CONFIG, voicePort: 9987 };
     if (name === 'playlist' && op === 'findUnique') return { id: 3, musicBotId: 3 };
+    // Portal identities: 1 on virtual server 1 (portal on), 2 on virtual server 2 (portal off).
+    if (name === 'portalUser' && op === 'findUnique' && [1, 2].includes(args.where.id)) return { id: args.where.id, serverConfigId: GRANTED_CONFIG, sid: args.where.id };
+    if (name === 'portalSettings' && op === 'findUnique' && args.where.serverConfigId_sid?.sid === 1) return { settings: JSON.stringify({ enabled: true }) };
     if (op === 'findMany') return [];
     if (op === 'count') return 0;
     if (op === 'create' || op === 'update' || op === 'upsert') return { id: 1 };
@@ -127,6 +137,9 @@ after(() => {
   if (tempMusicDir) fs.rmSync(tempMusicDir, { recursive: true, force: true });
 });
 const tokens = ROLES.map((role, i) => jwt.sign({ id: i + 1, username: role, role }, config.jwtSecret, { algorithm: 'HS256' }));
+// A self-service portal sign-in whose portal user id equals the admin's user id (1): it must still reach nothing.
+const { signPortalAccess } = await import('../utils/portal-auth.js');
+const portalToken = signPortalAccess({ id: 1, serverConfigId: GRANTED_CONFIG, sid: 1 });
 
 /** Fills the path parameters: the server connection under test, virtual server 1, '3' for any other id. */
 function concrete(p: string, configId: number): string {
@@ -142,8 +155,9 @@ async function buildMatrix(): Promise<Record<string, Record<string, string>>> {
   const matrix: Record<string, Record<string, string>> = {};
   for (const r of routes) {
     // Unauthenticated public routes are not this test's business.
-    if (!r.path.startsWith('/api/') || /^\/api\/(setup|public-config|widget|file-downloads|backup-downloads|auth)(\/|$)/.test(r.path)) continue;
+    if (!r.path.startsWith('/api/') || /^\/api\/(setup|public-config|widget|file-downloads|backup-downloads|auth|portal)(\/|$)/.test(r.path)) continue;
     const row: Record<string, string> = {};
+    row.portal = await call(r.method, concrete(r.path, GRANTED_CONFIG), portalToken);
     for (let i = 0; i < ROLES.length; i++) {
       row[ROLES[i]] = await call(r.method, concrete(r.path, GRANTED_CONFIG), tokens[i]);
       if (r.path.includes(':configId')) row[`${ROLES[i]} (no grant)`] = await call(r.method, concrete(r.path, FOREIGN_CONFIG), tokens[i]);
@@ -173,6 +187,97 @@ test('the access matrix equals the reviewed snapshot', () => {
 test('the matrix found the routes it is meant to guard', () => {
   assert.ok(Object.keys(matrix).length > 150, `only ${Object.keys(matrix).length} routes found - did the router layout change?`);
   assert.equal(matrix['POST /api/servers/:configId/vs/:sid/clients/:clid/kick']?.admin, 'ok');
+});
+
+test('a portal sign-in is refused on every route of the admin API', () => {
+  const reached = Object.entries(matrix).filter(([, row]) => row.portal !== '401').map(([key, row]) => `${key}: ${row.portal}`);
+  assert.deepEqual(reached, []);
+});
+
+test('the portal routes take only portal sign-ins, for a virtual server whose portal is on', async () => {
+  assert.equal(await call('GET', '/api/portal/me', portalToken), 'ok', 'positive control');
+  for (const t of tokens) assert.equal(await call('GET', '/api/portal/me', t), '401', 'an admin-interface token');
+  // The token names virtual server 2, its identity lives on 1: refused.
+  assert.equal(await call('GET', '/api/portal/me', signPortalAccess({ id: 1, serverConfigId: GRANTED_CONFIG, sid: 2 })), '401');
+  assert.equal(await call('GET', '/api/portal/me', signPortalAccess({ id: 1, serverConfigId: FOREIGN_CONFIG, sid: 1 })), '401');
+  // Identity 2 is on virtual server 2, where the portal is off.
+  assert.equal(await call('GET', '/api/portal/me', signPortalAccess({ id: 2, serverConfigId: GRANTED_CONFIG, sid: 2 })), '404');
+  // An unlinked (unknown) identity.
+  assert.equal(await call('GET', '/api/portal/me', signPortalAccess({ id: 5, serverConfigId: GRANTED_CONFIG, sid: 1 })), '401');
+});
+
+/** The same request with no Authorization header at all. */
+async function callBare(method: string, url: string): Promise<string> {
+  const res = await fetch(base + url, { method, headers: { 'content-type': 'application/json' }, body: method === 'GET' ? undefined : '{}' });
+  await res.arrayBuffer();
+  return res.status === REACHED ? 'ok' : String(res.status);
+}
+
+// The only portal routes a visitor reaches without a portal sign-in (stage 2, his decision 3: every
+// other portal route, today and from later portal functions, sits behind portalAuth).
+const PORTAL_SIGN_IN_ROUTES = new Set([
+  'GET /api/portal/servers',
+  'POST /api/portal/login/request',
+  'POST /api/portal/login/verify',
+  'POST /api/portal/auth/refresh',
+  'POST /api/portal/auth/logout',
+]);
+
+test('every portal route other than the sign-in ones refuses a request without a portal sign-in', async () => {
+  const portalRoutes = routes.filter((r) => r.path.startsWith('/api/portal/'));
+  const keys = portalRoutes.map((r) => `${r.method} ${r.path}`);
+  assert.ok(keys.includes('GET /api/portal/me'), 'positive control: the profile route was found');
+  assert.deepEqual([...PORTAL_SIGN_IN_ROUTES].filter((k) => !keys.includes(k)), [], 'the sign-in list names routes that exist');
+  const open: string[] = [];
+  for (const r of portalRoutes) {
+    const key = `${r.method} ${r.path}`;
+    if (PORTAL_SIGN_IN_ROUTES.has(key)) continue;
+    const url = concrete(r.path, GRANTED_CONFIG);
+    if (await callBare(r.method, url) !== '401') open.push(`${key} without a token`);
+    for (let i = 0; i < ROLES.length; i++) {
+      if (await call(r.method, url, tokens[i]) !== '401') open.push(`${key} as ${ROLES[i]} of the admin interface`);
+    }
+    // A portal function's route also sits behind its rights check: the stand-in settings switch no
+    // function on, so a signed-in identity must get 404 - reaching the handler means the check is missing.
+    if (key !== 'GET /api/portal/me' && await call(r.method, url, portalToken) !== '404') open.push(`${key} without requirePortalFeature`);
+  }
+  assert.deepEqual(open, []);
+});
+
+test('a TeamSpeak error anywhere under /api/portal reaches the visitor as a plain 503 (app.ts wiring)', async () => {
+  const { portalRoutes } = await import('../routes/portal.routes.js');
+  const { TSApiError } = await import('./error-handler.js');
+  // Added to the real router after the app was built, the way a later function's route sits in it.
+  portalRoutes.get('/__probe-ts-error', (_req, _res, next) => next(new TSApiError(-1, 'connect ECONNREFUSED 10.9.8.7:10080', undefined, 'ECONNREFUSED')));
+  portalRoutes.get('/__probe-other-error', (_req, _res, next) => next(new Error('not a TeamSpeak error')));
+  const res = await fetch(`${base}/api/portal/__probe-ts-error`);
+  const text = await res.text();
+  assert.equal(res.status, 503, text);
+  for (const secret of ['10.9.8.7', 'ECONNREFUSED', '10080']) assert.ok(!text.includes(secret), `${secret} in ${text}`);
+  // Positive control: other errors still reach the normal handler.
+  assert.equal((await fetch(`${base}/api/portal/__probe-other-error`)).status, 500);
+});
+
+test('portal sign-in steps and token refreshes are limited per address, each on its own', async () => {
+  const { PORTAL_SIGN_IN_LIMIT, PORTAL_REFRESH_LIMIT } = await import('../app.js');
+  assert.ok(PORTAL_REFRESH_LIMIT > PORTAL_SIGN_IN_LIMIT);
+  const statuses = async (url: string, n: number) => {
+    const out: string[] = [];
+    for (let i = 0; i < n; i++) out.push(await callBare('POST', url));
+    return out;
+  };
+  // Many refreshes from one address (signed-in users behind one network) pass the sign-in limit...
+  const refreshes = await statuses('/api/portal/auth/refresh', PORTAL_SIGN_IN_LIMIT + 5);
+  assert.deepEqual(refreshes.filter((s) => s !== 'ok'), [], 'refreshes past the sign-in limit');
+  // ...and leave every sign-in attempt there; the attempt after the limit is refused.
+  const signIns = await statuses('/api/portal/login/request', PORTAL_SIGN_IN_LIMIT + 1);
+  assert.deepEqual(signIns.slice(0, PORTAL_SIGN_IN_LIMIT).filter((s) => s !== 'ok'), []);
+  assert.equal(signIns[PORTAL_SIGN_IN_LIMIT], '429');
+  assert.equal(await callBare('POST', '/api/portal/login/verify'), '429', 'request and verify share the sign-in limit');
+  // The refresh limit ends refreshes on its own.
+  const rest = await statuses('/api/portal/auth/refresh', PORTAL_REFRESH_LIMIT - (PORTAL_SIGN_IN_LIMIT + 5) + 1);
+  assert.deepEqual(rest.slice(0, -1).filter((s) => s !== 'ok'), []);
+  assert.equal(rest.at(-1), '429');
 });
 
 // Independent of the snapshot: areas no permission can open, whatever the role templates say.

@@ -47,6 +47,12 @@ export async function groupReferences(prisma: PrismaClient, configId: number, si
       try { s = JSON.parse(q.settings); } catch { /* unreadable settings name nothing */ }
       if (parseIds(s.afkChannelIds).includes(id)) out.push({ where: 'support-queue', detail: `${q.channelId}:afkChannelIds` });
     }
+    const ranks = await prisma.rankSystem.findFirst({ where: { serverConfigId: configId, sid } });
+    if (ranks) {
+      let s: Record<string, any> = {};
+      try { s = JSON.parse(ranks.settings); } catch { /* unreadable settings name nothing */ }
+      if (Array.isArray(s.channelMultipliers) && s.channelMultipliers.some((x: any) => Number(x?.channelId) === id)) out.push({ where: 'rank-system', detail: 'channelMultipliers' });
+    }
     // A music bot's default channel is per connection and may also be a name; only an exact id counts.
     for (const b of await prisma.musicBot.findMany({ where: { serverConfigId: configId, defaultChannel: String(id) }, select: { name: true } })) {
       out.push({ where: 'music-bot', detail: b.name });
@@ -67,6 +73,13 @@ export async function groupReferences(prisma: PrismaClient, configId: number, si
       try { s = JSON.parse(raid.settings); } catch { /* as above */ }
       for (const field of ['exemptGroupIds', 'notifyGroupIds']) if (parseIds(s[field]).includes(id)) out.push({ where: 'raid-protection', detail: field });
       if (Number(s.restrictGroupId) === id) out.push({ where: 'raid-protection', detail: 'restrictGroupId' });
+    }
+    const ranks = await prisma.rankSystem.findFirst({ where: { serverConfigId: configId, sid } });
+    if (ranks) {
+      let s: Record<string, any> = {};
+      try { s = JSON.parse(ranks.settings); } catch { /* as above */ }
+      if (parseIds(s.excludeGroupIds).includes(id)) out.push({ where: 'rank-system', detail: 'excludeGroupIds' });
+      for (const field of ['tiers', 'multipliers']) if (Array.isArray(s[field]) && s[field].some((x: any) => Number(x?.groupId) === id)) out.push({ where: 'rank-system', detail: field });
     }
     // Chat command rights are per connection (no virtual server); listed because they may mean this one.
     for (const p of await prisma.botCommandPermission.findMany({ where: { serverConfigId: configId } })) {

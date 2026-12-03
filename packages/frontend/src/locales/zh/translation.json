@@ -1334,6 +1334,7 @@
       "levelWarning": "警告",
       "levelInfo": "信息",
       "levelDebug": "调试",
+      "exportTitle": "",
       "noEntriesFound": "未找到日志条目。",
       "skippingFirst": "跳过前 {{count}} 个",
       "newer": "较新",
@@ -1957,6 +1958,19 @@
         },
         "darkGroup": "深色",
         "lightGroup": "浅色",
+        "themeDescriptions": {
+          "command-deck": "",
+          "oled": "",
+          "graphite": "",
+          "carbon": "",
+          "frost": "",
+          "deep-forest": "",
+          "petrol": "",
+          "daylight": "",
+          "paper": "",
+          "frost-light": "",
+          "chalk": ""
+        },
         "myBaseTheme": "我的基础主题",
         "myDesign": "我的布局",
         "designDescription": "界面的布局与排版，独立于基础主题和强调色。覆盖下方的安装默认值，仅对你生效 - 只保存在此浏览器中。",
@@ -2185,6 +2199,7 @@
         "noIdentityDescription": "可选：为机器人流程提供独立的服务器查询身份，使其操作（例如重命名频道）在 TeamSpeak 自身日志中以该名称显示，而不是与你在本应用的手动操作混在一起。在你创建之前，机器人流程不会有任何变化。",
         "scopeFixHint": "机器人流程操作因权限或“超出范围”错误失败？此身份可能是在范围修复之前创建的 - 使用下方“修复权限”重新签发其密钥，其他内容不变。",
         "displayNameLabel": "显示名称",
+        "displayNamePlaceholder": "",
         "fixing": "修复中...",
         "fixPermissions": "修复权限",
         "createBotIdentityButton": "创建机器人身份"
@@ -2351,6 +2366,7 @@
       },
       "streaming": {
         "title": "串流默认值",
+        "descriptionLead": "",
         "descriptionUsage": "在无人指定质量时使用。在聊天中指定（{{names}}）对该串流仍然优先。数值越高需要更多上传带宽和本机 CPU，若观看者反馈卡顿，请回到此处降低。",
         "resolutionLabel": "分辨率",
         "pixelsSuffix": "{{width}}x{{height}} 像素",
@@ -2420,6 +2436,8 @@
         "serverQueryDebugHint": "发给 TeamSpeak 服务器的每条网页查询/SSH 命令及其原始响应，包括错误（例如权限不足）- 当机器人流程操作静默失败时很有用。",
         "streamSignalingDebugLabel": "串流信令调试",
         "streamSignalingDebugHint": "TeamSpeak 客户端与串流机器人之间的每条视频串流信令消息（join、offer、answer、ICE 候选）以及是否到达视频边车 - 当“观看串流”一直黑屏时有用。IP 地址已脱敏。",
+        "streamAudioDebugLabel": "",
+        "streamAudioDebugHint": "",
         "debugFlagUpdateFailed": "更新调试开关失败",
         "dangerZone": "危险区域",
         "idResetHint": "SQLite 的 ID 计数器即使清空数据也不会自动回落 - 这些操作会彻底清空一张表（跨所有服务器，不只是上面所选的那个），使其下一条记录从 #1 开始。",
@@ -5247,6 +5265,7 @@
   },
   "data": {
     "botTemplates": {
+      "examplePlaceholder": "",
       "categories": {
         "infoChannels": {
           "label": "信息频道",
@@ -5360,7 +5379,8 @@
               }
             },
             "ignoreGroupIds": {
-              "label": "忽略分组（逗号分隔，可选）"
+              "label": "忽略分组（逗号分隔，可选）",
+              "placeholder": ""
             },
             "teamGroupIds": {
               "label": "{{temp.teamOnline}} 的团队分组（逗号分隔，可选）"
@@ -5476,7 +5496,8 @@
               "label": "频道名模板"
             },
             "channelDescriptionTemplate": {
-              "label": "频道描述模板（可选）"
+              "label": "频道描述模板（可选）",
+              "placeholder": ""
             },
             "privateChannelType": {
               "label": "私有频道类型",
@@ -5538,7 +5559,8 @@
               }
             },
             "excludeGroupIds": {
-              "label": "排除分组 ID（逗号分隔，可选）"
+              "label": "排除分组 ID（逗号分隔，可选）",
+              "placeholder": ""
             },
             "pollInterval": {
               "label": "检查间隔",

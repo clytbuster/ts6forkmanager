@@ -38,8 +38,8 @@ export function useUpdateBot() {
 export function useToggleBot() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: ({ id, enabled }: { id: number; enabled: boolean }) =>
-      enabled ? botsApi.enable(id) : botsApi.disable(id),
+    mutationFn: ({ id, enabled, confirmDeletes }: { id: number; enabled: boolean; confirmDeletes?: boolean }) =>
+      enabled ? botsApi.enable(id, confirmDeletes) : botsApi.disable(id),
     onSuccess: () => qc.invalidateQueries({ queryKey: ['bots'] }),
   });
 }

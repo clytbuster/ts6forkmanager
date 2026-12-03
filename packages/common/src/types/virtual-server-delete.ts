@@ -10,6 +10,8 @@ export interface VirtualServerCleanup {
   supportQueues: number;
   /** Raid protection settings removed (incidents stay as history). */
   raidProtection: boolean;
+  /** Rank system switched off (the counted times stay). */
+  rankSystem: boolean;
   /** Flows that were switched on, now off. */
   flowsDisabled: Array<{ id: number; name: string }>;
   /** Embed widgets that point to this server; left as they are. */

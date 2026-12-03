@@ -76,7 +76,7 @@ export interface SnapshotRestoreRequest {
 
 /** A place in the manager that names the group's OLD id; it is not changed. */
 export interface SnapshotGroupReference {
-  where: 'protected-group' | 'temporary-group' | 'support-queue' | 'raid-protection' | 'command-permission' | 'command-admin-group' | 'flow' | 'music-bot';
+  where: 'protected-group' | 'temporary-group' | 'support-queue' | 'raid-protection' | 'rank-system' | 'command-permission' | 'command-admin-group' | 'flow' | 'music-bot';
   /** What exactly, e.g. a flow's name and node, a support queue's channel, a raid setting. */
   detail: string;
 }

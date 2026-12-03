@@ -7,7 +7,8 @@ export const botsApi = {
   create: (data: any) => api.post('/bots', data).then((r) => r.data),
   update: (id: number, data: any) => api.put(`/bots/${id}`, data).then((r) => r.data),
   delete: (id: number) => api.delete(`/bots/${id}`),
-  enable: (id: number) => api.post(`/bots/${id}/enable`).then((r) => r.data),
+  /** confirmDeletes: the admin confirmed a flow that really deletes (409 CONFIRM_DELETES otherwise). */
+  enable: (id: number, confirmDeletes?: boolean) => api.post(`/bots/${id}/enable`, confirmDeletes ? { confirmDeletes } : {}).then((r) => r.data),
   disable: (id: number) => api.post(`/bots/${id}/disable`).then((r) => r.data),
   exportTemplate: (id: number): Promise<{ template: FlowTemplateFile; warnings: FlowTemplateWarning[] }> => api.get(`/bots/${id}/export`).then((r) => r.data),
   previewImport: (data: { file: string; serverConfigId: number; virtualServerId: number }): Promise<{ updates: FlowTemplateUpdate[] }> =>
