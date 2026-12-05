@@ -1,4 +1,4 @@
-import { Clock, Users, Shield, Globe, Zap, MessageSquare, Moon, Timer, Megaphone, Award, FolderPlus, Eye, Webhook, Sparkles, CircleDot, LogIn, BellRing, ShieldAlert, Pin, UserCheck, Server, MicOff, Layers, FolderX, UserMinus } from 'lucide-react';
+import { Clock, Users, Shield, Globe, Zap, MessageSquare, Moon, Timer, Megaphone, Award, FolderPlus, Eye, Webhook, Sparkles, CircleDot, LogIn, BellRing, ShieldAlert, Pin, UserCheck, Server, MicOff, Layers, FolderX, UserMinus, Gauge } from 'lucide-react';
 import type { TFunction } from 'i18next';
 
 export interface TemplateConfigField {
@@ -1267,6 +1267,75 @@ export function getBotTemplates(t: TFunction): BotTemplate[] { return [
         ],
         edges: [makeEdge(eid(), n1, n2)],
       };
+    },
+  },
+  {
+    id: 'anti-flood',
+    name: t('data.botTemplates.items.antiFlood.name'),
+    description: t('data.botTemplates.items.antiFlood.description'),
+    category: 'moderation',
+    icon: Gauge,
+    configFields: [
+      { key: 'watch', label: t('data.botTemplates.items.antiFlood.fields.watch.label'), type: 'select', defaultValue: 'both', options: [
+        { label: t('data.botTemplates.items.antiFlood.fields.watch.options.0'), value: 'both' },
+        { label: t('data.botTemplates.items.antiFlood.fields.watch.options.1'), value: 'hopping' },
+        { label: t('data.botTemplates.items.antiFlood.fields.watch.options.2'), value: 'chat' },
+      ] },
+      { key: 'hopLimit', label: t('data.botTemplates.items.antiFlood.fields.hopLimit.label'), type: 'number', defaultValue: '5', required: true },
+      { key: 'hopWindow', label: t('data.botTemplates.items.antiFlood.fields.hopWindow.label'), type: 'number', defaultValue: '20', required: true },
+      { key: 'chatLimit', label: t('data.botTemplates.items.antiFlood.fields.chatLimit.label'), type: 'number', defaultValue: '5', required: true },
+      { key: 'chatWindow', label: t('data.botTemplates.items.antiFlood.fields.chatWindow.label'), type: 'number', defaultValue: '10', required: true },
+      { key: 'action', label: t('data.botTemplates.items.antiFlood.fields.action.label'), type: 'select', defaultValue: 'warn', options: [
+        { label: t('data.botTemplates.items.antiFlood.fields.action.options.0'), value: 'warn' },
+        { label: t('data.botTemplates.items.antiFlood.fields.action.options.1'), value: 'kick' },
+        { label: t('data.botTemplates.items.antiFlood.fields.action.options.2'), value: 'ban' },
+      ] },
+      { key: 'banMinutes', label: t('data.botTemplates.items.antiFlood.fields.banMinutes.label'), type: 'number', defaultValue: '10', required: true, indent: 1, conditions: [{ field: 'action', value: 'ban' }] },
+      { key: 'message', label: t('data.botTemplates.items.antiFlood.fields.message.label'), type: 'text', defaultValue: 'Please slow down.' },
+      { key: 'exemptGroupIds', label: t('data.botTemplates.items.antiFlood.fields.exemptGroupIds.label'), type: 'text', placeholder: t('data.botTemplates.examplePlaceholder', { value: '6,7' }) },
+    ],
+    flowDataFactory: (cfg) => {
+      resetIds();
+      const nodes: any[] = [];
+      const edges: any[] = [];
+      const exempt = idList(cfg.exemptGroupIds);
+      const message = cfg.message || 'Please slow down.';
+      // One branch per watched behaviour: the top row filters and counts, the row below acts on whoever is over the limit.
+      const branch = (y: number, what: string, trigger: { label: string; eventName: string }, filter: { label: string; expression: string },
+        limit: string, window: string, key: string, clid: string) => {
+        const nT = nid(), nF = nid(), nRl = nid(), nInfo = nid(), nOk = nid(), nLog = nid(), nAct = nid();
+        const store = `flood${what}`;
+        const groups = `temp.${store}[0].client_servergroups`;
+        nodes.push(makeNode(nT, 'trigger_event', trigger.label, { eventName: trigger.eventName }, 60, y));
+        nodes.push(makeNode(nF, 'condition', filter.label, { expression: filter.expression }, 300, y));
+        nodes.push(makeNode(nRl, 'rateLimit', `${what} Within Limit?`, { key, limit: limit || '5', windowSeconds: window || '10' }, 540, y));
+        nodes.push(makeNode(nInfo, 'action_webquery', `Get ${what} Client`, { command: 'clientinfo', params: { clid }, storeAs: store }, 780, y + 160));
+        nodes.push(makeNode(nOk, 'condition', 'Not Exempt?', {
+          // Query clients (this manager's own connections among them) and exempt groups are never acted on.
+          // A stored result keeps TeamSpeak's text values (unlike event.*), hence '0'.
+          expression: `temp.${store}[0].client_type == '0'${exempt.length ? ` and not (${anyGroup(groups, exempt)})` : ''}`,
+        }, 1020, y + 160));
+        const who = (field: string) => '{{temp.' + store + '.0.' + field + '}}';
+        nodes.push(makeNode(nLog, 'log', `Log ${what}`, { level: 'warn', message: `Anti-Flood (${what.toLowerCase()}): ${who('client_nickname')} (${who('client_unique_identifier')}) went over ${limit || '5'} in ${window || '10'} s` }, 1260, y + 160));
+        const act = cfg.action === 'kick'
+          ? makeNode(nAct, 'action_webquery', 'Kick', { command: 'clientkick', params: { clid, reasonid: '5', reasonmsg: message } }, 1500, y + 160)
+          : cfg.action === 'ban'
+            ? makeNode(nAct, 'action_webquery', 'Ban', { command: 'banclient', params: { clid, time: String((parseInt(cfg.banMinutes) || 10) * 60), banreason: message } }, 1500, y + 160)
+            : makeNode(nAct, 'action_webquery', 'Warn', { command: 'clientpoke', params: { clid, msg: message } }, 1500, y + 160);
+        nodes.push(act);
+        edges.push(makeEdge(eid(), nT, nF), makeEdge(eid(), nF, nRl, 'true', 'in'), makeEdge(eid(), nRl, nInfo, 'false', 'in'),
+          makeEdge(eid(), nInfo, nOk), makeEdge(eid(), nOk, nLog, 'true', 'in'), makeEdge(eid(), nLog, nAct));
+      };
+      const watch = cfg.watch || 'both';
+      if (watch !== 'chat') {
+        branch(80, 'Hopping', { label: 'Client Moved', eventName: 'notifyclientmoved' }, { label: 'Moved Themselves?', expression: 'event.reasonid == 0' },
+          cfg.hopLimit, cfg.hopWindow, '{{event.clid}}', '{{event.clid}}');
+      }
+      if (watch !== 'hopping') {
+        branch(watch === 'chat' ? 80 : 480, 'Chat', { label: 'Text Message', eventName: 'notifytextmessage' }, { label: 'Server Chat?', expression: 'event.targetmode == 3' },
+          cfg.chatLimit, cfg.chatWindow, '{{event.invokeruid}}', '{{event.invokerid}}');
+      }
+      return { nodes, edges };
     },
   },
   {

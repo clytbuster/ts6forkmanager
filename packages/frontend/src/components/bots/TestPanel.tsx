@@ -139,8 +139,8 @@ export function TestPanel({ botId, nodes, edges, template, onClose, onPick, onRe
   const [method, setMethod] = useState('POST');
   const [notice, setNotice] = useState<string | null>(null);
   const [report, setReport] = useState<FlowTestReport | null>(null);
-  /** Condition node id -> the branch the next test takes there. */
-  const [forced, setForced] = useState<Record<string, boolean>>({});
+  /** Condition node id -> true/false, switch node id -> 'case_N'/'else': the branch the next test takes there. */
+  const [forced, setForced] = useState<Record<string, boolean | string>>({});
   const fields = trigger ? eventFields(trigger) : undefined;
 
   // A new trigger starts from its own default fields.
@@ -181,7 +181,7 @@ export function TestPanel({ botId, nodes, edges, template, onClose, onPick, onRe
   });
 
   const run = useMutation({
-    mutationFn: (forceBranches: Record<string, boolean>) => {
+    mutationFn: (forceBranches: Record<string, boolean | string>) => {
       let event: Record<string, string> = {};
       if (type === 'webhook') {
         JSON.parse(body || '{}');
@@ -203,8 +203,8 @@ export function TestPanel({ botId, nodes, edges, template, onClose, onPick, onRe
   // Closing the panel takes the marks off the canvas.
   useEffect(() => () => onResult(null), [onResult]);
 
-  /** Sets (true/false) or clears (undefined) the branch of one condition, and tests again with it. */
-  const force = (nodeId: string, value: boolean | undefined) => {
+  /** Sets (true/false, a switch's 'case_N'/'else') or clears (undefined) the branch of one node, and tests again with it. */
+  const force = (nodeId: string, value: boolean | string | undefined) => {
     const { [nodeId]: _old, ...rest } = forced;
     const next = value === undefined ? rest : { ...rest, [nodeId]: value };
     setForced(next);
@@ -349,16 +349,16 @@ export function TestPanel({ botId, nodes, edges, template, onClose, onPick, onRe
             </form>
           )}
 
-          {report && <TestReport report={report} writes={writes} empty={empty} onPick={onPick} forced={forced} onForce={force} busy={run.isPending} />}
+          {report && <TestReport report={report} nodes={nodes} writes={writes} empty={empty} onPick={onPick} forced={forced} onForce={force} busy={run.isPending} />}
         </div>
       </ScrollArea>
     </div>
   );
 }
 
-function TestReport({ report, writes, empty, onPick, forced, onForce, busy }: {
-  report: FlowTestReport; writes: number; empty: number; onPick: (nodeId: string) => void;
-  forced: Record<string, boolean>; onForce: (nodeId: string, value: boolean | undefined) => void; busy: boolean;
+function TestReport({ report, nodes, writes, empty, onPick, forced, onForce, busy }: {
+  report: FlowTestReport; nodes: EditorNode[]; writes: number; empty: number; onPick: (nodeId: string) => void;
+  forced: Record<string, boolean | string>; onForce: (nodeId: string, value: boolean | string | undefined) => void; busy: boolean;
 }) {
   const { t } = useTranslation();
   const mismatch = report.mismatch;
@@ -425,13 +425,13 @@ function TestReport({ report, writes, empty, onPick, forced, onForce, busy }: {
                         <span className={cn(badgeVariants({ variant: 'outline' }), 'px-1 py-0 text-[9px]')}>{t('pages.botEditor.test.iteration', { n: s.iteration + 1 })}</span>
                       )}
                       {s.branch && (
-                        <span className={cn(badgeVariants({ variant: s.branch === 'true' ? 'success' : s.branch === 'false' ? 'secondary' : 'warning' }), 'px-1 py-0 text-[9px]')}>
-                          {t(`pages.botEditor.test.branch.${s.branch}`)}
+                        <span className={cn(badgeVariants({ variant: s.branch === 'true' || s.branch.startsWith('case_') ? 'success' : s.branch === 'false' || s.branch === 'else' ? 'secondary' : 'warning' }), 'px-1 py-0 text-[9px]')}>
+                          {s.branch.startsWith('case_') ? t('pages.botEditor.test.branch.case', { n: s.branch.slice(5) }) : t(`pages.botEditor.test.branch.${s.branch}`)}
                         </span>
                       )}
                       {s.forced && <span className={cn(badgeVariants({ variant: 'outline' }), 'border-sky-500/50 px-1 py-0 text-[9px] text-sky-300')}>{t('pages.botEditor.test.forced')}</span>}
                     </button>
-                    {(s.nodeType === 'condition' || s.error || s.placeholders.length > 0 || s.effects.length > 0 || s.logs.some((l) => s.nodeType === 'log' || l.level !== 'info')) && (
+                    {(s.nodeType === 'condition' || s.nodeType === 'switch' || s.error || s.placeholders.length > 0 || s.effects.length > 0 || s.logs.some((l) => s.nodeType === 'log' || l.level !== 'info')) && (
                       <div className="space-y-1 px-2 pb-1.5">
                         {s.conditionError && <p className="text-[11px] text-destructive">{t('pages.botEditor.test.conditionError', { error: s.conditionError })}</p>}
                         {s.nodeType === 'condition' && (
@@ -454,6 +454,25 @@ function TestReport({ report, writes, empty, onPick, forced, onForce, busy }: {
                             )}
                           </div>
                         )}
+                        {s.nodeType === 'switch' && (() => {
+                          const cases = nodes.find((n) => n.id === s.nodeId)?.config.cases;
+                          const count = Array.isArray(cases) && cases.length > 0 ? cases.length : 2;
+                          const outputs = [...Array.from({ length: count }, (_, i) => `case_${i + 1}`), 'else'];
+                          return (
+                            <div className="flex flex-wrap gap-1">
+                              {outputs.filter((o) => o !== s.branch).map((o) => (
+                                <Button key={o} type="button" variant="outline" size="sm" className="h-6 px-1.5 text-[10px]" disabled={busy} onClick={() => onForce(s.nodeId, o)}>
+                                  {o === 'else' ? t('pages.botEditor.test.forceElse') : t('pages.botEditor.test.forceCase', { n: o.slice(5) })}
+                                </Button>
+                              ))}
+                              {s.nodeId in forced && (
+                                <Button type="button" variant="ghost" size="sm" className="h-6 px-1.5 text-[10px]" disabled={busy} onClick={() => onForce(s.nodeId, undefined)}>
+                                  {t('pages.botEditor.test.forceClear')}
+                                </Button>
+                              )}
+                            </div>
+                          );
+                        })()}
                         {s.error && <p className="break-words text-[11px] text-destructive">{t('pages.botEditor.test.actionError', { error: s.error })}</p>}
                         {s.placeholders.map((p, j) => (
                           <p key={j} className={cn('break-all font-mono-data text-[10px]', p.empty ? 'text-amber-400' : 'text-muted-foreground')}>

@@ -1,4 +1,4 @@
-import type { FlowDefinition, FlowNode, FlowEdge } from '@ts6/common';
+import { RETRY_EDITOR_TYPES, RETRY_MAX_ATTEMPTS, SWITCH_MAX_CASES, type FlowDefinition, type FlowNode, type FlowEdge } from '@ts6/common';
 
 /**
  * Normalize flow data from the frontend editor format to the engine format.
@@ -27,6 +27,8 @@ import type { FlowDefinition, FlowNode, FlowEdge } from '@ts6/common';
  *   delay:           { delay } → { nodeType:'delay', delayMs: delay }
  *   variable:        { operation, name, value, storeAs } → { nodeType:'variable', operation, variableName: name, value, storeAs } (also accepts legacy varName/varValue keys; storeAs only used when operation is 'get', to name the temp.* slot the read value lands in)
  *   log:             { level, message } → { nodeType:'log', level, message }
+ *   rateLimit:       { key, limit, windowSeconds } → { nodeType:'rateLimit', key, limit (default 1), windowSeconds (default 60) }
+ *   switch:          { cases: string[] } → { nodeType:'switch', cases (at most SWITCH_MAX_CASES) }; edges leave on 'case_1'..'case_N' | 'else'
  *   loop:            { arrayVariable, itemVariable, maxIterations } → { nodeType:'loop', arrayVariable, itemVariable, maxIterations }
  *   action_afkMover: { ..., mutedOnly } → mutedOnly only when 'input' | 'output' | 'any'
  *   action_countOnlineInGroups: { ..., storeNamesAs, skipAway } → both only when set
@@ -36,6 +38,7 @@ import type { FlowDefinition, FlowNode, FlowEdge } from '@ts6/common';
  *   action_inactiveChannels: { parentChannelIds, inactiveDays, includePermanent, protectedChannelIds, dryRun } → dryRun true unless false
  *   action_inactiveClients: { inactiveDays, exemptGroupIds, dryRun } → dryRun true unless false
  *   action_channelPool: { parentChannelId, nameTemplate, minFree, maxChannels, channelKind, maxClients, removeExtra } → removeExtra true unless false
+ *   RETRY_EDITOR_TYPES (single-step actions): { retryAttempts } → retryAttempts only when 2..RETRY_MAX_ATTEMPTS (capped); see RetrySetting
  */
 const MUTED_ONLY = ['input', 'output', 'any'];
 /** A switch from the editor (true) or a hand-written/imported file ('true'). */
@@ -238,6 +241,12 @@ export function normalizeFlowData(raw: any): FlowDefinition {
     } else if (nodeType === 'log') {
       type = 'log';
       data = { nodeType: 'log', label, level: config.level || 'info', message: config.message || '' };
+    } else if (nodeType === 'rateLimit') {
+      type = 'rateLimit';
+      data = { nodeType: 'rateLimit', label, key: String(config.key ?? ''), limit: parseInt(config.limit) || 1, windowSeconds: parseInt(config.windowSeconds) || 60 };
+    } else if (nodeType === 'switch') {
+      type = 'switch';
+      data = { nodeType: 'switch', label, cases: (Array.isArray(config.cases) ? config.cases : []).slice(0, SWITCH_MAX_CASES).map((c: unknown) => String(c ?? '')) };
     } else if (nodeType === 'loop') {
       type = 'loop';
       const maxIterations = config.maxIterations ? parseInt(config.maxIterations, 10) : undefined;
@@ -247,6 +256,10 @@ export function normalizeFlowData(raw: any): FlowDefinition {
       type = nodeType;
       data = { label, ...config };
     }
+
+    // Retry (RetrySetting): only on single-step actions, 2..RETRY_MAX_ATTEMPTS; 1 or anything else means none.
+    const attempts = Math.min(parseInt(config.retryAttempts) || 1, RETRY_MAX_ATTEMPTS);
+    if (RETRY_EDITOR_TYPES.includes(nodeType) && attempts > 1) data.retryAttempts = attempts;
 
     return { id: n.id, type, position, data } as FlowNode;
   });

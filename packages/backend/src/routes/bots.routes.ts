@@ -381,8 +381,8 @@ botRoutes.post('/:botId/test',requirePermission('bots.manage'), async (req: Requ
       if (Buffer.byteLength(JSON.stringify(flowData)) > FLOW_TEST_MAX_FLOW_BYTES) throw new AppError(413, 'flowData is too large to test');
     }
     if (!isObject(event) || Object.values(event).some((v) => typeof v !== 'string')) throw new AppError(400, 'event must be an object of strings');
-    if (!isObject(forceBranches) || Object.values(forceBranches).some((v) => typeof v !== 'boolean') || Object.keys(forceBranches).length > FLOW_TEST_MAX_FORCED) {
-      throw new AppError(400, `forceBranches must map at most ${FLOW_TEST_MAX_FORCED} condition node ids to true or false`);
+    if (!isObject(forceBranches) || Object.values(forceBranches).some((v) => typeof v !== 'boolean' && !(typeof v === 'string' && /^(case_([1-9]|10)|else)$/.test(v))) || Object.keys(forceBranches).length > FLOW_TEST_MAX_FORCED) {
+      throw new AppError(400, `forceBranches must map at most ${FLOW_TEST_MAX_FORCED} condition node ids to true or false (switch nodes: case_1..case_10 or else)`);
     }
 
     res.json(await engine.testFlow(flow, flowData ?? JSON.parse(flow.flowData), triggerNodeId, event, forceBranches));

@@ -14,7 +14,7 @@ import {
 /** Every node type the flow editor can place (BotEditor NODE_TYPES); anything else in a file is refused. */
 export const FLOW_EDITOR_NODE_TYPES: readonly string[] = [
   'trigger_event', 'trigger_cron', 'trigger_webhook', 'trigger_command', 'trigger_support', 'trigger_recording',
-  'condition', 'delay', 'variable', 'log', 'loop',
+  'condition', 'delay', 'variable', 'log', 'loop', 'rateLimit', 'switch',
   'action_message', 'action_poke', 'action_kick', 'action_ban', 'action_move',
   'action_channelCreate', 'action_channelEdit', 'action_channelDelete', 'action_groupAdd', 'action_groupRemove',
   'action_webquery', 'action_webhook', 'action_httpRequest',
@@ -211,6 +211,7 @@ export function flowTemplateWarnings(nodes: FlowTemplateNode[], skip: FlowTempla
   for (const node of nodes) {
     const c = node.config;
     if (node.type === 'condition' && hasDigit(c.expression)) push(node, 'expression', 'expression');
+    if (node.type === 'switch' && Array.isArray(c.cases)) c.cases.forEach((e: unknown, i: number) => { if (hasDigit(e)) push(node, `cases.${i}`, 'expression'); });
     if (node.type === 'trigger_event' && c.filters && hasDigit(c.filters)) push(node, 'filters', 'event-filter');
     if (node.type === 'action_rankCheck' && hasDigit(c.ranks)) push(node, 'ranks', 'rank-list');
     if ((node.type === 'trigger_support' || node.type === 'action_supportEnqueue') && c.queueId) push(node, 'queueId', 'support-queue');

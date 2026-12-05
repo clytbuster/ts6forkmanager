@@ -3,7 +3,7 @@ import { useParams, useNavigate } from 'react-router';
 import { useBot, useUpdateBot } from '@/hooks/use-bots';
 import { useServers, serverCapabilities } from '@/hooks/use-servers';
 import { SupportQueuePicker } from '@/components/bots/SupportQueuePicker';
-import { RECORDING_TRIGGER_FIELDS, SUPPORT_TRIGGER_FIELDS } from '@ts6/common';
+import { RECORDING_TRIGGER_FIELDS, RETRY_EDITOR_TYPES, RETRY_MAX_ATTEMPTS, SUPPORT_TRIGGER_FIELDS, SWITCH_MAX_CASES } from '@ts6/common';
 import { PageLoader } from '@/components/shared/LoadingSpinner';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -19,7 +19,7 @@ import {
   Bell, PenLine, FolderPlus, FolderMinus, Users, Globe, Send,
   Moon, Timer, Megaphone, Award, Gift, Shield, Maximize2, AlertTriangle,
   Music, Volume2, LogIn, LogOut, Pause, SkipForward, Navigation, Mic, Sparkles, Repeat, ListChecks,
-  BookOpen, Info, SlidersHorizontal, History, FlaskConical, X, Headset, CircleDot,
+  BookOpen, Info, SlidersHorizontal, History, FlaskConical, X, Headset, CircleDot, Gauge, Split,
 } from 'lucide-react';
 import { ExecutionsPanel } from '@/components/bots/ExecutionsPanel';
 import { TestPanel, stepProblem } from '@/components/bots/TestPanel';
@@ -142,6 +142,8 @@ function getLogicNodes(t: TFunction): NodeTypeDef[] {
   const l = (type: string) => t(`pages.botEditor.nodeLabels.${type}`);
   return [
     { type: 'condition', label: l('condition'), icon: GitBranch, color: 'bg-purple-500/20 text-purple-400 border-purple-500/30', handles: { inputs: ['in'], outputs: ['true', 'false'] } },
+    { type: 'switch', label: l('switch'), icon: Split, color: 'bg-purple-500/20 text-purple-400 border-purple-500/30', handles: { inputs: ['in'], outputs: ['case_1', 'case_2', 'else'] } },
+    { type: 'rateLimit', label: l('rateLimit'), icon: Gauge, color: 'bg-purple-500/20 text-purple-400 border-purple-500/30', handles: { inputs: ['in'], outputs: ['true', 'false'] } },
     { type: 'loop', label: l('loop'), icon: Repeat, color: 'bg-fuchsia-500/20 text-fuchsia-400 border-fuchsia-500/30', handles: { inputs: ['in'], outputs: ['body', 'after'] } },
     { type: 'delay', label: l('delay'), icon: Clock, color: 'bg-zinc-500/20 text-zinc-400 border-zinc-500/30', handles: { inputs: ['in'], outputs: ['out'] } },
     { type: 'variable', label: l('variable'), icon: Variable, color: 'bg-teal-500/20 text-teal-400 border-teal-500/30', handles: { inputs: ['in'], outputs: ['out'] } },
@@ -166,9 +168,18 @@ function getNodeCategories(t: TFunction) {
   ];
 }
 
-function getNodeMeta(type: string, t: TFunction): NodeTypeDef | undefined {
+/** A Switch node's cases (expressions); a new or broken one counts as two empty cases. */
+function switchCases(config: Record<string, any> | undefined): string[] {
+  return Array.isArray(config?.cases) && config.cases.length > 0 ? config.cases : ['', ''];
+}
+
+/** `config`: the node's own settings, for a Switch whose outputs follow its number of cases. */
+function getNodeMeta(type: string, t: TFunction, config?: Record<string, any>): NodeTypeDef | undefined {
   const meta = getAllNodeTypes(t).find((n) => n.type === type);
   if (!meta) return meta;
+  if (type === 'switch') {
+    return { ...meta, handles: { ...meta.handles, outputs: [...switchCases(config).map((_, i) => `case_${i + 1}`), 'else'] } };
+  }
   // Every action node the backend dispatches through its generic 'action'
   // case can optionally have an 'error' edge wired - followed instead of
   // aborting the whole flow when the action throws. Added here centrally
@@ -185,6 +196,11 @@ function getNodeMeta(type: string, t: TFunction): NodeTypeDef | undefined {
 const NODE_W = 180;
 const NODE_H = 64;
 const HANDLE_R = 6;
+
+/** Taller for a Switch with many cases, so its output ports keep their distance. */
+function nodeHeight(n: { type: string; config: Record<string, any> }): number {
+  return n.type === 'switch' ? Math.max(NODE_H, (switchCases(n.config).length + 2) * 14) : NODE_H;
+}
 // Smallest canvas, so an empty or tiny flow still gets room to drag around in.
 const CANVAS_MIN_W = 2000;
 const CANVAS_MIN_H = 1200;
@@ -288,7 +304,7 @@ function nodeRect(n: FlowNode): Rect {
     x: n.x - EDGE_CLEARANCE,
     y: n.y - EDGE_CLEARANCE,
     w: NODE_W + EDGE_CLEARANCE * 2,
-    h: NODE_H + EDGE_CLEARANCE * 2,
+    h: nodeHeight(n) + EDGE_CLEARANCE * 2,
   };
 }
 
@@ -524,12 +540,12 @@ function edgeGhostSpot(src: Point, tgt: Point, obstacles: Rect[] = []): { point:
 
 // Calculate handle positions (absolute coords on canvas)
 function getOutputHandlePos(node: FlowNode, portIndex: number, portCount: number) {
-  const spacing = NODE_H / (portCount + 1);
+  const spacing = nodeHeight(node) / (portCount + 1);
   return { x: node.x + NODE_W, y: node.y + spacing * (portIndex + 1) };
 }
 
 function getInputHandlePos(node: FlowNode, portIndex: number, portCount: number) {
-  const spacing = NODE_H / (portCount + 1);
+  const spacing = nodeHeight(node) / (portCount + 1);
   return { x: node.x, y: node.y + spacing * (portIndex + 1) };
 }
 
@@ -758,11 +774,11 @@ export default function BotEditor() {
       if (p && problem.get(s.nodeId) !== 'error') problem.set(s.nodeId, p);
       if (s.branch) branches.set(s.nodeId, (branches.get(s.nodeId) ?? new Set()).add(s.branch));
     });
-    // A connection was taken when both ends ran and it leaves on the branch its source took (any but 'error' when it took none).
+    // A connection was taken when both ends ran and it leaves on the branch its source took (any but 'error' when it recorded none).
     const taken = (e: FlowEdge) => {
       if (!steps.has(e.source) || !steps.has(e.target)) return false;
       const b = branches.get(e.source);
-      return b ? b.has(e.sourcePort) || (e.sourcePort !== 'error' && !b.has('true') && !b.has('false') && !b.has('error')) : e.sourcePort !== 'error';
+      return b ? b.has(e.sourcePort) : e.sourcePort !== 'error';
     };
     return { steps, problem, taken };
   }, [testReport]);
@@ -840,7 +856,7 @@ export default function BotEditor() {
 
   const addNode = (type: string, label: string) => {
     const id = `node_${Date.now()}`;
-    setNodes((prev) => [...prev, { id, type, label, config: {}, x: 220 + Math.random() * 200, y: 80 + prev.length * 90 }]);
+    setNodes((prev) => [...prev, { id, type, label, config: type === 'switch' ? { cases: ['', ''] } : {}, x: 220 + Math.random() * 200, y: 80 + prev.length * 90 }]);
     setSelectedNode(id);
     setShowPalette(false);
   };
@@ -1059,7 +1075,7 @@ export default function BotEditor() {
   }, [connectFrom, edges]);
 
   const selectedNodeData = useMemo(() => nodes.find((n) => n.id === selectedNode), [nodes, selectedNode]);
-  const nodeTypeMeta = useMemo(() => getNodeMeta(selectedNodeData?.type || '', t), [selectedNodeData, t]);
+  const nodeTypeMeta = useMemo(() => getNodeMeta(selectedNodeData?.type || '', t, selectedNodeData?.config), [selectedNodeData, t]);
   const nodeCategories = useMemo(() => getNodeCategories(t), [t]);
 
   // The edges are drawn in one SVG layered over the canvas, and an SVG clips
@@ -1083,7 +1099,7 @@ export default function BotEditor() {
     let h = CANVAS_MIN_H;
     for (const n of nodes) {
       w = Math.max(w, n.x + NODE_W + CANVAS_PAD);
-      h = Math.max(h, n.y + NODE_H + CANVAS_PAD);
+      h = Math.max(h, n.y + nodeHeight(n) + CANVAS_PAD);
     }
     return { w, h };
   }, [nodes]);
@@ -1222,7 +1238,7 @@ export default function BotEditor() {
               const tgtNode = nodes.find((n) => n.id === edge.target);
               if (!srcNode || !tgtNode) return null;
 
-              const srcMeta = getNodeMeta(srcNode.type, t);
+              const srcMeta = getNodeMeta(srcNode.type, t, srcNode.config);
               const tgtMeta = getNodeMeta(tgtNode.type, t);
               if (!srcMeta || !tgtMeta) return null;
 
@@ -1332,7 +1348,7 @@ export default function BotEditor() {
             {/* Connection drag preview */}
             {connectFrom && (() => {
               const srcNode = nodes.find((n) => n.id === connectFrom.nodeId);
-              const srcMeta = srcNode ? getNodeMeta(srcNode.type, t) : null;
+              const srcMeta = srcNode ? getNodeMeta(srcNode.type, t, srcNode.config) : null;
               if (!srcNode || !srcMeta) return null;
               const idx = srcMeta.handles.outputs.indexOf(connectFrom.port);
               if (idx < 0) return null;
@@ -1353,7 +1369,7 @@ export default function BotEditor() {
 
           {/* Nodes */}
           {nodes.map((node) => {
-            const meta = getNodeMeta(node.type, t);
+            const meta = getNodeMeta(node.type, t, node.config);
             if (!meta) return null;
             const Icon = meta.icon;
             const hasInputs = meta.handles.inputs.length > 0;
@@ -1369,7 +1385,7 @@ export default function BotEditor() {
                   dragging === node.id ? 'cursor-grabbing shadow-lg z-20' : 'cursor-grab z-10',
                   testMarks && !testMarks.steps.has(node.id) && 'opacity-40',
                 )}
-                style={{ left: node.x, top: node.y, width: NODE_W, height: NODE_H }}
+                style={{ left: node.x, top: node.y, width: NODE_W, height: nodeHeight(node) }}
                 onMouseDown={(e) => handleNodeMouseDown(e, node.id)}
                 onClick={(e) => handleNodeClick(e, node.id)}
                 title={testMarks && !testMarks.steps.has(node.id) ? t('pages.botEditor.test.notVisited') : undefined}
@@ -2347,6 +2363,84 @@ export default function BotEditor() {
                       <p className="text-[9px] text-muted-foreground mt-1">{t('pages.botEditor.config.condition.expressionHint')}</p>
                     </div>
                   )}
+
+                  {RETRY_EDITOR_TYPES.includes(selectedNodeData.type) && (
+                    <div>
+                      <Label className="text-[10px] text-muted-foreground">{t('pages.botEditor.config.retry.label')}</Label>
+                      <Select
+                        value={String(selectedNodeData.config.retryAttempts || 1)}
+                        onValueChange={(v) => setNodes((prev) => prev.map((n) => n.id === selectedNode ? { ...n, config: { ...n.config, retryAttempts: v === '1' ? undefined : Number(v) } } : n))}
+                      >
+                        <SelectTrigger className="h-7 text-xs mt-1"><SelectValue /></SelectTrigger>
+                        <SelectContent>
+                          {Array.from({ length: RETRY_MAX_ATTEMPTS }, (_, i) => i + 1).map((n) => (
+                            <SelectItem key={n} value={String(n)}>{n === 1 ? t('pages.botEditor.config.retry.off') : t('pages.botEditor.config.retry.attempts', { count: n })}</SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                      <p className="text-[9px] text-muted-foreground mt-1">{t('pages.botEditor.config.retry.hint')}</p>
+                    </div>
+                  )}
+
+                  {selectedNodeData.type === 'switch' && (() => {
+                    const cases = switchCases(selectedNodeData.config);
+                    const setCases = (next: string[]) => setNodes((prev) => prev.map((n) => n.id === selectedNode ? { ...n, config: { ...n.config, cases: next } } : n));
+                    // Only the last case can go, so the other cases keep their outputs and connections.
+                    const removeLast = () => {
+                      const port = `case_${cases.length}`;
+                      setEdges((prev) => prev.filter((e) => !(e.source === selectedNode && e.sourcePort === port)));
+                      setCases(cases.slice(0, -1));
+                    };
+                    return (
+                      <div className="space-y-2">
+                        {cases.map((expr, i) => (
+                          <div key={i}>
+                            <Label className="text-[10px] text-muted-foreground">{t('pages.botEditor.config.switch.caseLabel', { n: i + 1 })}</Label>
+                            <Input
+                              className="h-7 text-xs mt-1 font-mono-data"
+                              placeholder={i === 0 ? 'event.client_type == 0' : "temp.lastError == ''"}
+                              value={expr}
+                              onChange={(e) => setCases(cases.map((c, j) => (j === i ? e.target.value : c)))}
+                            />
+                          </div>
+                        ))}
+                        <div className="flex flex-wrap gap-2">
+                          <Button type="button" variant="outline" size="sm" className="h-7 text-xs" disabled={cases.length >= SWITCH_MAX_CASES} onClick={() => setCases([...cases, ''])}>
+                            <Plus className="h-3 w-3 mr-1" />{t('pages.botEditor.config.switch.addCase')}
+                          </Button>
+                          <Button type="button" variant="ghost" size="sm" className="h-7 text-xs" disabled={cases.length <= 2} onClick={removeLast}>
+                            <Trash2 className="h-3 w-3 mr-1" />{t('pages.botEditor.config.switch.removeCase', { n: cases.length })}
+                          </Button>
+                        </div>
+                        <p className="text-[9px] text-muted-foreground">{t('pages.botEditor.config.switch.hint')}</p>
+                      </div>
+                    );
+                  })()}
+
+                  {selectedNodeData.type === 'rateLimit' && (() => {
+                    const setCfg = (key: string, value: unknown) => setNodes((prev) => prev.map((n) => n.id === selectedNode ? { ...n, config: { ...n.config, [key]: value } } : n));
+                    const cfg = selectedNodeData.config;
+                    return (
+                      <div className="space-y-2">
+                        <div>
+                          <Label className="text-[10px] text-muted-foreground">{t('pages.botEditor.config.rateLimit.keyLabel')}</Label>
+                          <Input className="h-7 text-xs mt-1 font-mono-data" placeholder="{{event.invokeruid}}" value={cfg.key || ''} onChange={(e) => setCfg('key', e.target.value)} />
+                          <p className="text-[9px] text-muted-foreground mt-1">{t('pages.botEditor.config.rateLimit.keyHint')}</p>
+                        </div>
+                        <div className="grid grid-cols-2 gap-2">
+                          <div>
+                            <Label className="text-[10px] text-muted-foreground">{t('pages.botEditor.config.rateLimit.limitLabel')}</Label>
+                            <Input type="number" min={1} max={1000} className="h-7 text-xs mt-1 font-mono-data" placeholder="1" value={cfg.limit ?? ''} onChange={(e) => setCfg('limit', e.target.value)} />
+                          </div>
+                          <div>
+                            <Label className="text-[10px] text-muted-foreground">{t('pages.botEditor.config.rateLimit.windowLabel')}</Label>
+                            <Input type="number" min={1} max={86400} className="h-7 text-xs mt-1 font-mono-data" placeholder="60" value={cfg.windowSeconds ?? ''} onChange={(e) => setCfg('windowSeconds', e.target.value)} />
+                          </div>
+                        </div>
+                        <p className="text-[9px] text-muted-foreground">{t('pages.botEditor.config.rateLimit.hint')}</p>
+                      </div>
+                    );
+                  })()}
 
                   {selectedNodeData.type === 'loop' && (
                     <div className="space-y-2">

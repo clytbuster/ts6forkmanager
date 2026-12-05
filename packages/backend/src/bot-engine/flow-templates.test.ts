@@ -152,6 +152,7 @@ test('the new templates survive export to a template file and import again (ever
     'dynamic-server-name': { nameTemplate: 'S {{temp.onlineCount}}', schedule: '*/5 * * * *', timezone: 'UTC' },
     'inactive-channels': { parentChannelIds: '40,41', inactiveDays: '30', protectedChannelIds: '55', includePermanent: 'yes', mode: 'delete' },
     'inactive-clients': { inactiveDays: '180', exemptGroupIds: '6,7', mode: 'dryRun' },
+    'anti-flood': { watch: 'both', hopLimit: '3', hopWindow: '20', chatLimit: '2', chatWindow: '10', action: 'ban', banMinutes: '15', message: 'm', exemptGroupIds: '6,7' },
     'channel-pool': { parentChannelId: '40', nameTemplate: 'Talk {n}', minFree: '2', maxChannels: '8', channelKind: 'permanent', maxClients: '5', removeExtra: 'no' },
   };
   for (const [id, cfg] of Object.entries(full)) {
@@ -397,6 +398,61 @@ test('Channel Pool: several at once in a real run, each after the previous; the 
   };
   assert.match(await fail('Talk'), /needs \{n\} exactly once/);
   assert.match(await fail('A really long channel name for the pool {n}'), /longer than TeamSpeak's 40 characters/);
+});
+
+// --- Stage 5: Anti-Flood ---
+
+test('Anti-Flood: the run over the limit is acted on (hopping by clid, server chat by sender); others, exempt and query clients are left alone', async () => {
+  const flood = (cfg: Record<string, string>, info: any[] = [{ client_type: '0', client_servergroups: '56', client_nickname: 'Spam', client_unique_identifier: 'u1' }]) => {
+    const raw = template('anti-flood').flowDataFactory(cfg);
+    const r = rig({ clientinfo: info });
+    const flow = { id: 1, name: 'anti-flood', serverConfigId: 1, virtualServerId: 1, flowData: normalizeFlowData(raw) } as any;
+    const id = (label: string) => raw.nodes.find((n: any) => n.label === label).id;
+    const writes = () => r.sent.filter((c) => !isReadOnlyCommand(c.command)).map((c) => [c.command, c.params]);
+    return { raw, r, flow, id, writes, fire: (label: string, event: Record<string, string>) => r.runner.execute(flow, id(label), 'event', event) };
+  };
+  const base = { watch: 'both', hopLimit: '3', hopWindow: '20', chatLimit: '2', chatWindow: '10', action: 'warn', message: 'Slow down', exemptGroupIds: '6' };
+  const hop = { clid: '7', reasonid: '0', ctid: '2' };
+
+  const a = flood(base);
+  for (let i = 0; i < 3; i++) await a.fire('Client Moved', hop);
+  assert.deepEqual(a.writes(), [], 'three switches are allowed');
+  await a.fire('Client Moved', { ...hop, reasonid: '1' }); // moved by someone else: not counted
+  assert.deepEqual(a.writes(), []);
+  await a.fire('Client Moved', hop);
+  assert.deepEqual(a.writes(), [['clientpoke', { clid: '7', msg: 'Slow down' }]], 'the fourth one in the window is warned');
+  await a.fire('Client Moved', { ...hop, clid: '8' });
+  assert.equal(a.writes().length, 1, 'another client has its own count');
+
+  const chat = { targetmode: '3', invokerid: '9', invokeruid: 'uid9', msg: 'x' };
+  const b = flood({ ...base, action: 'kick' });
+  for (let i = 0; i < 2; i++) await b.fire('Text Message', chat);
+  await b.fire('Text Message', { ...chat, targetmode: '2' }); // channel chat: not counted
+  await b.fire('Text Message', chat);
+  assert.deepEqual(b.writes(), [['clientkick', { clid: '9', reasonid: '5', reasonmsg: 'Slow down' }]]);
+
+  const c = flood({ ...base, action: 'ban', banMinutes: '15' });
+  for (let i = 0; i < 3; i++) await c.fire('Text Message', chat);
+  assert.deepEqual(c.writes(), [['banclient', { clid: '9', time: '900', banreason: 'Slow down' }]]);
+
+  for (const info of [[{ client_type: '0', client_servergroups: '56,6' }], [{ client_type: '1', client_servergroups: '2' }]]) {
+    const d = flood(base, info);
+    for (let i = 0; i < 4; i++) await d.fire('Client Moved', hop);
+    assert.deepEqual(d.writes(), [], `left alone: ${JSON.stringify(info)}`);
+  }
+
+  // A test run over the limit (forced) only describes the action and logs who it would be.
+  const e = flood(base);
+  const report = await e.r.runner.test(e.flow, e.id('Client Moved'), 'event', hop, undefined, new Map([[e.id('Hopping Within Limit?'), false]]));
+  assert.deepEqual(report.steps.flatMap((s) => s.effects).filter((x: any) => x.kind === 'write').map((x: any) => x.command), ['clientpoke']);
+  assert.ok(report.steps.some((s) => s.logs.some((l) => l.message === 'Anti-Flood (hopping): Spam (u1) went over 3 in 20 s')));
+  assert.deepEqual(e.writes(), []);
+
+  // Only what is watched is built.
+  const labels = (watch: string) => template('anti-flood').flowDataFactory({ ...base, watch }).nodes.filter((n: any) => n.type.startsWith('trigger')).map((n: any) => n.label);
+  assert.deepEqual(labels('both'), ['Client Moved', 'Text Message']);
+  assert.deepEqual(labels('hopping'), ['Client Moved']);
+  assert.deepEqual(labels('chat'), ['Text Message']);
 });
 
 test('Webhook -> Server Message reaches the server chat, also as a flow saved with the old targetMode "3"', async () => {

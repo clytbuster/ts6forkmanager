@@ -254,3 +254,38 @@ test('recording trigger exports and imports; its exclusion lists become inputs',
   assert.deepEqual([missing, invalid], [[], []]);
   assert.deepEqual(flowData.nodes[0].config, { recordingEvent: 'started', excludeServerGroups: '20', excludeChannels: '30' });
 });
+
+test('switch node exports and imports with its cases and case edges; a case with an id is warned about', () => {
+  const flow = {
+    nodes: [
+      { id: 'n1', type: 'trigger_event', label: 'Join', config: { eventName: 'notifycliententerview' }, x: 0, y: 0 },
+      { id: 'n2', type: 'switch', label: 'Who?', config: { cases: ['hasGroup(7)', "event.client_nickname == 'x'"] }, x: 200, y: 0 },
+      { id: 'n3', type: 'action_kick', label: 'Kick', config: {}, x: 400, y: 0 },
+    ],
+    edges: [
+      { id: 'e1', source: 'n1', sourcePort: 'out', target: 'n2', targetPort: 'in' },
+      { id: 'e2', source: 'n2', sourcePort: 'case_2', target: 'n3', targetPort: 'in' },
+      { id: 'e3', source: 'n2', sourcePort: 'else', target: 'n3', targetPort: 'in' },
+    ],
+  };
+  const { template, warnings } = flowToTemplate(flow, { name: 'Switch' });
+  assert.deepEqual(warnings.map((w) => `${w.node}:${w.field}:${w.reason}`), ['n2:cases.0:expression']);
+  const check = parseFlowTemplate(JSON.stringify(template));
+  assert.ok(check.ok, check.ok ? '' : check.errors.join('\n'));
+  const { flowData } = templateToFlowData(check.template, {});
+  assert.deepEqual(flowData.nodes[1].config, { cases: ['hasGroup(7)', "event.client_nickname == 'x'"] });
+  assert.deepEqual(flowData.edges.map((e: any) => e.sourcePort), ['out', 'case_2', 'else']);
+});
+
+test('an action\'s Retry setting survives export and import', () => {
+  const flow = {
+    nodes: [
+      { id: 'n1', type: 'trigger_webhook', label: 'Hook', config: { path: 'h' }, x: 0, y: 0 },
+      { id: 'n2', type: 'action_kick', label: 'Kick', config: { reason: 'x', retryAttempts: 3 }, x: 200, y: 0 },
+    ],
+    edges: [{ id: 'e1', source: 'n1', sourcePort: 'out', target: 'n2', targetPort: 'in' }],
+  };
+  const check = parseFlowTemplate(JSON.stringify(flowToTemplate(flow, { name: 'Retry' }).template));
+  assert.ok(check.ok, check.ok ? '' : check.errors.join('\n'));
+  assert.equal(templateToFlowData(check.template, {}).flowData.nodes[1].config.retryAttempts, 3);
+});

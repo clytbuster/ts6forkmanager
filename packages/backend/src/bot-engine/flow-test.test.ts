@@ -376,3 +376,59 @@ test('engine: every filter is listed with its result; animations are previewed w
   assert.equal(hit.animations.length, 1);
   assert.deepEqual([...forced[0]], [['c1', false]]);
 });
+
+// --- Switch ---
+
+/** Trigger -> switch with these cases -> one log node per output (case_1.., else). */
+function switchFlow(cases: string[]): FlowDefinition {
+  const outs = [...cases.map((_, i) => `case_${i + 1}`), 'else'];
+  return {
+    nodes: [trigger, node('s', 'switch', { nodeType: 'switch', cases }), ...outs.map((o) => node(o, 'log', { nodeType: 'log', level: 'info', message: o }))],
+    edges: [{ id: 'in', source: 't', target: 's' }, ...outs.map((o) => ({ id: `e-${o}`, source: 's', target: o, sourceHandle: o }))],
+  };
+}
+const CASES = ['event.n == 1', 'event.n == 2', 'event.n >= 2'];
+
+test('switch: each case takes its own output, the first true one wins, none true takes else', async () => {
+  for (const [n, out] of [['1', 'case_1'], ['2', 'case_2'], ['3', 'case_3'], ['0', 'else']]) {
+    const report = await runTest(switchFlow(CASES), { n });
+    assert.deepEqual(report.steps.map((s) => s.nodeId), ['t', 's', out], `n=${n}`);
+    assert.equal(report.steps[1].branch, out);
+    assert.equal(report.steps[1].forced, undefined);
+  }
+});
+
+test('switch: a broken case counts as false and shows why; later cases are still checked', async () => {
+  const report = await runTest(switchFlow(['event.n ==', 'event.n == 2']), { n: '2' });
+  assert.equal(report.steps[1].branch, 'case_2');
+  assert.match(report.steps[1].conditionError!, /./);
+});
+
+test('switch: a test can force any output it has; one it does not have is ignored', async () => {
+  const forced = await rig().runner.test(flowInfo(switchFlow(CASES)), 't', 'webhook', { n: '1' }, undefined, new Map([['s', 'else']]));
+  assert.deepEqual(forced.steps.map((s) => s.nodeId), ['t', 's', 'else']);
+  assert.equal(forced.steps[1].forced, true);
+  const third = await rig().runner.test(flowInfo(switchFlow(CASES)), 't', 'webhook', { n: '1' }, undefined, new Map([['s', 'case_3']]));
+  assert.equal(third.steps[1].branch, 'case_3');
+  for (const bogus of ['case_4', true] as const) {
+    const ignored = await rig().runner.test(flowInfo(switchFlow(CASES)), 't', 'webhook', { n: '1' }, undefined, new Map<string, boolean | string>([['s', bogus]]));
+    assert.equal(ignored.steps[1].branch, 'case_1', String(bogus));
+    assert.equal(ignored.steps[1].forced, undefined);
+  }
+});
+
+test('switch in a real run: only the action behind the matching case runs (positive control: it does run)', async () => {
+  const flow: FlowDefinition = {
+    nodes: [trigger, node('s', 'switch', { nodeType: 'switch', cases: ['event.n == 1', 'event.n == 2'] }),
+      node('k1', 'action', { actionType: 'kick', reasonId: 5, reasonMsg: 'one' }),
+      node('k2', 'action', { actionType: 'kick', reasonId: 5, reasonMsg: 'two' }),
+      node('k3', 'action', { actionType: 'kick', reasonId: 5, reasonMsg: 'else' })],
+    edges: [{ id: 'a', source: 't', target: 's' }, { id: 'b', source: 's', target: 'k1', sourceHandle: 'case_1' },
+      { id: 'c', source: 's', target: 'k2', sourceHandle: 'case_2' }, { id: 'd', source: 's', target: 'k3', sourceHandle: 'else' }],
+  };
+  for (const [n, reason] of [['2', 'two'], ['9', 'else']]) {
+    const r = rig();
+    await r.runner.execute(flowInfo(flow), 't', 'webhook', { clid: '3', n });
+    assert.deepEqual(r.sent.filter((c) => c.command === 'clientkick').map((c) => c.params.reasonmsg), [reason], `n=${n}`);
+  }
+});

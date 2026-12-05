@@ -80,7 +80,8 @@
       "serverAdmin": "Administrateur du serveur",
       "moderator": "Modérateur",
       "musicOperator": "Opérateur musique",
-      "custom": "Rôle personnalisé"
+      "custom": "Rôle personnalisé",
+      "portal": ""
     }
   },
   "nav": {
@@ -141,6 +142,7 @@
       "complaints": "Plaintes",
       "support": "File de support",
       "raidProtection": "Protection anti-raid",
+      "portal": "",
       "messages": "Messages",
       "serverLogs": "Logs serveur",
       "queryConsole": "Console Query",
@@ -149,11 +151,176 @@
       "advancedSettings": "Paramètres avancés",
       "musicRequestHistory": "Historique des demandes musicales",
       "botFlows": "Flux de bots",
-      "musicBots": "Bots musique"
+      "musicBots": "Bots musique",
+      "rankSystem": ""
     }
   },
   "layout": {},
+  "portal": {
+    "loading": "",
+    "notAvailableHere": "",
+    "nav": {
+      "label": ""
+    },
+    "features": {
+      "profile": {
+        "name": "",
+        "description": ""
+      },
+      "groups": {
+        "name": "",
+        "description": ""
+      },
+      "rank": {
+        "name": "",
+        "description": ""
+      }
+    },
+    "privacy": {
+      "title": "",
+      "text": ""
+    },
+    "footer": {
+      "label": "",
+      "privacy": "",
+      "imprint": ""
+    },
+    "title": "",
+    "signOut": "",
+    "notAvailable": "",
+    "signIn": {
+      "title": "",
+      "intro": "",
+      "server": "",
+      "identity": "",
+      "identityHint": "",
+      "sendCode": "",
+      "sent": "",
+      "code": "",
+      "confirm": "",
+      "back": ""
+    },
+    "profile": {
+      "online": "",
+      "offline": "",
+      "uid": "",
+      "groups": "",
+      "noGroups": "",
+      "linkedAt": ""
+    },
+    "errors": {
+      "featureOff": "",
+      "featureNotAllowed": "",
+      "tooMany": "",
+      "wrongCode": "",
+      "notAllowed": "",
+      "off": "",
+      "unreachable": "",
+      "generic": ""
+    },
+    "groups": {
+      "intro": "",
+      "limitInfo": "",
+      "none": "",
+      "temporary": "",
+      "temporaryHint": "",
+      "added": "",
+      "removed": "",
+      "alreadyIn": "",
+      "alreadyOut": "",
+      "errors": {
+        "notSelectable": "",
+        "limit": "",
+        "temporary": "",
+        "power": "",
+        "tooFast": ""
+      }
+    },
+    "rank": {
+      "notRunning": "",
+      "excluded": "",
+      "ownTitle": "",
+      "hours": "",
+      "tier": "",
+      "noTier": "",
+      "place": "",
+      "progressLabel": "",
+      "next": "",
+      "top": "",
+      "howCounted": "",
+      "leaderboard": "",
+      "leaderboardEmpty": "",
+      "you": ""
+    }
+  },
   "pages": {
+    "portalSettings": {
+      "unknownGroup": "",
+      "hosting": {
+        "title": "",
+        "public": "",
+        "proxy": "",
+        "private": "",
+        "wiki": ""
+      },
+      "legal": {
+        "title": "",
+        "hint": "",
+        "privacy": "",
+        "imprint": "",
+        "invalid": ""
+      },
+      "features": {
+        "title": "",
+        "hint": "",
+        "alwaysOn": "",
+        "on": "",
+        "groupsHint": "",
+        "more": ""
+      },
+      "intro": "",
+      "settingsTitle": "",
+      "enabled": "",
+      "address": "",
+      "groups": "",
+      "groupsHint": "",
+      "message": "",
+      "messageHint": "",
+      "messageMissingCode": "",
+      "defaultMessage": "",
+      "saved": "",
+      "linksTitle": "",
+      "noLinks": "",
+      "columns": {
+        "nickname": "",
+        "uid": "",
+        "linked": "",
+        "lastSignIn": ""
+      },
+      "unlink": "",
+      "unlinkTitle": "",
+      "unlinkDescription": "",
+      "unlinked": "",
+      "groupSelection": {
+        "title": "",
+        "hint": "",
+        "checkFailed": "",
+        "blocked": {
+          "default": "",
+          "protected": ""
+        },
+        "tooPowerful": "",
+        "max": "",
+        "maxHint": "",
+        "maxInvalid": "",
+        "rights_one": "",
+        "rights_other": ""
+      },
+      "rank": {
+        "leaderboard": "",
+        "leaderboardHint": ""
+      }
+    },
     "noServerSelected": "Aucun serveur sélectionné",
     "bans": {
       "lastNickname": "Dernier pseudo",
@@ -234,6 +401,9 @@
       "approvedBy": "Approuvé par {{user}} le {{date}}",
       "approved": "Approuvé",
       "approvalRequired": "Ce flow importé doit être approuvé par un admin : un admin doit l'activer.",
+      "confirmDeletesTitle": "",
+      "confirmDeletesDescription": "",
+      "confirmDeletesConfirm": "",
       "editFlow": "Modifier le flux",
       "newBotFlow": "Nouveau flux de bot",
       "namePlaceholder": "Mon automatisation",
@@ -272,7 +442,9 @@
         "saved": "Paramètres enregistrés",
         "saveFailed": "Impossible d'enregistrer les paramètres",
         "restoreDefaults": "Rétablir les valeurs par défaut",
-        "unsaved": "Modifications non enregistrées"
+        "unsaved": "Modifications non enregistrées",
+        "recordingPollLabel": "",
+        "recordingPollHint": ""
       },
       "querySecret_other": "{{count}} appels avec ?secret=",
       "querySecret_one": "{{count}} appel avec ?secret=",
@@ -1414,7 +1586,8 @@
       "cleanupNothing": "Le gestionnaire n'avait aucun réglage enregistré pour ce serveur.",
       "cleanupWidgets": "Ces widgets intégrés pointent encore vers le serveur supprimé et affichent une erreur tant que vous ne les modifiez ou supprimez pas : {{names}}",
       "cleanupHistory": "L'historique (journal des modifications, statistiques, journal des connexions, incidents de raid, demandes de support) reste jusqu'à la fin de sa durée de conservation.",
-      "cleanupFailed": "Le serveur est supprimé, mais le nettoyage des données du gestionnaire a échoué : {{reason}}"
+      "cleanupFailed": "Le serveur est supprimé, mais le nettoyage des données du gestionnaire a échoué : {{reason}}",
+      "cleanupRanks": ""
     },
     "snapshotCompare": {
       "title": "Comparaison de snapshot",
@@ -2325,7 +2498,8 @@
             "messages_manage": "Messages hors ligne",
             "vserver_edit": "Paramètres du serveur virtuel, message serveur",
             "music_manage": "Bots musique",
-            "bots_manage": "Flux de bots"
+            "bots_manage": "Flux de bots",
+            "ranks_manage": ""
           }
         },
         "editUserTitle": "Modifier l'utilisateur"
@@ -3617,7 +3791,8 @@
           "blocked": "Serait bloqué : {{reason}}",
           "voice": "Dirait à un bot musical : {{action}}",
           "variable": "Variable {{name}} : « {{from}} » → « {{to}} »",
-          "delay": "Attendrait {{seconds}} s (le test n'attend pas)"
+          "delay": "Attendrait {{seconds}} s (le test n'attend pas)",
+          "rankTime": ""
         },
         "note": {
           "animationManagedByEngine": "Le salon animé tourne avec son propre minuteur une fois le flux activé ; le test ne le démarre pas.",
@@ -3723,13 +3898,21 @@
         "action_supportEnqueue": "Mettre en file d'attente du support",
         "action_animatedChannel": "Salon animé",
         "condition": "Condition",
+        "rateLimit": "",
         "loop": "Boucle",
         "delay": "Délai",
         "variable": "Définir une variable",
         "log": "Journal",
         "action_generateCode": "Générer du code",
         "action_countOnlineInGroups": "Compter les connectés dans les groupes",
-        "action_listMembership": "Ajouter/retirer d’une liste"
+        "action_listMembership": "Ajouter/retirer d’une liste",
+        "trigger_recording": "",
+        "action_exclusiveGroups": "",
+        "action_serverName": "",
+        "action_inactiveChannels": "",
+        "action_inactiveClients": "",
+        "action_channelPool": "",
+        "action_rankBonus": ""
       },
       "categories": {
         "triggers": "Déclencheurs",
@@ -3766,6 +3949,7 @@
       "dontShowAgain": "Ne pas afficher ceci à l’ouverture d’un flux",
       "gotIt": "Compris",
       "flowSaved": "Flux enregistré",
+      "confirmDeletesSave": "",
       "approvalRevoked": "Flow enregistré. Ce flow importé fait maintenant autre chose : son approbation a été retirée et il a été désactivé ; un admin doit le réactiver.",
       "templateConfig": "Configurer le modèle",
       "needsSshHint": "Nécessite un accès SSH sur la connexion serveur",
@@ -3904,7 +4088,15 @@
         },
         "actionAfkMover": {
           "afkChannelIdLabel": "ID du salon AFK",
-          "exemptChannelIdsLabel": "ID de salons exemptés (séparés par des virgules)"
+          "exemptChannelIdsLabel": "ID de salons exemptés (séparés par des virgules)",
+          "mutedOnlyLabel": "",
+          "mutedOnlyOptions": {
+            "off": "",
+            "any": "",
+            "input": "",
+            "output": ""
+          },
+          "mutedOnlyHint": ""
         },
         "actionIdleKicker": {
           "kickReasonLabel": "Raison du kick",
@@ -3980,6 +4172,13 @@
           "expressionLabel": "Expression",
           "expressionHint": "Vrai → sortie verte, Faux → sortie rouge"
         },
+        "rateLimit": {
+          "keyLabel": "",
+          "keyHint": "",
+          "limitLabel": "",
+          "windowLabel": "",
+          "hint": ""
+        },
         "loop": {
           "arrayVariableLabel": "Variable tableau",
           "arrayVariableHint": "Nom d’une variable temporaire existante contenant une liste, p. ex. le résultat « Stocker comme » d’un nœud WebQuery — sans {{temp....}}",
@@ -4009,7 +4208,49 @@
         },
         "actionCountOnlineInGroups": {
           "groupIdsLabel": "ID de groupes serveur (séparés par des virgules)",
-          "excludeChannelIdsLabel": "ID des salons AFK / exclus (séparés par des virgules, optionnel)"
+          "excludeChannelIdsLabel": "ID des salons AFK / exclus (séparés par des virgules, optionnel)",
+          "storeNamesAsLabel": "",
+          "storeNamesAsHint": "",
+          "skipAwayLabel": ""
+        },
+        "actionExclusiveGroups": {
+          "groupIdsLabel": "",
+          "groupIdsHint": "",
+          "onlyTriggeringClientLabel": ""
+        },
+        "actionChannelPool": {
+          "nameTemplateLabel": "",
+          "nameTemplateHint": "",
+          "minFreeLabel": "",
+          "maxChannelsLabel": "",
+          "channelKindLabel": "",
+          "kindSemi": "",
+          "kindPermanent": "",
+          "maxClientsLabel": "",
+          "removeExtraLabel": "",
+          "hint": ""
+        },
+        "actionInactiveChannels": {
+          "parentChannelIdsLabel": "",
+          "parentChannelIdsHint": "",
+          "inactiveDaysLabel": "",
+          "protectedChannelIdsLabel": "",
+          "includePermanentLabel": "",
+          "hint": ""
+        },
+        "actionInactiveClients": {
+          "inactiveDaysLabel": "",
+          "exemptGroupIdsLabel": "",
+          "hint": ""
+        },
+        "inactiveCleanup": {
+          "dryRunLabel": "",
+          "dryRunOnHint": "",
+          "dryRunOffHint": ""
+        },
+        "actionServerName": {
+          "nameLabel": "",
+          "nameHint": ""
         },
         "actionListMembership": {
           "listNameLabel": "Nom de la liste",
@@ -4025,6 +4266,24 @@
           "warnOption": "Avertissement",
           "errorOption": "Erreur",
           "messagePlaceholder": "Client rejoint : {{event.client_nickname}}"
+        },
+        "recording": {
+          "eventLabel": "",
+          "started": "",
+          "stopped": "",
+          "excludeGroupsLabel": "",
+          "excludeChannelsLabel": "",
+          "excludeHint": "",
+          "triggerHint": ""
+        },
+        "actionRankBonus": {
+          "intro": "",
+          "clientLabel": "",
+          "clientHint": "",
+          "hoursLabel": "",
+          "hoursHint": "",
+          "reasonLabel": "",
+          "reasonPlaceholder": ""
         }
       },
       "paletteButton": "Nœuds",
@@ -4739,6 +4998,163 @@
         "openByDefaultHint": "Ne cochez rien pour autoriser tout le monde (valeur par défaut de cette commande). Sinon, seuls les groupes cochés (et tout groupe de contournement admin ci-dessus) peuvent l’utiliser.",
         "restrictedHint": "Cette commande est inutilisable par quiconque tant qu’au moins un groupe n’est pas coché ici ; la laisser décochée revient à ne pas encore l’activer. Seuls les groupes cochés (et tout groupe de contournement admin ci-dessus) peuvent l’utiliser."
       }
+    },
+    "ranks": {
+      "on": "",
+      "off": "",
+      "loadError": "",
+      "retry": "",
+      "statusTitle": "",
+      "intro": "",
+      "onlyWhileRunning": "",
+      "lastTick": "",
+      "lastError": "",
+      "groupError": "",
+      "oldFlows": {
+        "title": "",
+        "intro": "",
+        "running": "",
+        "stopped": "",
+        "nothingToTake": "",
+        "button": "",
+        "clients_one": "",
+        "clients_other": ""
+      },
+      "import": {
+        "title": "",
+        "description": "",
+        "loading": "",
+        "summary": "",
+        "notes": "",
+        "client": "",
+        "old": "",
+        "current": "",
+        "several": "",
+        "more": "",
+        "confirm": "",
+        "done": "",
+        "flowsOff_one": "",
+        "flowsOff_other": ""
+      },
+      "settingsTitle": "",
+      "enabled": "",
+      "tiers": {
+        "title": "",
+        "hint": "",
+        "hours": "",
+        "group": "",
+        "add": ""
+      },
+      "removeLowerTiers": "",
+      "removeLowerTiersHint": "",
+      "active": {
+        "title": "",
+        "hint": "",
+        "idle": "",
+        "idleHint": "",
+        "idleMinutes": "",
+        "muted": "",
+        "away": "",
+        "interval": ""
+      },
+      "multipliers": {
+        "title": "",
+        "hint": "",
+        "factor": "",
+        "add": ""
+      },
+      "exclude": {
+        "title": "",
+        "hint": ""
+      },
+      "decay": {
+        "title": "",
+        "switch": "",
+        "hint": "",
+        "days": ""
+      },
+      "remove": "",
+      "pickGroup": "",
+      "unknownGroup": "",
+      "invalid": "",
+      "save": "",
+      "cancel": "",
+      "saved": "",
+      "errors": {
+        "oldFlowsActive": "",
+        "badTierGroup": ""
+      },
+      "blockReasons": {
+        "missing": "",
+        "default": "",
+        "protected": ""
+      },
+      "ranking": {
+        "title": "",
+        "search": "",
+        "empty": "",
+        "noMatch": "",
+        "place": "",
+        "client": "",
+        "hours": "",
+        "activeHours": "",
+        "tier": "",
+        "progress": "",
+        "progressLabel": "",
+        "toNext": "",
+        "top": "",
+        "lastActive": "",
+        "correct": "",
+        "correctFor": "",
+        "prev": "",
+        "next": "",
+        "pageOf": "",
+        "offNote": ""
+      },
+      "adjust": {
+        "title": "",
+        "description": "",
+        "mode": "",
+        "add": "",
+        "set": "",
+        "addHint": "",
+        "setHint": "",
+        "reason": "",
+        "reasonHint": "",
+        "after": "",
+        "history": "",
+        "noHistory": "",
+        "confirm": "",
+        "saved": "",
+        "groupError": "",
+        "sources": {
+          "manual": "",
+          "flow-import": "",
+          "decay": "",
+          "identity-changed": "",
+          "bonus": ""
+        }
+      },
+      "bonus": {
+        "title": "",
+        "intro": "",
+        "daily": "",
+        "dailyHint": "",
+        "streak": "",
+        "streakHint": "",
+        "streakDays": "",
+        "cap": "",
+        "capHint": "",
+        "channels": "",
+        "channelsHint": "",
+        "channel": "",
+        "pickChannel": "",
+        "unknownChannel": "",
+        "addChannel": "",
+        "flowNote": ""
+      },
+      "members_one": "",
+      "members_other": ""
     }
   },
   "components": {
@@ -5171,6 +5587,13 @@
         },
         "webhookQuery": {
           "desc": "Paramètres de requête (JSON brut)"
+        },
+        "h8": "",
+        "cidRecording": {
+          "desc": ""
+        },
+        "isRecording": {
+          "desc": ""
         }
       },
       "time": {
@@ -5403,6 +5826,13 @@
   "data": {
     "botTemplates": {
       "examplePlaceholder": "p. ex. {{value}}",
+      "cleanupMode": {
+        "label": "",
+        "options": [
+          "",
+          ""
+        ]
+      },
       "categories": {
         "infoChannels": {
           "label": "Salons d’info",
@@ -5683,7 +6113,7 @@
         },
         "autoRank": {
           "name": "Auto-rang",
-          "description": "Attribue automatiquement des groupes de serveur selon le temps cumulé en ligne.",
+          "description": "",
           "fields": {
             "ranks": {
               "label": "Rangs (JSON)"
@@ -5835,6 +6265,382 @@
                 "0": "Expulser",
                 "1": "Bannir (1 h)"
               }
+            }
+          }
+        },
+        "recordingGuard": {
+          "name": "",
+          "description": "",
+          "variablesHint": [
+            "",
+            "",
+            ""
+          ],
+          "fields": {
+            "warnMessage": {
+              "label": ""
+            },
+            "notifyGroupIds": {
+              "label": ""
+            },
+            "notifyMessage": {
+              "label": ""
+            },
+            "action": {
+              "label": "",
+              "options": [
+                "",
+                ""
+              ]
+            },
+            "kickReason": {
+              "label": ""
+            },
+            "excludeGroupIds": {
+              "label": ""
+            },
+            "excludeChannelIds": {
+              "label": ""
+            }
+          }
+        },
+        "autoMoveOnConnect": {
+          "name": "",
+          "description": "",
+          "fields": {
+            "groupIds": {
+              "label": ""
+            },
+            "channelId": {
+              "label": ""
+            },
+            "onlyFromChannelId": {
+              "label": "",
+              "placeholder": ""
+            },
+            "message": {
+              "label": ""
+            }
+          }
+        },
+        "groupNotify": {
+          "name": "",
+          "description": "",
+          "variablesHint": [
+            "",
+            "",
+            ""
+          ],
+          "fields": {
+            "watchGroupIds": {
+              "label": ""
+            },
+            "notifyGroupIds": {
+              "label": ""
+            },
+            "message": {
+              "label": ""
+            }
+          }
+        },
+        "scheduledAnnouncements": {
+          "name": "",
+          "description": "",
+          "fields": {
+            "messages": {
+              "label": ""
+            },
+            "schedule": {
+              "label": "",
+              "options": [
+                "",
+                "",
+                "",
+                "",
+                "",
+                ""
+              ]
+            },
+            "mode": {
+              "label": "",
+              "options": [
+                "",
+                ""
+              ]
+            },
+            "target": {
+              "label": "",
+              "options": [
+                "",
+                ""
+              ]
+            },
+            "channelId": {
+              "label": ""
+            }
+          }
+        },
+        "stickyChannel": {
+          "name": "",
+          "description": "",
+          "fields": {
+            "groupIds": {
+              "label": ""
+            },
+            "channelId": {
+              "label": ""
+            },
+            "message": {
+              "label": ""
+            }
+          }
+        },
+        "badChannelName": {
+          "name": "",
+          "description": "",
+          "variablesHint": [
+            "",
+            "",
+            ""
+          ],
+          "fields": {
+            "badWords": {
+              "label": ""
+            },
+            "action": {
+              "label": "",
+              "options": [
+                "",
+                "",
+                ""
+              ]
+            },
+            "renameTo": {
+              "label": ""
+            },
+            "warnMessage": {
+              "label": ""
+            },
+            "notifyGroupIds": {
+              "label": ""
+            },
+            "notifyMessage": {
+              "label": ""
+            }
+          }
+        },
+        "staffOnline": {
+          "name": "",
+          "description": "",
+          "fields": {
+            "groupIds": {
+              "label": ""
+            },
+            "channelId": {
+              "label": ""
+            },
+            "skipAway": {
+              "label": "",
+              "options": [
+                "",
+                ""
+              ]
+            },
+            "excludeChannelIds": {
+              "label": ""
+            },
+            "title": {
+              "label": ""
+            },
+            "emptyText": {
+              "label": ""
+            },
+            "countInName": {
+              "label": "",
+              "options": [
+                "",
+                ""
+              ]
+            },
+            "nameTemplate": {
+              "label": ""
+            }
+          }
+        },
+        "dynamicServerName": {
+          "name": "",
+          "description": "",
+          "variablesHint": [
+            "",
+            ""
+          ],
+          "fields": {
+            "nameTemplate": {
+              "label": ""
+            },
+            "schedule": {
+              "label": "",
+              "options": [
+                "",
+                "",
+                ""
+              ]
+            }
+          }
+        },
+        "muteMover": {
+          "name": "",
+          "description": "",
+          "fields": {
+            "afkChannelId": {
+              "label": ""
+            },
+            "mutedOnly": {
+              "label": "",
+              "options": [
+                "",
+                "",
+                ""
+              ]
+            },
+            "idleThresholdSeconds": {
+              "label": ""
+            }
+          }
+        },
+        "channelPool": {
+          "name": "",
+          "description": "",
+          "fields": {
+            "parentChannelId": {
+              "label": ""
+            },
+            "nameTemplate": {
+              "label": ""
+            },
+            "minFree": {
+              "label": ""
+            },
+            "maxChannels": {
+              "label": ""
+            },
+            "channelKind": {
+              "label": "",
+              "options": [
+                "",
+                ""
+              ]
+            },
+            "maxClients": {
+              "label": ""
+            },
+            "removeExtra": {
+              "label": "",
+              "options": [
+                "",
+                ""
+              ]
+            }
+          }
+        },
+        "antiFlood": {
+          "name": "",
+          "description": "",
+          "fields": {
+            "watch": {
+              "label": "",
+              "options": [
+                "",
+                "",
+                ""
+              ]
+            },
+            "hopLimit": {
+              "label": ""
+            },
+            "hopWindow": {
+              "label": ""
+            },
+            "chatLimit": {
+              "label": ""
+            },
+            "chatWindow": {
+              "label": ""
+            },
+            "action": {
+              "label": "",
+              "options": [
+                "",
+                "",
+                ""
+              ]
+            },
+            "banMinutes": {
+              "label": ""
+            },
+            "message": {
+              "label": ""
+            },
+            "exemptGroupIds": {
+              "label": ""
+            }
+          }
+        },
+        "inactiveChannels": {
+          "name": "",
+          "description": "",
+          "fields": {
+            "parentChannelIds": {
+              "label": ""
+            },
+            "inactiveDays": {
+              "label": ""
+            },
+            "protectedChannelIds": {
+              "label": ""
+            },
+            "includePermanent": {
+              "label": "",
+              "options": [
+                "",
+                ""
+              ]
+            }
+          }
+        },
+        "inactiveClients": {
+          "name": "",
+          "description": "",
+          "fields": {
+            "inactiveDays": {
+              "label": ""
+            },
+            "exemptGroupIds": {
+              "label": ""
+            }
+          }
+        },
+        "exclusiveGroups": {
+          "name": "",
+          "description": "",
+          "fields": {
+            "groupIds": {
+              "label": ""
+            },
+            "schedule": {
+              "label": "",
+              "options": [
+                "",
+                "",
+                ""
+              ]
+            },
+            "checkOnJoin": {
+              "label": "",
+              "options": [
+                "",
+                ""
+              ]
             }
           }
         }

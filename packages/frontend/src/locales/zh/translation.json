@@ -80,7 +80,8 @@
       "serverAdmin": "服务器管理员",
       "moderator": "版主",
       "musicOperator": "音乐操作员",
-      "custom": "自定义角色"
+      "custom": "自定义角色",
+      "portal": ""
     }
   },
   "nav": {
@@ -141,6 +142,7 @@
       "complaints": "投诉",
       "support": "支持队列",
       "raidProtection": "袭击防护",
+      "portal": "",
       "messages": "消息",
       "serverLogs": "服务器日志",
       "queryConsole": "查询控制台",
@@ -149,11 +151,175 @@
       "advancedSettings": "高级设置",
       "musicRequestHistory": "点歌历史",
       "botFlows": "机器人流程",
-      "musicBots": "音乐机器人"
+      "musicBots": "音乐机器人",
+      "rankSystem": ""
     }
   },
   "layout": {},
+  "portal": {
+    "loading": "",
+    "notAvailableHere": "",
+    "nav": {
+      "label": ""
+    },
+    "features": {
+      "profile": {
+        "name": "",
+        "description": ""
+      },
+      "groups": {
+        "name": "",
+        "description": ""
+      },
+      "rank": {
+        "name": "",
+        "description": ""
+      }
+    },
+    "privacy": {
+      "title": "",
+      "text": ""
+    },
+    "footer": {
+      "label": "",
+      "privacy": "",
+      "imprint": ""
+    },
+    "title": "",
+    "signOut": "",
+    "notAvailable": "",
+    "signIn": {
+      "title": "",
+      "intro": "",
+      "server": "",
+      "identity": "",
+      "identityHint": "",
+      "sendCode": "",
+      "sent": "",
+      "code": "",
+      "confirm": "",
+      "back": ""
+    },
+    "profile": {
+      "online": "",
+      "offline": "",
+      "uid": "",
+      "groups": "",
+      "noGroups": "",
+      "linkedAt": ""
+    },
+    "errors": {
+      "featureOff": "",
+      "featureNotAllowed": "",
+      "tooMany": "",
+      "wrongCode": "",
+      "notAllowed": "",
+      "off": "",
+      "unreachable": "",
+      "generic": ""
+    },
+    "groups": {
+      "intro": "",
+      "limitInfo": "",
+      "none": "",
+      "temporary": "",
+      "temporaryHint": "",
+      "added": "",
+      "removed": "",
+      "alreadyIn": "",
+      "alreadyOut": "",
+      "errors": {
+        "notSelectable": "",
+        "limit": "",
+        "temporary": "",
+        "power": "",
+        "tooFast": ""
+      }
+    },
+    "rank": {
+      "notRunning": "",
+      "excluded": "",
+      "ownTitle": "",
+      "hours": "",
+      "tier": "",
+      "noTier": "",
+      "place": "",
+      "progressLabel": "",
+      "next": "",
+      "top": "",
+      "howCounted": "",
+      "leaderboard": "",
+      "leaderboardEmpty": "",
+      "you": ""
+    }
+  },
   "pages": {
+    "portalSettings": {
+      "unknownGroup": "",
+      "hosting": {
+        "title": "",
+        "public": "",
+        "proxy": "",
+        "private": "",
+        "wiki": ""
+      },
+      "legal": {
+        "title": "",
+        "hint": "",
+        "privacy": "",
+        "imprint": "",
+        "invalid": ""
+      },
+      "features": {
+        "title": "",
+        "hint": "",
+        "alwaysOn": "",
+        "on": "",
+        "groupsHint": "",
+        "more": ""
+      },
+      "intro": "",
+      "settingsTitle": "",
+      "enabled": "",
+      "address": "",
+      "groups": "",
+      "groupsHint": "",
+      "message": "",
+      "messageHint": "",
+      "messageMissingCode": "",
+      "defaultMessage": "",
+      "saved": "",
+      "linksTitle": "",
+      "noLinks": "",
+      "columns": {
+        "nickname": "",
+        "uid": "",
+        "linked": "",
+        "lastSignIn": ""
+      },
+      "unlink": "",
+      "unlinkTitle": "",
+      "unlinkDescription": "",
+      "unlinked": "",
+      "groupSelection": {
+        "title": "",
+        "hint": "",
+        "checkFailed": "",
+        "blocked": {
+          "default": "",
+          "protected": ""
+        },
+        "tooPowerful": "",
+        "max": "",
+        "maxHint": "",
+        "maxInvalid": "",
+        "rights_other": ""
+      },
+      "rank": {
+        "leaderboard": "",
+        "leaderboardHint": ""
+      }
+    },
     "noServerSelected": "未选择服务器",
     "bans": {
       "lastNickname": "最后昵称",
@@ -234,6 +400,9 @@
       "approvedBy": "由 {{user}} 于 {{date}} 批准",
       "approved": "已批准",
       "approvalRequired": "此导入的流程需要管理员批准：需由管理员开启。",
+      "confirmDeletesTitle": "",
+      "confirmDeletesDescription": "",
+      "confirmDeletesConfirm": "",
       "editFlow": "编辑流程",
       "newBotFlow": "新建机器人流程",
       "namePlaceholder": "我的自动化",
@@ -272,7 +441,9 @@
         "saved": "设置已保存",
         "saveFailed": "无法保存设置",
         "restoreDefaults": "恢复默认",
-        "unsaved": "未保存的更改"
+        "unsaved": "未保存的更改",
+        "recordingPollLabel": "",
+        "recordingPollHint": ""
       },
       "querySecret_other": "{{count}} 次带 ?secret= 的调用",
       "dropped_other": "24 小时内丢弃 {{count}} 次触发"
@@ -1393,7 +1564,8 @@
       "cleanupNothing": "管理器没有为这台服务器保存过任何设置。",
       "cleanupWidgets": "以下嵌入组件仍指向已删除的服务器，在你编辑或删除它们之前会一直显示错误：{{names}}",
       "cleanupHistory": "历史记录（变更日志、统计、连接日志、袭击事件、支持请求）会保留到各自的保留时长结束。",
-      "cleanupFailed": "服务器已删除，但清理管理器为其保存的数据时失败：{{reason}}"
+      "cleanupFailed": "服务器已删除，但清理管理器为其保存的数据时失败：{{reason}}",
+      "cleanupRanks": ""
     },
     "snapshotCompare": {
       "title": "快照对比",
@@ -2273,7 +2445,8 @@
             "messages_manage": "离线消息",
             "vserver_edit": "虚拟服务器设置、服务器消息",
             "music_manage": "音乐机器人",
-            "bots_manage": "机器人流程"
+            "bots_manage": "机器人流程",
+            "ranks_manage": ""
           }
         },
         "editUserTitle": "编辑用户"
@@ -3511,7 +3684,8 @@
           "blocked": "本会被阻止：{{reason}}",
           "voice": "将告知音乐机器人：{{action}}",
           "variable": "变量 {{name}}：“{{from}}” → “{{to}}”",
-          "delay": "将等待 {{seconds}} 秒（测试不会等待）"
+          "delay": "将等待 {{seconds}} 秒（测试不会等待）",
+          "rankTime": ""
         },
         "note": {
           "animationManagedByEngine": "流程开启后动画频道按自己的定时器运行；测试不会启动它。",
@@ -3612,13 +3786,21 @@
         "action_supportEnqueue": "等待支持",
         "action_animatedChannel": "动画频道",
         "condition": "条件",
+        "rateLimit": "",
         "loop": "循环",
         "delay": "延迟",
         "variable": "设置变量",
         "log": "日志",
         "action_generateCode": "生成代码",
         "action_countOnlineInGroups": "按分组统计在线",
-        "action_listMembership": "列表添加/移除"
+        "action_listMembership": "列表添加/移除",
+        "trigger_recording": "",
+        "action_exclusiveGroups": "",
+        "action_serverName": "",
+        "action_inactiveChannels": "",
+        "action_inactiveClients": "",
+        "action_channelPool": "",
+        "action_rankBonus": ""
       },
       "categories": {
         "triggers": "触发器",
@@ -3655,6 +3837,7 @@
       "dontShowAgain": "打开流程时不再显示",
       "gotIt": "知道了",
       "flowSaved": "流程已保存",
+      "confirmDeletesSave": "",
       "approvalRevoked": "流程已保存。此导入的流程现在做了别的事，因此批准已撤销并被关闭；需要管理员重新开启。",
       "templateConfig": "配置模板",
       "needsSshHint": "需要服务器连接的 SSH 登录",
@@ -3792,7 +3975,15 @@
         },
         "actionAfkMover": {
           "afkChannelIdLabel": "挂机频道 ID",
-          "exemptChannelIdsLabel": "豁免频道 ID（逗号分隔）"
+          "exemptChannelIdsLabel": "豁免频道 ID（逗号分隔）",
+          "mutedOnlyLabel": "",
+          "mutedOnlyOptions": {
+            "off": "",
+            "any": "",
+            "input": "",
+            "output": ""
+          },
+          "mutedOnlyHint": ""
         },
         "actionIdleKicker": {
           "kickReasonLabel": "踢出原因",
@@ -3868,6 +4059,13 @@
           "expressionLabel": "表达式",
           "expressionHint": "真 → 绿色输出，假 → 红色输出"
         },
+        "rateLimit": {
+          "keyLabel": "",
+          "keyHint": "",
+          "limitLabel": "",
+          "windowLabel": "",
+          "hint": ""
+        },
         "loop": {
           "arrayVariableLabel": "数组变量",
           "arrayVariableHint": "保存列表的现有临时变量名，例如网页查询节点的“保存为”结果 — 不含 {{temp....}}",
@@ -3897,7 +4095,49 @@
         },
         "actionCountOnlineInGroups": {
           "groupIdsLabel": "服务器分组 ID（逗号分隔）",
-          "excludeChannelIdsLabel": "挂机 / 排除频道 ID（逗号分隔，可选）"
+          "excludeChannelIdsLabel": "挂机 / 排除频道 ID（逗号分隔，可选）",
+          "storeNamesAsLabel": "",
+          "storeNamesAsHint": "",
+          "skipAwayLabel": ""
+        },
+        "actionExclusiveGroups": {
+          "groupIdsLabel": "",
+          "groupIdsHint": "",
+          "onlyTriggeringClientLabel": ""
+        },
+        "actionChannelPool": {
+          "nameTemplateLabel": "",
+          "nameTemplateHint": "",
+          "minFreeLabel": "",
+          "maxChannelsLabel": "",
+          "channelKindLabel": "",
+          "kindSemi": "",
+          "kindPermanent": "",
+          "maxClientsLabel": "",
+          "removeExtraLabel": "",
+          "hint": ""
+        },
+        "actionInactiveChannels": {
+          "parentChannelIdsLabel": "",
+          "parentChannelIdsHint": "",
+          "inactiveDaysLabel": "",
+          "protectedChannelIdsLabel": "",
+          "includePermanentLabel": "",
+          "hint": ""
+        },
+        "actionInactiveClients": {
+          "inactiveDaysLabel": "",
+          "exemptGroupIdsLabel": "",
+          "hint": ""
+        },
+        "inactiveCleanup": {
+          "dryRunLabel": "",
+          "dryRunOnHint": "",
+          "dryRunOffHint": ""
+        },
+        "actionServerName": {
+          "nameLabel": "",
+          "nameHint": ""
         },
         "actionListMembership": {
           "listNameLabel": "列表名称",
@@ -3913,6 +4153,24 @@
           "warnOption": "警告",
           "errorOption": "错误",
           "messagePlaceholder": "客户端加入：{{event.client_nickname}}"
+        },
+        "recording": {
+          "eventLabel": "",
+          "started": "",
+          "stopped": "",
+          "excludeGroupsLabel": "",
+          "excludeChannelsLabel": "",
+          "excludeHint": "",
+          "triggerHint": ""
+        },
+        "actionRankBonus": {
+          "intro": "",
+          "clientLabel": "",
+          "clientHint": "",
+          "hoursLabel": "",
+          "hoursHint": "",
+          "reasonLabel": "",
+          "reasonPlaceholder": ""
         }
       },
       "paletteButton": "节点",
@@ -4603,6 +4861,160 @@
         "openByDefaultHint": "全部不勾选表示允许所有人（该命令的默认）。否则只有勾选的分组（以及上方任何管理员豁免分组）可以使用。",
         "restrictedHint": "在至少勾选一个分组之前，任何人都无法使用此命令 - 不勾选等同于尚未启用。只有勾选的分组（以及上方任何管理员豁免分组）可以使用。"
       }
+    },
+    "ranks": {
+      "on": "",
+      "off": "",
+      "loadError": "",
+      "retry": "",
+      "statusTitle": "",
+      "intro": "",
+      "onlyWhileRunning": "",
+      "lastTick": "",
+      "lastError": "",
+      "groupError": "",
+      "oldFlows": {
+        "title": "",
+        "intro": "",
+        "running": "",
+        "stopped": "",
+        "nothingToTake": "",
+        "button": "",
+        "clients_other": ""
+      },
+      "import": {
+        "title": "",
+        "description": "",
+        "loading": "",
+        "summary": "",
+        "notes": "",
+        "client": "",
+        "old": "",
+        "current": "",
+        "several": "",
+        "more": "",
+        "confirm": "",
+        "done": "",
+        "flowsOff_other": ""
+      },
+      "settingsTitle": "",
+      "enabled": "",
+      "tiers": {
+        "title": "",
+        "hint": "",
+        "hours": "",
+        "group": "",
+        "add": ""
+      },
+      "removeLowerTiers": "",
+      "removeLowerTiersHint": "",
+      "active": {
+        "title": "",
+        "hint": "",
+        "idle": "",
+        "idleHint": "",
+        "idleMinutes": "",
+        "muted": "",
+        "away": "",
+        "interval": ""
+      },
+      "multipliers": {
+        "title": "",
+        "hint": "",
+        "factor": "",
+        "add": ""
+      },
+      "exclude": {
+        "title": "",
+        "hint": ""
+      },
+      "decay": {
+        "title": "",
+        "switch": "",
+        "hint": "",
+        "days": ""
+      },
+      "remove": "",
+      "pickGroup": "",
+      "unknownGroup": "",
+      "invalid": "",
+      "save": "",
+      "cancel": "",
+      "saved": "",
+      "errors": {
+        "oldFlowsActive": "",
+        "badTierGroup": ""
+      },
+      "blockReasons": {
+        "missing": "",
+        "default": "",
+        "protected": ""
+      },
+      "ranking": {
+        "title": "",
+        "search": "",
+        "empty": "",
+        "noMatch": "",
+        "place": "",
+        "client": "",
+        "hours": "",
+        "activeHours": "",
+        "tier": "",
+        "progress": "",
+        "progressLabel": "",
+        "toNext": "",
+        "top": "",
+        "lastActive": "",
+        "correct": "",
+        "correctFor": "",
+        "prev": "",
+        "next": "",
+        "pageOf": "",
+        "offNote": ""
+      },
+      "adjust": {
+        "title": "",
+        "description": "",
+        "mode": "",
+        "add": "",
+        "set": "",
+        "addHint": "",
+        "setHint": "",
+        "reason": "",
+        "reasonHint": "",
+        "after": "",
+        "history": "",
+        "noHistory": "",
+        "confirm": "",
+        "saved": "",
+        "groupError": "",
+        "sources": {
+          "manual": "",
+          "flow-import": "",
+          "decay": "",
+          "identity-changed": "",
+          "bonus": ""
+        }
+      },
+      "bonus": {
+        "title": "",
+        "intro": "",
+        "daily": "",
+        "dailyHint": "",
+        "streak": "",
+        "streakHint": "",
+        "streakDays": "",
+        "cap": "",
+        "capHint": "",
+        "channels": "",
+        "channelsHint": "",
+        "channel": "",
+        "pickChannel": "",
+        "unknownChannel": "",
+        "addChannel": "",
+        "flowNote": ""
+      },
+      "members_other": ""
     }
   },
   "components": {
@@ -5034,6 +5446,13 @@
         },
         "webhookQuery": {
           "desc": "查询参数（原始 JSON）"
+        },
+        "h8": "",
+        "cidRecording": {
+          "desc": ""
+        },
+        "isRecording": {
+          "desc": ""
         }
       },
       "time": {
@@ -5266,6 +5685,13 @@
   "data": {
     "botTemplates": {
       "examplePlaceholder": "",
+      "cleanupMode": {
+        "label": "",
+        "options": [
+          "",
+          ""
+        ]
+      },
       "categories": {
         "infoChannels": {
           "label": "信息频道",
@@ -5546,7 +5972,7 @@
         },
         "autoRank": {
           "name": "自动排名",
-          "description": "根据累计在线时长自动分配服务器分组。",
+          "description": "",
           "fields": {
             "ranks": {
               "label": "排名（JSON）"
@@ -5698,6 +6124,382 @@
                 "0": "踢出",
                 "1": "封禁（1 小时）"
               }
+            }
+          }
+        },
+        "recordingGuard": {
+          "name": "",
+          "description": "",
+          "variablesHint": [
+            "",
+            "",
+            ""
+          ],
+          "fields": {
+            "warnMessage": {
+              "label": ""
+            },
+            "notifyGroupIds": {
+              "label": ""
+            },
+            "notifyMessage": {
+              "label": ""
+            },
+            "action": {
+              "label": "",
+              "options": [
+                "",
+                ""
+              ]
+            },
+            "kickReason": {
+              "label": ""
+            },
+            "excludeGroupIds": {
+              "label": ""
+            },
+            "excludeChannelIds": {
+              "label": ""
+            }
+          }
+        },
+        "autoMoveOnConnect": {
+          "name": "",
+          "description": "",
+          "fields": {
+            "groupIds": {
+              "label": ""
+            },
+            "channelId": {
+              "label": ""
+            },
+            "onlyFromChannelId": {
+              "label": "",
+              "placeholder": ""
+            },
+            "message": {
+              "label": ""
+            }
+          }
+        },
+        "groupNotify": {
+          "name": "",
+          "description": "",
+          "variablesHint": [
+            "",
+            "",
+            ""
+          ],
+          "fields": {
+            "watchGroupIds": {
+              "label": ""
+            },
+            "notifyGroupIds": {
+              "label": ""
+            },
+            "message": {
+              "label": ""
+            }
+          }
+        },
+        "scheduledAnnouncements": {
+          "name": "",
+          "description": "",
+          "fields": {
+            "messages": {
+              "label": ""
+            },
+            "schedule": {
+              "label": "",
+              "options": [
+                "",
+                "",
+                "",
+                "",
+                "",
+                ""
+              ]
+            },
+            "mode": {
+              "label": "",
+              "options": [
+                "",
+                ""
+              ]
+            },
+            "target": {
+              "label": "",
+              "options": [
+                "",
+                ""
+              ]
+            },
+            "channelId": {
+              "label": ""
+            }
+          }
+        },
+        "stickyChannel": {
+          "name": "",
+          "description": "",
+          "fields": {
+            "groupIds": {
+              "label": ""
+            },
+            "channelId": {
+              "label": ""
+            },
+            "message": {
+              "label": ""
+            }
+          }
+        },
+        "badChannelName": {
+          "name": "",
+          "description": "",
+          "variablesHint": [
+            "",
+            "",
+            ""
+          ],
+          "fields": {
+            "badWords": {
+              "label": ""
+            },
+            "action": {
+              "label": "",
+              "options": [
+                "",
+                "",
+                ""
+              ]
+            },
+            "renameTo": {
+              "label": ""
+            },
+            "warnMessage": {
+              "label": ""
+            },
+            "notifyGroupIds": {
+              "label": ""
+            },
+            "notifyMessage": {
+              "label": ""
+            }
+          }
+        },
+        "staffOnline": {
+          "name": "",
+          "description": "",
+          "fields": {
+            "groupIds": {
+              "label": ""
+            },
+            "channelId": {
+              "label": ""
+            },
+            "skipAway": {
+              "label": "",
+              "options": [
+                "",
+                ""
+              ]
+            },
+            "excludeChannelIds": {
+              "label": ""
+            },
+            "title": {
+              "label": ""
+            },
+            "emptyText": {
+              "label": ""
+            },
+            "countInName": {
+              "label": "",
+              "options": [
+                "",
+                ""
+              ]
+            },
+            "nameTemplate": {
+              "label": ""
+            }
+          }
+        },
+        "dynamicServerName": {
+          "name": "",
+          "description": "",
+          "variablesHint": [
+            "",
+            ""
+          ],
+          "fields": {
+            "nameTemplate": {
+              "label": ""
+            },
+            "schedule": {
+              "label": "",
+              "options": [
+                "",
+                "",
+                ""
+              ]
+            }
+          }
+        },
+        "muteMover": {
+          "name": "",
+          "description": "",
+          "fields": {
+            "afkChannelId": {
+              "label": ""
+            },
+            "mutedOnly": {
+              "label": "",
+              "options": [
+                "",
+                "",
+                ""
+              ]
+            },
+            "idleThresholdSeconds": {
+              "label": ""
+            }
+          }
+        },
+        "channelPool": {
+          "name": "",
+          "description": "",
+          "fields": {
+            "parentChannelId": {
+              "label": ""
+            },
+            "nameTemplate": {
+              "label": ""
+            },
+            "minFree": {
+              "label": ""
+            },
+            "maxChannels": {
+              "label": ""
+            },
+            "channelKind": {
+              "label": "",
+              "options": [
+                "",
+                ""
+              ]
+            },
+            "maxClients": {
+              "label": ""
+            },
+            "removeExtra": {
+              "label": "",
+              "options": [
+                "",
+                ""
+              ]
+            }
+          }
+        },
+        "antiFlood": {
+          "name": "",
+          "description": "",
+          "fields": {
+            "watch": {
+              "label": "",
+              "options": [
+                "",
+                "",
+                ""
+              ]
+            },
+            "hopLimit": {
+              "label": ""
+            },
+            "hopWindow": {
+              "label": ""
+            },
+            "chatLimit": {
+              "label": ""
+            },
+            "chatWindow": {
+              "label": ""
+            },
+            "action": {
+              "label": "",
+              "options": [
+                "",
+                "",
+                ""
+              ]
+            },
+            "banMinutes": {
+              "label": ""
+            },
+            "message": {
+              "label": ""
+            },
+            "exemptGroupIds": {
+              "label": ""
+            }
+          }
+        },
+        "inactiveChannels": {
+          "name": "",
+          "description": "",
+          "fields": {
+            "parentChannelIds": {
+              "label": ""
+            },
+            "inactiveDays": {
+              "label": ""
+            },
+            "protectedChannelIds": {
+              "label": ""
+            },
+            "includePermanent": {
+              "label": "",
+              "options": [
+                "",
+                ""
+              ]
+            }
+          }
+        },
+        "inactiveClients": {
+          "name": "",
+          "description": "",
+          "fields": {
+            "inactiveDays": {
+              "label": ""
+            },
+            "exemptGroupIds": {
+              "label": ""
+            }
+          }
+        },
+        "exclusiveGroups": {
+          "name": "",
+          "description": "",
+          "fields": {
+            "groupIds": {
+              "label": ""
+            },
+            "schedule": {
+              "label": "",
+              "options": [
+                "",
+                "",
+                ""
+              ]
+            },
+            "checkOnJoin": {
+              "label": "",
+              "options": [
+                "",
+                ""
+              ]
             }
           }
         }

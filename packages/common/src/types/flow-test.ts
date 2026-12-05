@@ -29,13 +29,14 @@ export type FlowTestEffect =
 export type FlowTestNote =
   | 'animationManagedByEngine' // Animated Channel runs on its own timer, not in a flow run
   | 'rankCheckCapped' // the test asked for at most FLOW_TEST_RANK_CHECK_MAX clients' clientinfo
-  | 'responseUnknown'; // an HTTP answer a later node may need was not fetched
+  | 'responseUnknown' // an HTTP answer a later node may need was not fetched
+  | 'retryNotRun'; // the action failed with an error a real run would try again (Retry setting); a test does not
 
 export interface FlowTestStep {
   nodeId: string;
   nodeType: string;
   label: string;
-  /** Handle this node continued on: 'true'/'false' (condition), 'error' (failed action with an error branch). */
+  /** Handle this node continued on: 'true'/'false' (condition), 'case_N'/'else' (switch), 'error' (failed action with an error branch). */
   branch?: string;
   /** Loop iteration (0-based) of the innermost loop this step ran in. */
   iteration?: number;

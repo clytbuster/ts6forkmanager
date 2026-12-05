@@ -16,13 +16,13 @@ export interface FlowEdge {
   id: string;
   source: string;
   target: string;
-  sourceHandle?: string; // 'true' | 'false' for condition nodes
+  sourceHandle?: string; // 'true' | 'false' for condition nodes, 'case_N' | 'else' for switch nodes
   label?: string;
 }
 
-export type NodeType = 'trigger' | 'action' | 'condition' | 'delay' | 'variable' | 'log' | 'loop';
+export type NodeType = 'trigger' | 'action' | 'condition' | 'delay' | 'variable' | 'log' | 'loop' | 'rateLimit' | 'switch';
 
-export type NodeData = TriggerNodeData | ActionNodeData | ConditionNodeData | DelayNodeData | VariableNodeData | LogNodeData | LoopNodeData;
+export type NodeData = TriggerNodeData | ActionNodeData | ConditionNodeData | DelayNodeData | VariableNodeData | LogNodeData | LoopNodeData | RateLimitNodeData | SwitchNodeData;
 
 // --- Trigger Types ---
 export type TriggerNodeData =
@@ -121,6 +121,27 @@ export type ActionNodeData =
   | InactiveClientsActionData
   | RankBonusActionData
   | ChannelPoolActionData;
+
+/** Most attempts the "Retry" setting of an action allows (1 = no retry). */
+export const RETRY_MAX_ATTEMPTS = 5;
+
+/**
+ * Editor node types whose action can be retried: one step against one target. Bulk, smart and
+ * voice actions are left out - a retry would redo the part they had already done.
+ */
+export const RETRY_EDITOR_TYPES: readonly string[] = [
+  'action_message', 'action_poke', 'action_kick', 'action_ban', 'action_move',
+  'action_channelCreate', 'action_channelEdit', 'action_channelDelete', 'action_groupAdd', 'action_groupRemove',
+  'action_webquery', 'action_webhook', 'action_httpRequest',
+];
+
+/**
+ * On an action node of a RETRY_EDITOR_TYPES type: attempts in all, 2-RETRY_MAX_ATTEMPTS (absent = 1,
+ * no retry). Only transient failures are tried again; the last one takes the error output.
+ */
+export interface RetrySetting {
+  retryAttempts?: number;
+}
 
 /**
  * Gives (or, negative, takes away) rank-system time to one client (roadmap #38/#39 stage 3). Only while
@@ -407,6 +428,34 @@ export interface ConditionNodeData {
   nodeType: 'condition';
   label: string;
   expression: string;
+}
+
+// --- Rate Limit ---
+/**
+ * Lets at most `limit` runs per `windowSeconds` through, counted per `key` (a template, e.g.
+ * {{event.invokeruid}}; empty = one counter for the node). Output 'true' = within the limit,
+ * 'false' = over it. Counted in memory, so a backend restart starts the counts afresh.
+ */
+export interface RateLimitNodeData {
+  nodeType: 'rateLimit';
+  label: string;
+  key: string;
+  limit: number;
+  windowSeconds: number;
+}
+
+// --- Switch ---
+/** Most cases a Switch node can have (plus its 'else' output). */
+export const SWITCH_MAX_CASES = 10;
+
+/**
+ * Checks `cases` in order (expressions in the Condition node's format) and continues on the
+ * output of the first true one, 'case_1' .. 'case_N'; with none true, on 'else'.
+ */
+export interface SwitchNodeData {
+  nodeType: 'switch';
+  label: string;
+  cases: string[];
 }
 
 // --- Delay ---

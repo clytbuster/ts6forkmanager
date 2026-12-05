@@ -396,8 +396,8 @@ export class BotEngine {
   async testFlow(
     flow: { id: number; name: string; serverConfigId: number; virtualServerId: number },
     rawFlowData: unknown, triggerNodeId: string | undefined, sample: Record<string, string>,
-    /** Condition node id -> the branch it takes in this test, whatever its expression says. */
-    forceBranches: Record<string, boolean> = {},
+    /** Condition node id -> true/false, switch node id -> 'case_N'/'else': the branch it takes in this test, whatever its expressions say. */
+    forceBranches: Record<string, boolean | string> = {},
   ): Promise<FlowTestReport> {
     let flowData: FlowDefinition;
     try {

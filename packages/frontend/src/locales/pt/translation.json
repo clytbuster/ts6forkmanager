@@ -80,7 +80,8 @@
       "serverAdmin": "Administrador do servidor",
       "moderator": "Moderador",
       "musicOperator": "Operador de música",
-      "custom": "Função personalizada"
+      "custom": "Função personalizada",
+      "portal": "Portal de autoatendimento"
     }
   },
   "nav": {
@@ -141,6 +142,7 @@
       "complaints": "Reclamações",
       "support": "Fila de suporte",
       "raidProtection": "Proteção contra flood",
+      "portal": "Portal de autoatendimento",
       "messages": "Mensagens",
       "serverLogs": "Logs do servidor",
       "queryConsole": "Console de query",
@@ -149,11 +151,176 @@
       "advancedSettings": "Configurações avançadas",
       "musicRequestHistory": "Histórico de pedidos de música",
       "botFlows": "Fluxos de bot",
-      "musicBots": "Bots de música"
+      "musicBots": "Bots de música",
+      "rankSystem": "Sistema de ranking"
     }
   },
   "layout": {},
+  "portal": {
+    "loading": "Carregando…",
+    "notAvailableHere": "Esta função não está disponível para você ou não existe.",
+    "nav": {
+      "label": "Funções do portal"
+    },
+    "features": {
+      "profile": {
+        "name": "Meu perfil",
+        "description": "Apelido, estado online, grupos de servidor e ID único."
+      },
+      "groups": {
+        "name": "Grupos",
+        "description": "Atribua a si mesmo os grupos de servidor que o administrador deixou selecionáveis, e remova-os quando quiser."
+      },
+      "rank": {
+        "name": "Classificação",
+        "description": "Os usuários veem o próprio tempo ativo, o nível deles e quanto falta para o próximo; opcionalmente, os 10 primeiros."
+      }
+    },
+    "privacy": {
+      "title": "Privacidade",
+      "text": "Ao entrar, o servidor envia o código para você como mensagem privada no TeamSpeak. O operador deste portal guarda o seu ID único, o seu apelido, o seu ID do banco de dados no servidor TeamSpeak, e quando você se vinculou e quando entrou pela última vez. O navegador mantém o login até você sair, assim como o idioma; nenhum cookie é gravado."
+    },
+    "footer": {
+      "label": "Informações do operador",
+      "privacy": "Política de privacidade",
+      "imprint": "Aviso legal"
+    },
+    "title": "Portal de autoatendimento",
+    "signOut": "Sair",
+    "notAvailable": "O portal de autoatendimento não está disponível neste servidor.",
+    "signIn": {
+      "title": "Entre com a sua identidade do TeamSpeak",
+      "intro": "Continue conectado ao servidor TeamSpeak. Você receberá um código de uso único como mensagem privada no TeamSpeak.",
+      "server": "Servidor",
+      "identity": "Apelido ou ID único",
+      "identityHint": "Seu apelido atual no servidor (exatamente como aparece) ou seu ID único.",
+      "sendCode": "Enviar código",
+      "sent": "Se esta identidade estiver online no servidor e puder usar o portal, ela acaba de receber uma mensagem privada com um código. Não chegou nada? Conecte-se ao servidor e tente novamente.",
+      "code": "Código da mensagem privada",
+      "confirm": "Entrar",
+      "back": "Voltar"
+    },
+    "profile": {
+      "online": "Online",
+      "offline": "Offline",
+      "uid": "ID único",
+      "groups": "Grupos de servidor",
+      "noGroups": "Nenhum",
+      "linkedAt": "Vinculado desde"
+    },
+    "errors": {
+      "featureOff": "Esta função está desativada.",
+      "featureNotAllowed": "Seus grupos de servidor não dão acesso a esta função.",
+      "tooMany": "Tentativas demais. Aguarde alguns minutos.",
+      "wrongCode": "O código está errado ou não é mais válido. Solicite um novo, se necessário.",
+      "notAllowed": "Seus grupos de servidor não dão acesso ao portal.",
+      "off": "O portal está desativado neste servidor.",
+      "unreachable": "O servidor TeamSpeak não pode ser acessado agora. Tente novamente mais tarde.",
+      "generic": "Algo deu errado. Tente novamente."
+    },
+    "groups": {
+      "intro": "Ative um grupo para entrar nele e desative para sair. O TeamSpeak mostra a mudança imediatamente.",
+      "limitInfo": "Você tem {{held}} de no máximo {{max}} destes grupos.",
+      "none": "No momento, não há grupos para escolher aqui.",
+      "temporary": "Expira",
+      "temporaryHint": "Um grupo marcado como \"Expira\" foi concedido a você por tempo limitado e termina sozinho; não pode ser removido aqui.",
+      "added": "Agora você está em \"{{name}}\".",
+      "removed": "Você saiu de \"{{name}}\".",
+      "alreadyIn": "Você já estava em \"{{name}}\".",
+      "alreadyOut": "Você já não estava em \"{{name}}\".",
+      "errors": {
+        "notSelectable": "Este grupo não pode mais ser escolhido aqui.",
+        "limit": "Você já tem {{max}} destes grupos. Saia de um deles antes.",
+        "temporary": "Este grupo expira sozinho e não pode ser removido aqui.",
+        "power": "Este grupo não pode ser concedido agora. Peça a um administrador.",
+        "tooFast": "Mudanças demais: no máximo {{max}} por minuto. Aguarde um momento."
+      }
+    },
+    "rank": {
+      "notRunning": "O tempo não está sendo contado neste servidor agora.",
+      "excluded": "Os seus grupos de servidor não fazem parte do ranking.",
+      "ownTitle": "Seu tempo",
+      "hours": "{{hours}} horas",
+      "tier": "Seu nível: {{name}}",
+      "noTier": "Ainda sem nível",
+      "place": "posição {{place}}",
+      "progressLabel": "Progresso até {{name}}",
+      "next": "{{hours}} h até {{name}}",
+      "top": "Você chegou ao nível mais alto.",
+      "howCounted": "Só conta o tempo ativo: o tempo em que você fica ocioso por muito tempo, mutado ou ausente pode não contar neste servidor.",
+      "leaderboard": "Os 10 primeiros",
+      "leaderboardEmpty": "Ninguém tem tempo contado ainda.",
+      "you": "você"
+    }
+  },
   "pages": {
+    "portalSettings": {
+      "unknownGroup": "Grupo #{{id}} (não existe mais no servidor)",
+      "hosting": {
+        "title": "Acessível para todos",
+        "public": "Qualquer pessoa que consiga acessar o endereço deste gerenciador pode abrir o portal e a página de login. A página de login lista apenas os servidores virtuais com o portal ativado.",
+        "proxy": "Os limites de tentativas de login são contados por endereço do visitante. Atrás de um proxy reverso, TRUST_PROXY precisa corresponder à sua configuração (verifique em Configurações → Rede); caso contrário, todos os usuários compartilham um limite e se bloqueiam mutuamente.",
+        "private": "Para manter a interface de administração fora da internet, o proxy pode deixar passar de fora apenas o portal.",
+        "wiki": "Como fazer, na wiki"
+      },
+      "legal": {
+        "title": "Links para os seus usuários",
+        "hint": "Opcional. Exibido no rodapé de todas as páginas do portal, por exemplo a sua política de privacidade e o aviso legal.",
+        "privacy": "Política de privacidade (endereço)",
+        "imprint": "Aviso legal (endereço)",
+        "invalid": "Digite um endereço completo começando com https:// ou http://."
+      },
+      "features": {
+        "title": "Funções",
+        "hint": "Quais funções do portal estão ativas e para quem. Novas funções começam desativadas.",
+        "alwaysOn": "Sempre ativa",
+        "on": "Ativa",
+        "groupsHint": "Somente para membros dos grupos de servidor marcados. Nada marcado = todos que podem entrar.",
+        "more": "Outras funções aparecem aqui conforme forem chegando."
+      },
+      "intro": "Uma área opcional para usuários comuns do TeamSpeak, separada desta interface de administração. O usuário entra com a identidade dele no TeamSpeak: o portal envia um código de uso único como mensagem privada para cada conexão dessa identidade, por isso o usuário precisa estar online. Usuários conectados veem apenas os próprios dados e nunca acessam a interface de administração.",
+      "settingsTitle": "Configurações deste servidor virtual",
+      "enabled": "Portal ativado",
+      "address": "Endereço para os seus usuários:",
+      "groups": "Quem pode entrar",
+      "groupsHint": "Somente membros dos grupos de servidor marcados. Nada marcado = toda identidade deste servidor virtual.",
+      "message": "Mensagem com o código",
+      "messageHint": "Enviada como mensagem privada no TeamSpeak; {{placeholder}} é substituído pelo código. O remetente é o apelido do login de query desta conexão.",
+      "messageMissingCode": "A mensagem precisa conter {{placeholder}}.",
+      "defaultMessage": "Texto padrão",
+      "saved": "Configurações do portal salvas",
+      "linksTitle": "Identidades vinculadas",
+      "noLinks": "Nenhuma identidade vinculada ainda.",
+      "columns": {
+        "nickname": "Apelido",
+        "uid": "ID único",
+        "linked": "Vinculado",
+        "lastSignIn": "Último login"
+      },
+      "unlink": "Desvincular",
+      "unlinkTitle": "Desvincular esta identidade?",
+      "unlinkDescription": "{{nickname}} é desconectado do portal imediatamente. Ele pode se vincular de novo com um novo código, desde que o portal permita a entrada.",
+      "unlinked": "Identidade desvinculada",
+      "groupSelection": {
+        "title": "Grupos selecionáveis",
+        "hint": "Marque os grupos de servidor que os usuários podem atribuir a si mesmos e também remover. O grupo padrão e os grupos protegidos nunca podem ser escolhidos.",
+        "checkFailed": "Não foi possível ler os grupos de servidor do TeamSpeak.",
+        "blocked": {
+          "default": "O grupo padrão deste servidor virtual: nunca pode ser selecionado.",
+          "protected": "Um grupo protegido: nunca pode ser selecionado."
+        },
+        "tooPowerful": "A conexão que concede os grupos não tem poder suficiente para este grupo (i_group_member_add_power / i_group_member_remove_power), então o TeamSpeak recusaria.",
+        "max": "No máximo por usuário",
+        "maxHint": "Quantos desses grupos um usuário pode ter ao mesmo tempo. 0 = sem limite.",
+        "maxInvalid": "Um número inteiro de 0 a {{max}}.",
+        "rights_one": "Atenção: este grupo concede uma permissão ({{list}}).",
+        "rights_other": "Atenção: este grupo concede {{count}} permissões ({{list}})."
+      },
+      "rank": {
+        "leaderboard": "Mostrar os 10 primeiros",
+        "leaderboardHint": "Quem puder abrir esta função passa a ver os apelidos, as horas e as posições dos 10 clientes com mais tempo. Mencione isso na sua política de privacidade."
+      }
+    },
     "noServerSelected": "Nenhum servidor selecionado",
     "bans": {
       "lastNickname": "Último apelido",
@@ -234,6 +401,9 @@
       "approvedBy": "Aprovado por {{user}} em {{date}}",
       "approved": "Aprovado",
       "approvalRequired": "Este fluxo importado precisa da aprovação de um administrador: um administrador precisa ativá-lo.",
+      "confirmDeletesTitle": "Ligar um fluxo que apaga?",
+      "confirmDeletesDescription": "Este fluxo tem um nó Canais inativos ou Clientes inativos com a simulação desligada: ele apaga canais ou entradas do banco de dados de clientes de verdade, até 50 por execução. Entradas apagadas não podem ser restauradas, exceto por um backup.",
+      "confirmDeletesConfirm": "Ligar",
       "editFlow": "Editar fluxo",
       "newBotFlow": "Novo fluxo de bot",
       "namePlaceholder": "Minha automação",
@@ -272,7 +442,9 @@
         "saved": "Configurações salvas",
         "saveFailed": "Não foi possível salvar as configurações",
         "restoreDefaults": "Restaurar padrões",
-        "unsaved": "Alterações não salvas"
+        "unsaved": "Alterações não salvas",
+        "recordingPollLabel": "Verificação de gravação (segundos)",
+        "recordingPollHint": "Com que frequência os gatilhos de gravação leem a lista de clientes: uma requisição por servidor virtual com esse fluxo. {{min}}-{{max}} s."
       },
       "querySecret_other": "{{count}} chamadas com ?secret=",
       "querySecret_one": "{{count}} chamada com ?secret=",
@@ -1351,8 +1523,8 @@
       "allLevels": "Todos os níveis",
       "levelError": "Erro",
       "levelWarning": "Aviso",
-      "levelInfo": "Info",
-      "levelDebug": "Debug",
+      "levelInfo": "Informação",
+      "levelDebug": "Depuração",
       "exportTitle": "Exportação do log do servidor",
       "noEntriesFound": "Nenhuma entrada de log encontrada.",
       "skippingFirst": "pulando as primeiras {{count}}",
@@ -1414,7 +1586,8 @@
       "cleanupNothing": "O gerenciador não tinha configurações armazenadas para este servidor.",
       "cleanupWidgets": "Estes widgets de incorporação ainda apontam para o servidor excluído e mostram erro até você editá-los ou excluí-los: {{names}}",
       "cleanupHistory": "O histórico (log de alterações, estatísticas, diário de conexões, incidentes de raid, casos de suporte) permanece até o fim da retenção.",
-      "cleanupFailed": "O servidor foi excluído, mas a limpeza dos dados do gerenciador para ele falhou: {{reason}}"
+      "cleanupFailed": "O servidor foi excluído, mas a limpeza dos dados do gerenciador para ele falhou: {{reason}}",
+      "cleanupRanks": "Sistema de ranking desligado (os tempos contados permanecem)"
     },
     "snapshotCompare": {
       "title": "Comparação de snapshots",
@@ -2325,7 +2498,8 @@
             "messages_manage": "Mensagens offline",
             "vserver_edit": "Configurações do servidor virtual, mensagem do servidor",
             "music_manage": "Bots de música",
-            "bots_manage": "Fluxos de bot"
+            "bots_manage": "Fluxos de bot",
+            "ranks_manage": "Sistema de ranking"
           }
         },
         "editUserTitle": "Editar usuário"
@@ -2829,8 +3003,8 @@
       "timeout": "timeout",
       "bandwidth": "Largura de banda",
       "last20Minutes": "últimos 20 minutos",
-      "download": "Download",
-      "upload": "Upload",
+      "download": "Baixar",
+      "upload": "Enviar",
       "collectingData": "Coletando dados...",
       "userHistory": {
         "title": "Usuários, últimas 24 horas",
@@ -3617,7 +3791,8 @@
           "blocked": "Seria bloqueado: {{reason}}",
           "voice": "Informaria um bot de música: {{action}}",
           "variable": "Variável {{name}}: \"{{from}}\" → \"{{to}}\"",
-          "delay": "Esperaria {{seconds}} s (o teste não espera)"
+          "delay": "Esperaria {{seconds}} s (o teste não espera)",
+          "rankTime": "Daria {{hours}} h de tempo de ranking ao ID de banco de dados {{cldbid}}"
         },
         "note": {
           "animationManagedByEngine": "O Canal animado roda no próprio temporizador quando o fluxo está ligado; o teste não o inicia.",
@@ -3723,13 +3898,21 @@
         "action_supportEnqueue": "Colocar na fila de suporte",
         "action_animatedChannel": "Canal animado",
         "condition": "Condição",
+        "rateLimit": "",
         "loop": "Loop",
         "delay": "Atraso",
         "variable": "Definir variável",
         "log": "Log",
         "action_generateCode": "Gerar código",
         "action_countOnlineInGroups": "Contar online em grupos",
-        "action_listMembership": "Adicionar/remover da lista"
+        "action_listMembership": "Adicionar/remover da lista",
+        "trigger_recording": "Gravação iniciada/parada",
+        "action_exclusiveGroups": "Grupos exclusivos",
+        "action_serverName": "Definir nome do servidor",
+        "action_inactiveChannels": "Canais inativos",
+        "action_inactiveClients": "Clientes inativos",
+        "action_channelPool": "Pool de canais",
+        "action_rankBonus": "Dar tempo de ranking"
       },
       "categories": {
         "triggers": "Gatilhos",
@@ -3766,6 +3949,7 @@
       "dontShowAgain": "Não mostrar isto ao abrir um fluxo",
       "gotIt": "Entendi",
       "flowSaved": "Fluxo salvo",
+      "confirmDeletesSave": "Salvar mesmo assim",
       "approvalRevoked": "Fluxo salvo. Este fluxo importado agora faz outra coisa, então sua aprovação foi retirada e ele foi desativado; um administrador precisa ativá-lo de novo.",
       "templateConfig": "Configurar modelo",
       "needsSshHint": "Precisa de um login SSH na conexão com o servidor",
@@ -3904,7 +4088,15 @@
         },
         "actionAfkMover": {
           "afkChannelIdLabel": "ID do canal AFK",
-          "exemptChannelIdsLabel": "IDs de canais isentos (separados por vírgula)"
+          "exemptChannelIdsLabel": "IDs de canais isentos (separados por vírgula)",
+          "mutedOnlyLabel": "Somente clientes mutados",
+          "mutedOnlyOptions": {
+            "off": "Não, todos ociosos há tempo suficiente",
+            "any": "Microfone ou alto-falantes mutados",
+            "input": "Microfone mutado",
+            "output": "Alto-falantes mutados"
+          },
+          "mutedOnlyHint": "Mutar zera o tempo ocioso do TeamSpeak, então o limite de ociosidade passa a contar a partir do momento em que o cliente foi mutado."
         },
         "actionIdleKicker": {
           "kickReasonLabel": "Motivo da expulsão",
@@ -3914,7 +4106,7 @@
           "messagePlaceholder": "Preciso de suporte!"
         },
         "actionRankCheck": {
-          "ranksLabel": "Ranks (JSON)",
+          "ranksLabel": "Níveis (JSON)",
           "ranksHint": "Array de {hours, groupId} - o rank mais alto elegível é atribuído",
           "hoursMeasuredAsLabel": "Horas medidas como",
           "accumulatedTimeOption": "Tempo online real (acumulado entre sessões)",
@@ -3980,6 +4172,13 @@
           "expressionLabel": "Expressão",
           "expressionHint": "Verdadeiro → saída verde, falso → saída vermelha"
         },
+        "rateLimit": {
+          "keyLabel": "",
+          "keyHint": "",
+          "limitLabel": "",
+          "windowLabel": "",
+          "hint": ""
+        },
         "loop": {
           "arrayVariableLabel": "Variável de array",
           "arrayVariableHint": "Nome de uma variável temporária existente que contém uma lista, por exemplo o resultado \"Salvar como\" de um nó WebQuery - sem {{temp....}}",
@@ -4009,7 +4208,49 @@
         },
         "actionCountOnlineInGroups": {
           "groupIdsLabel": "IDs de grupos de servidor (separados por vírgula)",
-          "excludeChannelIdsLabel": "IDs de canais AFK / excluídos (separados por vírgula, opcional)"
+          "excludeChannelIdsLabel": "IDs de canais AFK / excluídos (separados por vírgula, opcional)",
+          "storeNamesAsLabel": "Salvar nomes como (opcional)",
+          "storeNamesAsHint": "Apelidos dos clientes contados, em ordem, um por linha - vazio quando ninguém:",
+          "skipAwayLabel": "Não contar clientes marcados como ausentes"
+        },
+        "actionExclusiveGroups": {
+          "groupIdsLabel": "IDs dos grupos de servidor, da maior para a menor prioridade",
+          "groupIdsHint": "Um cliente em mais de um destes grupos mantém o primeiro da lista e perde os outros - inclusive membros offline. No máximo 100 remoções por execução; cada remoção fica registrada.",
+          "onlyTriggeringClientLabel": "Somente o cliente do evento (ex.: ao conectar)"
+        },
+        "actionChannelPool": {
+          "nameTemplateLabel": "Nome do canal",
+          "nameTemplateHint": "{n} vira o número (1, 2, 3 …). Só entram no grupo os subcanais com um nome assim; outros canais abaixo do pai ficam intactos. No máximo 40 caracteres.",
+          "minFreeLabel": "Manter livres",
+          "maxChannelsLabel": "No máximo",
+          "channelKindLabel": "Tipo de canal",
+          "kindSemi": "Semipermanente (some após reiniciar o servidor e depois é criado de novo)",
+          "kindPermanent": "Permanente",
+          "maxClientsLabel": "Clientes por canal (0 = sem limite)",
+          "removeExtraLabel": "Remover canais vazios extras",
+          "hint": "Cria os menores números livres até haver canais vazios suficientes, e remove os vazios além disso, começando pelos números mais altos. No máximo 50 canais por grupo, e no máximo 10 mantidos livres."
+        },
+        "actionInactiveChannels": {
+          "parentChannelIdsLabel": "Canais pai (IDs, separados por vírgula)",
+          "parentChannelIdsHint": "Só os subcanais diretos são verificados. Um subcanal que tenha canais próprios nunca é apagado.",
+          "inactiveDaysLabel": "Sem uso há pelo menos (dias)",
+          "protectedChannelIdsLabel": "Nunca apagar (IDs dos canais)",
+          "includePermanentLabel": "Canais permanentes também",
+          "hint": "Caso contrário, apenas canais semipermanentes. O último uso de cada canal fica guardado no armazenamento do fluxo, porque o TeamSpeak conta o tempo vazio só desde que o servidor foi iniciado. No máximo 50 por execução."
+        },
+        "actionInactiveClients": {
+          "inactiveDaysLabel": "Sem conexão há pelo menos (dias)",
+          "exemptGroupIdsLabel": "Nunca apagar membros de (IDs dos grupos de servidor)",
+          "hint": "Apaga a entrada do cliente no banco de dados do TeamSpeak (grupos, permissões e avatar vão junto). Clientes online e o serveradmin nunca são tocados. No máximo 50 por execução."
+        },
+        "inactiveCleanup": {
+          "dryRunLabel": "Simulação (apenas listar)",
+          "dryRunOnHint": "Grava no log de execução o que seria apagado; nada é apagado.",
+          "dryRunOffHint": "Apaga de verdade. Ligar um fluxo assim, ou salvá-lo enquanto está em execução, pede confirmação mais uma vez."
+        },
+        "actionServerName": {
+          "nameLabel": "Nome do servidor",
+          "nameHint": "Marcadores permitidos. Cortado em 64 caracteres (limite do TeamSpeak); um nome sem alteração não é gravado de novo."
         },
         "actionListMembership": {
           "listNameLabel": "Nome da lista",
@@ -4020,11 +4261,29 @@
         },
         "log": {
           "logLevelLabel": "Nível de log",
-          "debugOption": "Debug",
-          "infoOption": "Info",
+          "debugOption": "Depuração",
+          "infoOption": "Informação",
           "warnOption": "Aviso",
           "errorOption": "Erro",
           "messagePlaceholder": "Cliente entrou: {{event.client_nickname}}"
+        },
+        "recording": {
+          "eventLabel": "Dispara quando um cliente",
+          "started": "inicia gravação",
+          "stopped": "para gravação",
+          "excludeGroupsLabel": "Ignorar grupos de servidor (IDs)",
+          "excludeChannelsLabel": "Ignorar canais (IDs)",
+          "excludeHint": "IDs separados por vírgula. Um cliente em um destes grupos de servidor ou canais não inicia o fluxo. Vazio = todo cliente em todo canal.",
+          "triggerHint": "Observa a gravação integrada do TeamSpeak de todo cliente de voz neste servidor virtual. O TeamSpeak não envia evento para isso, então a lista de clientes é lida a cada poucos segundos (intervalo na página Fluxos de bot); não precisa de SSH. Um cliente que já está gravando quando o fluxo é ativado ou o backend inicia conta uma vez. Gravação feita com outro software não pode ser detectada. O evento traz:"
+        },
+        "actionRankBonus": {
+          "intro": "Dá tempo a um cliente no sistema de ranking (horas negativas tiram tempo, nunca abaixo de 0). Só funciona enquanto o sistema de ranking estiver em execução neste servidor virtual; horas positivas contam para o limite diário de bônus. O grupo de nível acompanha imediatamente.",
+          "clientLabel": "ID do banco de dados do cliente",
+          "clientHint": "Vazio = o cliente do evento ({{placeholder}}).",
+          "hoursLabel": "Horas",
+          "hoursHint": "Por exemplo 0.5 ou -1; marcadores são permitidos.",
+          "reasonLabel": "Motivo",
+          "reasonPlaceholder": "Participação em evento"
         }
       },
       "paletteButton": "Nós",
@@ -4037,7 +4296,7 @@
       "categories": {
         "b_virtualserver": "Servidor virtual",
         "b_serverinstance": "Instância do servidor",
-        "b_serverquery": "Server Query",
+        "b_serverquery": "ServerQuery",
         "b_channel": "Canal",
         "b_client": "Cliente",
         "b_group": "Grupo",
@@ -4739,6 +4998,163 @@
         "openByDefaultHint": "Deixe tudo desmarcado para permitir a todos (padrão deste comando). Caso contrário, somente os grupos marcados (e qualquer grupo de passagem de administrador acima) podem usá-lo.",
         "restrictedHint": "Este comando não pode ser usado por ninguém até que pelo menos um grupo esteja marcado aqui - deixá-lo desmarcado equivale a não tê-lo ativado ainda. Somente os grupos marcados (e qualquer grupo de passagem de administrador acima) podem usá-lo."
       }
+    },
+    "ranks": {
+      "on": "Ligado",
+      "off": "Desligado",
+      "loadError": "Não foi possível carregar o sistema de ranking",
+      "retry": "Tentar novamente",
+      "statusTitle": "Como conta",
+      "intro": "O gerenciador lê a lista de clientes deste servidor virtual em um intervalo fixo e soma o tempo a cada cliente que estiver ativo naquele momento. Quem chega a um nível recebe o grupo de servidor dele.",
+      "onlyWhileRunning": "Só conta o tempo enquanto o gerenciador estiver em execução: enquanto ele estiver parado ou sem conseguir acessar o servidor, ninguém acumula tempo.",
+      "lastTick": "última leitura {{time}}",
+      "lastError": "Não foi possível ler a lista de clientes ({{time}}): {{note}}. Nada é contado até que funcione de novo.",
+      "groupError": "O TeamSpeak recusou o grupo {{group}}: {{note}}. Não será tentado de novo até que as configurações sejam salvas.",
+      "oldFlows": {
+        "title": "Fluxos antigos de ranking",
+        "intro": "Estes fluxos de bot contam o tempo online com o nó Verificar ranking. Os tempos deles podem ser assumidos uma única vez; os fluxos são desligados na mesma etapa, porque, junto com o sistema de ranking, entregariam os grupos que ele tira.",
+        "running": "em execução",
+        "stopped": "desligado",
+        "nothingToTake": "conta a idade da identidade, nada a assumir",
+        "button": "Assumir tempos e desligar fluxos...",
+        "clients_one": "{{count}} cliente com tempo",
+        "clients_other": "{{count}} clientes com tempo"
+      },
+      "import": {
+        "title": "Assumir os tempos dos fluxos antigos de ranking",
+        "description": "Para cada cliente, pega-se o maior tempo entre todos estes fluxos. Um cliente mantém o tempo do sistema de ranking se ele for maior, então executar isso duas vezes não soma nada.",
+        "loading": "Lendo os fluxos...",
+        "summary": "{{changes}} de {{total}} clientes recebem um tempo maior.",
+        "notes": "Os tempos antigos são tempo conectado: incluem o tempo ocioso, mutado e ausente, e um cliente conectado duas vezes ao mesmo tempo era contado em dobro. A partir de agora, contam como tempo ativo.",
+        "client": "Cliente (ID do banco de dados)",
+        "old": "Fluxos",
+        "current": "Sistema de ranking agora",
+        "several": "(em vários fluxos)",
+        "more": "e mais {{count}}",
+        "confirm": "Assumir",
+        "done": "Tempos assumidos: {{count}} clientes, {{flows}} fluxos desligados",
+        "flowsOff_one": "{{count}} fluxo em execução foi desligado.",
+        "flowsOff_other": "{{count}} fluxos em execução foram desligados."
+      },
+      "settingsTitle": "Configurações",
+      "enabled": "Sistema de ranking ligado",
+      "tiers": {
+        "title": "Níveis",
+        "hint": "A partir de tantas horas de tempo ativo (ponderado), o cliente recebe o grupo. O grupo padrão e os grupos protegidos não podem ser grupos de nível.",
+        "hours": "Horas",
+        "group": "Grupo de servidor",
+        "add": "Adicionar nível"
+      },
+      "removeLowerTiers": "Remover os grupos dos níveis inferiores",
+      "removeLowerTiersHint": "Um grupo de nível por vez. Um grupo de nível superior dado manualmente e as associações temporárias em andamento nunca são removidos.",
+      "active": {
+        "title": "O que conta como ativo",
+        "hint": "Clientes de query nunca contam.",
+        "idle": "Não contado após um tempo sem atividade",
+        "idleHint": "O TeamSpeak zera o tempo ocioso quando um cliente fala, escreve no chat ou muda o status. Quem só ouve também fica ocioso.",
+        "idleMinutes": "Limite de ociosidade (minutos)",
+        "muted": "Clientes mutados (microfone ou alto-falantes) não contam",
+        "away": "Clientes marcados como ausentes não contam",
+        "interval": "Ler a cada (segundos)"
+      },
+      "multipliers": {
+        "title": "Multiplicadores",
+        "hint": "Membros destes grupos acumulam tempo mais rápido (2 = duas vezes mais rápido) ou mais devagar (0,5). Conta o maior fator entre os grupos de um cliente; sem nenhum, é 1. Grupos de nível não podem ter fator.",
+        "factor": "Fator",
+        "add": "Adicionar multiplicador"
+      },
+      "exclude": {
+        "title": "Grupos excluídos",
+        "hint": "Membros destes grupos nunca acumulam tempo nem recebem um grupo de nível (por exemplo bots ou admins)."
+      },
+      "decay": {
+        "title": "Perda de nível",
+        "switch": "Descer um nível após longa inatividade",
+        "hint": "Depois de tantos dias sem tempo ativo, o tempo cai para o início do nível abaixo, e o grupo muda junto. Cada novo período do mesmo tamanho faz descer mais um nível.",
+        "days": "Dias sem tempo ativo"
+      },
+      "remove": "Remover",
+      "pickGroup": "Escolha um grupo",
+      "unknownGroup": "Grupo desconhecido #{{id}}",
+      "invalid": "Ainda não salvo: escolha um grupo ou canal em cada linha e confira os números (horas 0 ou mais e diferentes por nível, fator de grupo 0,1-10, fator de canal 0-10, leitura a cada 30-3600 segundos, horas de bônus 0-1000, uma sequência precisa das suas horas; um grupo de nível não pode ser excluído nem ter fator).",
+      "save": "Salvar",
+      "cancel": "Descartar alterações",
+      "saved": "Sistema de ranking salvo",
+      "errors": {
+        "oldFlowsActive": "Um fluxo antigo de ranking ainda está em execução neste servidor virtual. Assuma os tempos dele (o que o desliga) ou desligue-o antes de ligar o sistema de ranking.",
+        "badTierGroup": "Não é possível usar um grupo de nível: {{reason}}"
+      },
+      "blockReasons": {
+        "missing": "não é mais um grupo de servidor comum",
+        "default": "é o grupo padrão",
+        "protected": "é um grupo protegido"
+      },
+      "ranking": {
+        "title": "Classificação",
+        "search": "Pesquisar apelido, ID do banco de dados ou ID único",
+        "empty": "Ninguém tem tempo contado ainda.",
+        "noMatch": "Nenhum cliente corresponde à pesquisa.",
+        "place": "Posição",
+        "client": "Cliente",
+        "hours": "Tempo",
+        "activeHours": "{{hours}} h de tempo ativo sem fatores de grupo",
+        "tier": "Nível",
+        "progress": "Até o próximo nível",
+        "progressLabel": "{{percent}} % do caminho até {{name}}",
+        "toNext": "{{hours}} h até {{name}}",
+        "top": "nível mais alto",
+        "lastActive": "Última atividade",
+        "correct": "Corrigir",
+        "correctFor": "Corrigir o tempo de {{name}}",
+        "prev": "Anterior",
+        "next": "Próximo",
+        "pageOf": "Página {{page}} de {{pages}}",
+        "offNote": "O sistema de ranking está desligado: as correções alteram o tempo, e os grupos acompanham quando ele for ligado."
+      },
+      "adjust": {
+        "title": "Corrigir o tempo de {{name}}",
+        "description": "Agora {{hours}} h. A mudança e o motivo vão para o log de alterações, e o grupo de nível do cliente acompanha imediatamente - também para baixo.",
+        "mode": "Correção",
+        "add": "Adicionar ou remover horas",
+        "set": "Definir horas",
+        "addHint": "Um número negativo remove tempo; o tempo nunca fica abaixo de 0.",
+        "setHint": "O tempo passa a ser exatamente este número de horas.",
+        "reason": "Motivo (obrigatório)",
+        "reasonHint": "Mínimo de {{min}} caracteres, guardado junto com a mudança.",
+        "after": "Depois: {{hours}} h",
+        "history": "Alterações anteriores",
+        "noHistory": "Nenhuma ainda.",
+        "confirm": "Salvar correção",
+        "saved": "{{name}} agora tem {{hours}} h",
+        "groupError": "O tempo foi salvo, mas os grupos não puderam ser alterados agora: {{note}}",
+        "sources": {
+          "manual": "correção",
+          "flow-import": "assumido dos fluxos",
+          "decay": "perda de nível",
+          "identity-changed": "outra identidade neste ID",
+          "bonus": "bônus"
+        }
+      },
+      "bonus": {
+        "title": "Regras de bônus",
+        "intro": "Tempo extra somado ao tempo ativo contado. Cada bônus fica registrado no histórico do cliente.",
+        "daily": "Bônus diário",
+        "dailyHint": "A primeira vez que um cliente é visto ativo no dia (no fuso horário do gerenciador), ele ganha estas horas uma vez.",
+        "streak": "Bônus de sequência",
+        "streakHint": "Sempre que um cliente ficar ativo este número de dias seguidos, ele ganha estas horas. Um dia sem tempo ativo reinicia a contagem.",
+        "streakDays": "Dias seguidos",
+        "cap": "Limite de bônus por cliente e por dia (horas)",
+        "capHint": "Bônus diário, bônus de sequência e o nó do fluxo Dar tempo de ranking somados; o excedente é cortado. 0 = sem limite.",
+        "channels": "Fatores de canal",
+        "channelsHint": "O tempo ativo nestes canais conta mais rápido (2 = duas vezes mais rápido) ou mais devagar; 0 = não conta. Multiplicado pelo fator dos grupos do cliente.",
+        "channel": "Canal",
+        "pickChannel": "Escolha um canal",
+        "unknownChannel": "Canal desconhecido #{{id}}",
+        "addChannel": "Adicionar fator de canal",
+        "flowNote": "Para qualquer outro bônus - entrar em um evento, um webhook do seu site, uma penalidade - use o nó de fluxo de bot Dar tempo de ranking."
+      },
+      "members_one": "{{count}} cliente com tempo contado",
+      "members_other": "{{count}} clientes com tempo contado"
     }
   },
   "components": {
@@ -5171,6 +5587,13 @@
         },
         "webhookQuery": {
           "desc": "Parâmetros de query (JSON bruto)"
+        },
+        "h8": "Gravação — trigger_recording",
+        "cidRecording": {
+          "desc": "Canal em que o cliente está"
+        },
+        "isRecording": {
+          "desc": "1 = gravando, 0 = não gravando (em \"para de gravar\")"
         }
       },
       "time": {
@@ -5403,6 +5826,13 @@
   "data": {
     "botTemplates": {
       "examplePlaceholder": "ex.: {{value}}",
+      "cleanupMode": {
+        "label": "Modo",
+        "options": [
+          "Simulação: apenas listar no log de execução",
+          "Excluir"
+        ]
+      },
       "categories": {
         "infoChannels": {
           "label": "Canais de informação",
@@ -5682,11 +6112,11 @@
           }
         },
         "autoRank": {
-          "name": "Rank automático",
-          "description": "Atribui grupos de servidor automaticamente com base no tempo online acumulado.",
+          "name": "Ranking automático",
+          "description": "Atribui grupos de servidor conforme o tempo online, contado dentro deste fluxo. A página Sistema de ranking conta só o tempo ativo (não ocioso, mutado ou ausente), pondera por grupo de servidor e pode assumir os tempos deste fluxo.",
           "fields": {
             "ranks": {
-              "label": "Ranks (JSON)"
+              "label": "Níveis (JSON)"
             },
             "mode": {
               "label": "Horas medidas como",
@@ -5835,6 +6265,382 @@
                 "0": "Expulsar",
                 "1": "Banir (1 h)"
               }
+            }
+          }
+        },
+        "recordingGuard": {
+          "name": "Guarda de gravação",
+          "description": "Reage quando um cliente inicia a gravação integrada do TeamSpeak: avisa o cliente, cutuca sua equipe e, opcionalmente, o expulsa. Registra cada caso no log de execução.",
+          "variablesHint": [
+            "{{event.client_nickname}} — nome do cliente que está gravando",
+            "{{event.cid}} — o canal em que ele está",
+            "{{event.client_unique_identifier}} — o ID único dele"
+          ],
+          "fields": {
+            "warnMessage": {
+              "label": "Aviso ao cliente (vazio = nenhum)"
+            },
+            "notifyGroupIds": {
+              "label": "Cutucar estes grupos de servidor (IDs, separados por vírgula)"
+            },
+            "notifyMessage": {
+              "label": "Mensagem para a equipe"
+            },
+            "action": {
+              "label": "Então",
+              "options": [
+                "Nada mais",
+                "Expulsar do servidor"
+              ]
+            },
+            "kickReason": {
+              "label": "Motivo da expulsão"
+            },
+            "excludeGroupIds": {
+              "label": "Permitido gravar: grupos de servidor (IDs, separados por vírgula)"
+            },
+            "excludeChannelIds": {
+              "label": "Permitido gravar: canais (IDs, separados por vírgula)"
+            }
+          }
+        },
+        "autoMoveOnConnect": {
+          "name": "Mover ao conectar",
+          "description": "Move os clientes para um canal quando se conectam, conforme o grupo de servidor deles. Até três regras; vence a primeira regra que corresponder.",
+          "fields": {
+            "groupIds": {
+              "label": "Regra {{n}}: grupos de servidor (IDs, separados por vírgula)"
+            },
+            "channelId": {
+              "label": "Regra {{n}}: mover para o canal (ID)"
+            },
+            "onlyFromChannelId": {
+              "label": "Somente quando chegarem neste canal (ID)",
+              "placeholder": "vazio = sempre, ex.: o canal padrão"
+            },
+            "message": {
+              "label": "Mensagem para o cliente movido (vazio = nenhuma)"
+            }
+          }
+        },
+        "groupNotify": {
+          "name": "Notificar grupo",
+          "description": "Cutuca a sua equipe quando um membro de certos grupos de servidor se conecta, por exemplo VIPs ou novos candidatos. Registra cada conexão no log de execução.",
+          "variablesHint": [
+            "{{event.client_nickname}} — quem se conectou",
+            "{{event.client_servergroups}} — os grupos de servidor dele",
+            "{{event.client_unique_identifier}} — o ID único dele"
+          ],
+          "fields": {
+            "watchGroupIds": {
+              "label": "Observar estes grupos de servidor (IDs, separados por vírgula)"
+            },
+            "notifyGroupIds": {
+              "label": "Cutucar estes grupos de servidor (IDs, separados por vírgula)"
+            },
+            "message": {
+              "label": "Texto do cutucão (máx. 100 caracteres)"
+            }
+          }
+        },
+        "scheduledAnnouncements": {
+          "name": "Anúncios agendados",
+          "description": "Envia mensagens ao chat do servidor ou a um canal em uma agenda, alternando uma após a outra ou todas de uma vez.",
+          "fields": {
+            "messages": {
+              "label": "Mensagens (uma por linha, máx. 10)"
+            },
+            "schedule": {
+              "label": "Quando",
+              "options": [
+                "A cada 15 minutos",
+                "A cada 30 minutos",
+                "A cada hora",
+                "A cada 2 horas",
+                "A cada 6 horas",
+                "Todo dia às 20:00"
+              ]
+            },
+            "mode": {
+              "label": "Por execução",
+              "options": [
+                "Próxima mensagem (rodízio)",
+                "Todas as mensagens"
+              ]
+            },
+            "target": {
+              "label": "Enviar para",
+              "options": [
+                "Chat do servidor",
+                "Chat de um canal"
+              ]
+            },
+            "channelId": {
+              "label": "Canal (ID)"
+            }
+          }
+        },
+        "stickyChannel": {
+          "name": "Canal fixo",
+          "description": "Mantém os membros de certos grupos de servidor em um canal: quem sair dele ou se conectar em outro é movido de volta.",
+          "fields": {
+            "groupIds": {
+              "label": "Grupos de servidor a manter ali (IDs, separados por vírgula)"
+            },
+            "channelId": {
+              "label": "Canal (ID)"
+            },
+            "message": {
+              "label": "Mensagem após ser movido de volta (vazio = nenhuma)"
+            }
+          }
+        },
+        "badChannelName": {
+          "name": "Nome de canal inválido",
+          "description": "Verifica os nomes dos canais quando um canal é criado ou renomeado. Registra as palavras proibidas no log e avisa a sua equipe; renomear ou excluir o canal é opcional.",
+          "variablesHint": [
+            "{{event.channel_name}} — o novo nome do canal",
+            "{{event.cid}} — o ID do canal",
+            "{{event.invokername}} — quem criou ou renomeou o canal"
+          ],
+          "fields": {
+            "badWords": {
+              "label": "Palavras proibidas (separadas por vírgula, qualquer parte do nome)"
+            },
+            "action": {
+              "label": "Então",
+              "options": [
+                "Apenas relatar",
+                "Renomear o canal",
+                "Excluir o canal (os clientes que estiverem nele vão para o canal padrão)"
+              ]
+            },
+            "renameTo": {
+              "label": "Novo nome (máx. 40 caracteres, precisa ser único)"
+            },
+            "warnMessage": {
+              "label": "Mensagem para quem deu o nome (vazio = nenhuma)"
+            },
+            "notifyGroupIds": {
+              "label": "Cutucar estes grupos de servidor (IDs, separados por vírgula)"
+            },
+            "notifyMessage": {
+              "label": "Mensagem para a equipe"
+            }
+          }
+        },
+        "staffOnline": {
+          "name": "Equipe online",
+          "description": "Lista os membros dos seus grupos da equipe que estão online na descrição de um canal, uma vez por minuto; opcionalmente, também a quantidade no nome do canal.",
+          "fields": {
+            "groupIds": {
+              "label": "Grupos de servidor da equipe (IDs, separados por vírgula)"
+            },
+            "channelId": {
+              "label": "Canal onde mostrar (ID)"
+            },
+            "skipAway": {
+              "label": "Clientes marcados como ausentes",
+              "options": [
+                "Não listar",
+                "Listar também"
+              ]
+            },
+            "excludeChannelIds": {
+              "label": "Não listar clientes nestes canais (IDs, ex.: AFK)"
+            },
+            "title": {
+              "label": "Título"
+            },
+            "emptyText": {
+              "label": "Texto quando ninguém estiver online"
+            },
+            "countInName": {
+              "label": "Quantidade no nome do canal",
+              "options": [
+                "Não",
+                "Sim"
+              ]
+            },
+            "nameTemplate": {
+              "label": "Nome do canal (máx. 40 caracteres)"
+            }
+          }
+        },
+        "dynamicServerName": {
+          "name": "Nome dinâmico do servidor",
+          "description": "Mantém o nome do servidor atualizado com marcadores, por exemplo a quantidade de clientes online. Só o nome é alterado, e apenas quando for diferente.",
+          "variablesHint": [
+            "{{temp.onlineCount}} — clientes online (sem logins de query)",
+            "{{time.time}} — a hora, HH:MM"
+          ],
+          "fields": {
+            "nameTemplate": {
+              "label": "Nome do servidor (máx. 64 caracteres)"
+            },
+            "schedule": {
+              "label": "Atualizar",
+              "options": [
+                "A cada minuto",
+                "A cada 5 minutos",
+                "A cada 15 minutos"
+              ]
+            }
+          }
+        },
+        "muteMover": {
+          "name": "Mover mutados",
+          "description": "Move os clientes que estão mutados há algum tempo para um canal, por exemplo um canal AFK.",
+          "fields": {
+            "afkChannelId": {
+              "label": "Mover para o canal (ID)"
+            },
+            "mutedOnly": {
+              "label": "Mutado",
+              "options": [
+                "Microfone ou alto-falantes",
+                "Microfone",
+                "Alto-falantes"
+              ]
+            },
+            "idleThresholdSeconds": {
+              "label": "Mutado há pelo menos (segundos)"
+            }
+          }
+        },
+        "channelPool": {
+          "name": "Pool automático de canais",
+          "description": "Mantém uma quantidade de canais livres prontos abaixo de um canal pai: quando eles lotam, o próximo é criado (Talk 1, Talk 2 …), e os vazios extras são removidos de novo.",
+          "fields": {
+            "parentChannelId": {
+              "label": "Canal pai (ID)"
+            },
+            "nameTemplate": {
+              "label": "Nome do canal, {n} vira o número"
+            },
+            "minFree": {
+              "label": "Canais livres a manter (1-10)"
+            },
+            "maxChannels": {
+              "label": "No máximo esta quantidade de canais (1-50)"
+            },
+            "channelKind": {
+              "label": "Tipo de canal",
+              "options": [
+                "Semipermanente",
+                "Permanente"
+              ]
+            },
+            "maxClients": {
+              "label": "Clientes por canal (vazio ou 0 = sem limite)"
+            },
+            "removeExtra": {
+              "label": "Remover canais vazios extras",
+              "options": [
+                "Sim",
+                "Não"
+              ]
+            }
+          }
+        },
+        "antiFlood": {
+          "name": "",
+          "description": "",
+          "fields": {
+            "watch": {
+              "label": "",
+              "options": [
+                "",
+                "",
+                ""
+              ]
+            },
+            "hopLimit": {
+              "label": ""
+            },
+            "hopWindow": {
+              "label": ""
+            },
+            "chatLimit": {
+              "label": ""
+            },
+            "chatWindow": {
+              "label": ""
+            },
+            "action": {
+              "label": "",
+              "options": [
+                "",
+                "",
+                ""
+              ]
+            },
+            "banMinutes": {
+              "label": ""
+            },
+            "message": {
+              "label": ""
+            },
+            "exemptGroupIds": {
+              "label": ""
+            }
+          }
+        },
+        "inactiveChannels": {
+          "name": "Limpeza de canais inativos",
+          "description": "Apaga subcanais dos canais pai que você escolher quando ninguém os usa há um número de dias. Começa como uma simulação que apenas lista os canais no log de execução.",
+          "fields": {
+            "parentChannelIds": {
+              "label": "Canais pai (IDs, separados por vírgula)"
+            },
+            "inactiveDays": {
+              "label": "Sem uso há pelo menos (dias)"
+            },
+            "protectedChannelIds": {
+              "label": "Nunca apagar (IDs dos canais)"
+            },
+            "includePermanent": {
+              "label": "Canais permanentes também",
+              "options": [
+                "Não, somente os semipermanentes",
+                "Sim"
+              ]
+            }
+          }
+        },
+        "inactiveClients": {
+          "name": "Limpeza de clientes inativos",
+          "description": "Apaga entradas do banco de dados de clientes que não se conectam há um número de dias, nunca membros dos grupos que você indicar. Começa como uma simulação que apenas lista as entradas no log de execução.",
+          "fields": {
+            "inactiveDays": {
+              "label": "Sem conexão há pelo menos (dias)"
+            },
+            "exemptGroupIds": {
+              "label": "Nunca apagar membros de (IDs dos grupos de servidor, ex.: seus grupos de admin e equipe)"
+            }
+          }
+        },
+        "exclusiveGroups": {
+          "name": "Grupos exclusivos",
+          "description": "Grupos de servidor que se excluem mutuamente: quem tiver mais de um mantém o primeiro da lista e perde os outros. Verificado em uma agenda (inclusive membros offline) e quando um cliente se conecta.",
+          "fields": {
+            "groupIds": {
+              "label": "Grupos de servidor (IDs, separados por vírgula), da maior para a menor prioridade"
+            },
+            "schedule": {
+              "label": "Verificar todos os membros",
+              "options": [
+                "A cada minuto",
+                "A cada 5 minutos",
+                "A cada hora"
+              ]
+            },
+            "checkOnJoin": {
+              "label": "Verificar também ao conectar",
+              "options": [
+                "Sim",
+                "Não"
+              ]
             }
           }
         }

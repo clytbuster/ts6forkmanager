@@ -14,7 +14,7 @@ import type {
   AfkMoverActionData, IdleKickerActionData, PokeGroupActionData, RankCheckActionData, TempChannelCleanupActionData,
   CountOnlineInGroupsActionData, ListMembershipActionData, SupportEnqueueActionData,
   ExclusiveGroupsActionData, ServerNameActionData, InactiveChannelsActionData, InactiveClientsActionData, RankBonusActionData, ChannelPoolActionData,
-  ConditionNodeData, DelayNodeData, VariableNodeData, LogNodeData, LoopNodeData,
+  ConditionNodeData, DelayNodeData, VariableNodeData, LogNodeData, LoopNodeData, RateLimitNodeData, SwitchNodeData,
 } from '@ts6/common';
 import axios from 'axios';
 import { validateUrl, ssrfSafeAxiosOptions } from '../utils/url-validator.js';
@@ -24,9 +24,11 @@ import { botFlowAudience, sendToAudience } from '../utils/ws-audience.js';
 import { commaListsIntersect } from '../utils/group-match.js';
 import crypto from 'crypto';
 import {
-  isReadOnlyCommand, MASKED_VALUE, FLOW_TEST_MAX_READS, FLOW_TEST_RANK_CHECK_MAX, FLOW_TEST_SIMULATED_ID, type FlowTestReport,
+  isReadOnlyCommand, MASKED_VALUE, RETRY_MAX_ATTEMPTS, FLOW_TEST_MAX_READS, FLOW_TEST_RANK_CHECK_MAX, FLOW_TEST_SIMULATED_ID, type FlowTestReport,
 } from '@ts6/common';
 import { FlowTestTrace, FlowTestReadLimit, maskHeaders } from './flow-test-trace.js';
+import { RateLimiter, RATE_LIMIT_MAX, RATE_LIMIT_MAX_WINDOW_SECONDS } from './rate-limiter.js';
+import { isTransientError, retryWaitMs } from './retry.js';
 import { maskSecrets } from '../utils/mask-secrets.js';
 import { acquireChannelCreateLock, clientMoveTolerating770 } from '../utils/channel-create-lock.js';
 import { isAvailableSupporter, isSupporter, parseClientList, parseSettings as parseSupportSettings } from '../utils/support-queue.js';
@@ -146,6 +148,8 @@ export class FlowRunner {
   private working = 0;
   /** Set at shutdown: no execution starts another node. */
   private stopping = false;
+  /** Rate Limit nodes' counters, per flow, node and key. */
+  private readonly rateLimiter = new RateLimiter();
   /** Longest total runtime of one execution, checked before every node and when a Delay ends; 0 = no limit. */
   maxRuntimeMs = 0;
 
@@ -338,7 +342,7 @@ export class FlowRunner {
    */
   async test(
     flow: FlowInfo, triggerNodeId: string, triggerType: string, eventData: Record<string, string>,
-    timezone?: string, forceBranches: ReadonlyMap<string, boolean> = new Map(),
+    timezone?: string, forceBranches: ReadonlyMap<string, boolean | string> = new Map(),
   ): Promise<FlowTestReport> {
     const trace = new FlowTestTrace(forceBranches);
     const ctx = new ExecutionContext(this.prisma, flow.id, 0, flow.serverConfigId, flow.virtualServerId, triggerType, eventData, timezone, trace);
@@ -460,7 +464,8 @@ export class FlowRunner {
         const evaluated = await ctx.evaluateCondition(condData.expression);
         await this.log(ctx, node, 'info', `Condition '${condData.expression}' → ${evaluated}`);
         // A test can force a branch (still evaluated above, so an expression error is shown either way).
-        const forced = ctx.trace?.forceBranches.get(node.id);
+        const f = ctx.trace?.forceBranches.get(node.id);
+        const forced = typeof f === 'boolean' ? f : undefined;
         const result = forced ?? evaluated;
         if (step && forced !== undefined) step.forced = true;
 
@@ -470,9 +475,44 @@ export class FlowRunner {
         break;
       }
 
+      case 'switch': {
+        const cases = (node.data as SwitchNodeData).cases ?? [];
+        // Same evaluation as a Condition (no template splicing); a broken expression counts as false.
+        let evaluated = 'else';
+        for (let i = 0; i < cases.length; i++) {
+          if (await ctx.evaluateCondition(cases[i])) { evaluated = `case_${i + 1}`; break; }
+        }
+        await this.log(ctx, node, 'info', `Switch → ${evaluated === 'else' ? 'no case true, else' : evaluated.replace('_', ' ')}`);
+        const forced = ctx.trace?.forceBranches.get(node.id);
+        // A test can force an output the node has (still evaluated above, so expression errors show either way).
+        const usable = typeof forced === 'string' && (forced === 'else' || Number(forced.slice(5)) <= cases.length) ? forced : undefined;
+        const handle = usable ?? evaluated;
+        if (step) { step.branch = handle; if (usable) step.forced = true; }
+        await this.visitEdges(this.getOutgoingEdges(node.id, flowDef, handle), flowDef, tail, visitNode);
+        break;
+      }
+
+      case 'rateLimit': {
+        const rl = node.data as RateLimitNodeData;
+        const limit = Math.min(Math.max(1, Math.floor(rl.limit) || 1), RATE_LIMIT_MAX);
+        const windowSeconds = Math.min(Math.max(1, Math.floor(rl.windowSeconds) || 60), RATE_LIMIT_MAX_WINDOW_SECONDS);
+        const key = (await ctx.resolveTemplate(rl.key || '')).trim();
+        // A test answers from the real counters but adds nothing to them.
+        const { allowed, count } = this.rateLimiter.check(`${ctx.flowId}:${node.id}:${key}`, limit, windowSeconds * 1000, Date.now(), !ctx.trace);
+        const f = ctx.trace?.forceBranches.get(node.id);
+        const forced = typeof f === 'boolean' ? f : undefined;
+        const result = forced ?? allowed;
+        if (step && forced !== undefined) step.forced = true;
+        await this.log(ctx, node, 'info', `Rate limit${key ? ` for "${key}"` : ''}: ${count} of ${limit} in ${windowSeconds} s → ${allowed ? 'within the limit' : 'over the limit'}`);
+        const handle = result ? 'true' : 'false';
+        if (step) step.branch = handle;
+        await this.visitEdges(this.getOutgoingEdges(node.id, flowDef, handle), flowDef, tail, visitNode);
+        break;
+      }
+
       case 'action': {
         try {
-          await this.executeAction(node, ctx, client);
+          await this.executeWithRetry(node, ctx, client);
         } catch (err: any) {
           // Only take the graceful path if an 'error' edge is actually
           // wired - an action node with none keeps the original, simpler
@@ -480,7 +520,8 @@ export class FlowRunner {
           // so every flow built before this existed keeps working exactly
           // as it did.
           const errorEdges = this.getOutgoingEdges(node.id, flowDef, 'error');
-          if (errorEdges.length === 0 || err instanceof FlowTestReadLimit) throw err;
+          // An execution ended meanwhile (switched off, time limit) is not an action failure.
+          if (errorEdges.length === 0 || err instanceof FlowTestReadLimit || err instanceof ExecutionEnded) throw err;
           if (step) step.branch = 'error';
 
           ctx.setTemp('lastError', err.message);
@@ -585,6 +626,35 @@ export class FlowRunner {
 
         await this.visitEdges(this.getOutgoingEdges(node.id, flowDef, 'after'), flowDef, tail, visitNode);
         break;
+      }
+    }
+  }
+
+  /**
+   * Runs an action; with a Retry setting (RetrySetting) a transient failure is tried again after
+   * 2 s, 4 s, 8 s ... until the attempts are used up, then the last error is thrown. temp.attempts
+   * holds how many were made. Not resumable: a restart during the wait interrupts the execution.
+   */
+  private async executeWithRetry(node: FlowNode, ctx: ExecutionContext, client: FlowQueryClient): Promise<void> {
+    const attempts = Math.min(Math.max(1, Math.floor(Number((node.data as any).retryAttempts)) || 1), RETRY_MAX_ATTEMPTS);
+    for (let attempt = 1; ; attempt++) {
+      try {
+        await this.executeAction(node, ctx, client);
+        if (attempts > 1) ctx.setTemp('attempts', attempt);
+        return;
+      } catch (err: any) {
+        if (attempts > 1) ctx.setTemp('attempts', attempt);
+        if (attempt >= attempts || !isTransientError(err)) throw err;
+        // A test neither waits nor tries again; it says a real run would.
+        if (ctx.trace) { ctx.trace.effect({ kind: 'note', code: 'retryNotRun' }); throw err; }
+        const wait = retryWaitMs(attempt + 1, err);
+        await this.log(ctx, node, 'warn', `Attempt ${attempt} of ${attempts} failed with a passing error, trying again in ${wait / 1000} s: ${err.message}`);
+        this.working--;
+        await new Promise((resolve) => setTimeout(resolve, wait));
+        this.working++;
+        if (this.stopping) throw new Error('The backend is shutting down');
+        await this.checkRuntime(ctx);
+        if (!this.getFlow(ctx.flowId)) await this.endEarly(ctx, 'cancelled', FLOW_OFF_WHILE_WAITING);
       }
     }
   }

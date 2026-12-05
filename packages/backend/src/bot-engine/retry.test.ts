@@ -1,0 +1,126 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import type { FlowDefinition, FlowNode, FlowTestReport } from '@ts6/common';
+import { TSApiError } from '../middleware/error-handler.js';
+import { isTransientError, retryWaitMs } from './retry.js';
+import { FlowRunner, FLOW_OFF_WHILE_WAITING } from './flow-runner.js';
+import { normalizeFlowData } from './normalize-flow.js';
+
+const ts = (code: number, transport?: string) => new TSApiError(code, `ts ${code}`, undefined, transport);
+const http = (status: number) => Object.assign(new Error(`HTTP ${status}`), { isAxiosError: true, response: { status } });
+const net = (code: string) => Object.assign(new Error(code), { isAxiosError: true, code });
+
+test('only passing errors count as transient', () => {
+  const transient = [ts(524), ts(-1, 'ECONNREFUSED'), ts(-1, 'ETIMEDOUT'), ts(-1, 'ECONNABORTED'), ts(-1, 'ERR_BAD_RESPONSE'),
+    http(408), http(429), http(502), http(503), http(504), net('ECONNRESET'), net('ECONNABORTED'), net('EAI_AGAIN')];
+  const final = [ts(512), ts(768), ts(2568), ts(3329), ts(1540), ts(-1), ts(-1, 'ENOTFOUND'), ts(-1, 'CERT_HAS_EXPIRED'), ts(-1, 'ERR_BAD_REQUEST'),
+    http(400), http(401), http(404), http(500), net('ENOTFOUND'), new Error('Webhook URL blocked: private address'), undefined, 'x'];
+  for (const e of transient) assert.equal(isTransientError(e), true, String((e as any).message));
+  for (const e of final) assert.equal(isTransientError(e), false, String((e as any)?.message ?? e));
+});
+
+test('waits double from 2 s, stop at 60 s, and are at least 5 s after a flood answer', () => {
+  assert.deepEqual([2, 3, 4, 5, 8, 20].map((n) => retryWaitMs(n, ts(-1, 'ECONNREFUSED'))), [2000, 4000, 8000, 16000, 60000, 60000]);
+  assert.equal(retryWaitMs(2, ts(524)), 5000);
+  assert.equal(retryWaitMs(4, ts(524)), 8000);
+});
+
+test('normalizer: retryAttempts only on single-step actions, 2..5, capped', () => {
+  const data = (type: string, retryAttempts: unknown) => normalizeFlowData({ nodes: [{ id: 'n', type, config: { retryAttempts } }], edges: [] }).nodes[0].data as any;
+  assert.equal(data('action_kick', '3').retryAttempts, 3);
+  assert.equal(data('action_webhook', 9).retryAttempts, 5);
+  assert.equal(data('action_kick', 1).retryAttempts, undefined);
+  assert.equal(data('action_kick', 'x').retryAttempts, undefined);
+  assert.equal(data('action_afkMover', 3).retryAttempts, undefined);
+  assert.equal(data('action_voicePlay', 3).retryAttempts, undefined);
+});
+
+// --- In a run: a WebQuery client whose clientkick fails as told, everything else answers ---
+
+const node = (id: string, type: string, data: object): FlowNode => ({ id, type, position: { x: 0, y: 0 }, data: { label: id, ...data } } as any);
+/** trigger -> kick (retry) -> poke on success, kick's error output -> message with temp.attempts. */
+function kickFlow(retryAttempts?: number): FlowDefinition {
+  return {
+    nodes: [
+      node('t', 'trigger', { triggerType: 'webhook', webhookPath: 'x', method: 'POST' }),
+      node('k', 'action', { actionType: 'kick', reasonId: 5, reasonMsg: 'x', retryAttempts }),
+      node('ok', 'action', { actionType: 'poke', message: 'ok {{temp.attempts}}' }),
+      node('err', 'action', { actionType: 'message', targetMode: 3, message: 'failed after {{temp.attempts}}: {{temp.lastError}}' }),
+    ],
+    edges: [{ id: 'a', source: 't', target: 'k' }, { id: 'b', source: 'k', target: 'ok' }, { id: 'c', source: 'k', target: 'err', sourceHandle: 'error' }],
+  };
+}
+
+function rig(flowData: FlowDefinition, failures: unknown[], flowOn = () => true) {
+  const sent: { command: string; params: any }[] = [];
+  const send = async (_sid: number, command: string, params?: any) => {
+    sent.push({ command, params });
+    if (command === 'clientkick' || command === 'clientlist') { const f = failures.shift(); if (f) throw f; }
+    return command === 'whoami' ? [{ client_id: '1', client_channel_id: '1' }] : [];
+  };
+  const status: string[] = [];
+  const row = async ({ data }: any = {}) => { if (data?.status) status.push(data.status); return { id: 1, startedAt: new Date(), ...data }; };
+  const prisma = { botExecution: { create: row, update: row, updateMany: row }, botExecutionLog: { create: row }, botVariable: { findFirst: async () => null } };
+  const info = { id: 1, name: 'retry', serverConfigId: 1, virtualServerId: 1, flowData };
+  const runner = new FlowRunner(prisma as any, { getBotClient: () => ({ execute: send, executePost: send }) } as any, { clients: new Set() } as any, () => (flowOn() ? info : undefined));
+  const kicks = () => sent.filter((c) => c.command === 'clientkick').length;
+  return { runner, sent, status, info, kicks };
+}
+const EVENT = { clid: '3' };
+
+test('a passing error is tried again: success on the 2nd attempt continues on the normal output', async () => {
+  const r = rig(kickFlow(3), [ts(-1, 'ECONNREFUSED')]);
+  await r.runner.execute(r.info, 't', 'webhook', EVENT);
+  assert.equal(r.kicks(), 2);
+  assert.deepEqual(r.sent.filter((c) => c.command === 'clientpoke').map((c) => c.params.msg), ['ok 2']);
+  assert.equal(r.sent.some((c) => c.command === 'sendtextmessage'), false);
+  assert.equal(r.status.at(-1), 'completed');
+});
+
+test('attempts used up: the last error takes the error output, temp.attempts says how many', async () => {
+  const r = rig(kickFlow(2), [ts(-1, 'ETIMEDOUT'), ts(-1, 'ETIMEDOUT'), ts(-1, 'ETIMEDOUT')]);
+  await r.runner.execute(r.info, 't', 'webhook', EVENT);
+  assert.equal(r.kicks(), 2);
+  assert.match(r.sent.find((c) => c.command === 'sendtextmessage')!.params.msg, /^failed after 2: /);
+  assert.equal(r.sent.some((c) => c.command === 'clientpoke'), false);
+});
+
+test('no retry for errors that do not pass: rights, not found, flood ban - one attempt, error output at once', async () => {
+  for (const e of [ts(2568), ts(512), ts(3329)]) {
+    const r = rig(kickFlow(5), [e]);
+    const started = Date.now();
+    await r.runner.execute(r.info, 't', 'webhook', EVENT);
+    assert.equal(r.kicks(), 1, e.message);
+    assert.match(r.sent.find((c) => c.command === 'sendtextmessage')!.params.msg, /^failed after 1: /);
+    assert.ok(Date.now() - started < 1000, 'did not wait');
+  }
+  // Positive control: without the setting, a passing error is not retried either and there is no temp.attempts.
+  const plain = rig(kickFlow(), [ts(-1, 'ECONNREFUSED')]);
+  await plain.runner.execute(plain.info, 't', 'webhook', EVENT);
+  assert.equal(plain.kicks(), 1);
+  assert.match(plain.sent.find((c) => c.command === 'sendtextmessage')!.params.msg, /^failed after : /);
+});
+
+test('a flow switched off during the wait is cancelled and never tries again', async () => {
+  let on = true;
+  const r = rig(kickFlow(3), [ts(-1, 'ECONNREFUSED')], () => on);
+  const run = r.runner.execute(r.info, 't', 'webhook', EVENT);
+  await new Promise((res) => setTimeout(res, 200));
+  on = false;
+  await run;
+  assert.equal(r.kicks(), 1);
+  assert.equal(r.status.at(-1), 'cancelled');
+  assert.equal(r.sent.some((c) => c.command === 'sendtextmessage' || c.command === 'clientpoke'), false);
+  assert.ok(FLOW_OFF_WHILE_WAITING.length > 0);
+});
+
+test('a test run neither waits nor retries; it notes that a real run would', async () => {
+  const flow = kickFlow();
+  flow.nodes[1] = node('k', 'action', { actionType: 'webquery', command: 'clientlist', retryAttempts: 3 });
+  const r = rig(flow, [ts(-1, 'ECONNREFUSED')]);
+  const report = await r.runner.test(r.info, 't', 'webhook', EVENT) as FlowTestReport;
+  assert.equal(r.sent.filter((c) => c.command === 'clientlist').length, 1);
+  const step = report.steps.find((s) => s.nodeId === 'k')!;
+  assert.equal(step.branch, 'error');
+  assert.ok(step.effects.some((e) => e.kind === 'note' && e.code === 'retryNotRun'));
+});

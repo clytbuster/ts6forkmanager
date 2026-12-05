@@ -310,11 +310,11 @@
           "protected": "A protected group: never selectable."
         },
         "tooPowerful": "The connection that gives the groups lacks the power for this group (i_group_member_add_power / i_group_member_remove_power), so TeamSpeak would refuse it.",
-        "rights_one": "Warning: this group grants a permission ({{list}}).",
-        "rights_other": "Warning: this group grants {{count}} permissions ({{list}}).",
         "max": "At most per user",
         "maxHint": "How many of these groups one user may hold at once. 0 = no limit.",
-        "maxInvalid": "A whole number from 0 to {{max}}."
+        "maxInvalid": "A whole number from 0 to {{max}}.",
+        "rights_one": "Warning: this group grants a permission ({{list}}).",
+        "rights_other": "Warning: this group grants {{count}} permissions ({{list}})."
       },
       "rank": {
         "leaderboard": "Show the top 10",
@@ -3779,7 +3779,9 @@
         "branch": {
           "true": "true",
           "false": "false",
-          "error": "error branch"
+          "error": "error branch",
+          "case": "case {{n}}",
+          "else": "else"
         },
         "conditionError": "Expression failed (counts as false): {{error}}",
         "actionError": "Failed: {{error}}",
@@ -3797,7 +3799,8 @@
         "note": {
           "animationManagedByEngine": "Animated Channel runs on its own timer once the flow is on; the test does not start it.",
           "rankCheckCapped": "The test checked only the first 20 clients.",
-          "responseUnknown": "The answer is unknown (not sent); its placeholder stays empty."
+          "responseUnknown": "The answer is unknown (not sent); its placeholder stays empty.",
+          "retryNotRun": "This error is one a real run would try again (Retry setting); the test does not wait or retry."
         },
         "commands": {
           "clientkick": "kick",
@@ -3827,6 +3830,8 @@
         "forced": "forced",
         "forceTrue": "Test as true",
         "forceFalse": "Test as false",
+        "forceCase": "Test as case {{n}}",
+        "forceElse": "Test as else",
         "forceClear": "Let the expression decide",
         "forcedReset": "Reset all",
         "animations": "Animated channels",
@@ -3898,6 +3903,8 @@
         "action_supportEnqueue": "Queue for Support",
         "action_animatedChannel": "Animated Channel",
         "condition": "Condition",
+        "switch": "Switch",
+        "rateLimit": "Rate Limit",
         "loop": "Loop",
         "delay": "Delay",
         "variable": "Set Variable",
@@ -4170,6 +4177,25 @@
         "condition": {
           "expressionLabel": "Expression",
           "expressionHint": "True → green output, False → red output"
+        },
+        "retry": {
+          "label": "Retry on passing errors",
+          "off": "Off (one attempt)",
+          "attempts": "Up to {{count}} attempts",
+          "hint": "Tries the action again only after an error that may pass by itself: no connection, a timeout, a busy server (HTTP 408/429/502/503/504), TeamSpeak's command flood limit. Waits 2 s, 4 s, 8 s, 16 s between attempts. Missing rights, a client or channel that is not there, a ban (3329) or a wrong parameter fail at once. After the last attempt the action fails as usual (on its error output if connected, otherwise the run ends); temp.attempts holds how many were made. A request that timed out may still have arrived. The wait does not survive a backend restart."
+        },
+        "switch": {
+          "caseLabel": "Case {{n}} (expression)",
+          "addCase": "Add case",
+          "removeCase": "Remove case {{n}}",
+          "hint": "Checks the cases from top to bottom and continues on the output of the first true one (case_1, case_2, ...); if none is true, on else. Expressions as in the Condition node; one that fails counts as false. 2 to 10 cases."
+        },
+        "rateLimit": {
+          "keyLabel": "Count per (optional)",
+          "keyHint": "A placeholder that tells apart whom the limit applies to, e.g. {{event.invokeruid}} for the sender of a chat message or {{event.clid}}. Empty: one count for everyone.",
+          "limitLabel": "At most",
+          "windowLabel": "Within (seconds)",
+          "hint": "true: within the limit (the run is counted); false: over the limit (not counted). Up to 1000 per window, windows up to 86400 seconds. Counted in memory: a backend restart starts the counts afresh. A test run uses the current counts but adds nothing."
         },
         "loop": {
           "arrayVariableLabel": "Array Variable",
@@ -5081,8 +5107,6 @@
         "default": "it is the default group",
         "protected": "it is a protected group"
       },
-      "members_one": "{{count}} client with counted time",
-      "members_other": "{{count}} clients with counted time",
       "ranking": {
         "title": "Ranking",
         "search": "Search nickname, database ID or unique ID",
@@ -5146,7 +5170,9 @@
         "unknownChannel": "Unknown channel #{{id}}",
         "addChannel": "Add channel factor",
         "flowNote": "For any other bonus - joining an event, a webhook from your website, a penalty - use the bot-flow node Give Rank Time."
-      }
+      },
+      "members_one": "{{count}} client with counted time",
+      "members_other": "{{count}} clients with counted time"
     }
   },
   "components": {
@@ -6532,6 +6558,49 @@
                 "Yes",
                 "No"
               ]
+            }
+          }
+        },
+        "antiFlood": {
+          "name": "Anti-Flood",
+          "description": "Acts on clients who switch channels too often or write too much in the server chat within a short time: warns, kicks or bans them. Chat in other channels and private messages cannot be seen by the manager and are not covered.",
+          "fields": {
+            "watch": {
+              "label": "Watch",
+              "options": [
+                "Channel hopping and server chat",
+                "Channel hopping only",
+                "Server chat only"
+              ]
+            },
+            "hopLimit": {
+              "label": "Channel switches allowed"
+            },
+            "hopWindow": {
+              "label": "… within (seconds)"
+            },
+            "chatLimit": {
+              "label": "Server chat messages allowed"
+            },
+            "chatWindow": {
+              "label": "… within (seconds)"
+            },
+            "action": {
+              "label": "Then",
+              "options": [
+                "Warn (poke)",
+                "Kick from the server",
+                "Ban for a while"
+              ]
+            },
+            "banMinutes": {
+              "label": "Ban for (minutes)"
+            },
+            "message": {
+              "label": "Message (poke text, kick or ban reason; a poke shows at most 100 characters)"
+            },
+            "exemptGroupIds": {
+              "label": "Never act on members of (server group IDs)"
             }
           }
         },
