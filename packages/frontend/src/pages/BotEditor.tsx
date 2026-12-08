@@ -3,7 +3,7 @@ import { useParams, useNavigate } from 'react-router';
 import { useBot, useUpdateBot } from '@/hooks/use-bots';
 import { useServers, serverCapabilities } from '@/hooks/use-servers';
 import { SupportQueuePicker } from '@/components/bots/SupportQueuePicker';
-import { RECORDING_TRIGGER_FIELDS, RETRY_EDITOR_TYPES, RETRY_MAX_ATTEMPTS, SUPPORT_TRIGGER_FIELDS, SWITCH_MAX_CASES } from '@ts6/common';
+import { DEBOUNCE_MAX_SECONDS, RECORDING_TRIGGER_FIELDS, VARIABLE_TYPES, RETRY_EDITOR_TYPES, RETRY_MAX_ATTEMPTS, SUPPORT_TRIGGER_FIELDS, SWITCH_MAX_CASES } from '@ts6/common';
 import { PageLoader } from '@/components/shared/LoadingSpinner';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -19,7 +19,7 @@ import {
   Bell, PenLine, FolderPlus, FolderMinus, Users, Globe, Send,
   Moon, Timer, Megaphone, Award, Gift, Shield, Maximize2, AlertTriangle,
   Music, Volume2, LogIn, LogOut, Pause, SkipForward, Navigation, Mic, Sparkles, Repeat, ListChecks,
-  BookOpen, Info, SlidersHorizontal, History, FlaskConical, X, Headset, CircleDot, Gauge, Split,
+  BookOpen, Info, SlidersHorizontal, History, FlaskConical, X, Headset, CircleDot, Gauge, Split, Hourglass,
 } from 'lucide-react';
 import { ExecutionsPanel } from '@/components/bots/ExecutionsPanel';
 import { TestPanel, stepProblem } from '@/components/bots/TestPanel';
@@ -118,6 +118,23 @@ function getSmartActionNodes(t: TFunction): NodeTypeDef[] {
  * An example call for a webhook trigger, with the secret left as a placeholder. Signed: a shell
  * sketch that signs "<timestamp>.<body>" with HMAC-SHA256 the way the backend checks it.
  */
+/** Variable / List Membership node: a variable of this flow, or one every flow of the virtual server shares. */
+function VariableScopeField({ config, onChange }: { config: Record<string, any>; onChange: (scope: 'flow' | 'global') => void }) {
+  const { t } = useTranslation();
+  return (
+    <div>
+      <Label className="text-[10px] text-muted-foreground">{t('pages.botEditor.config.variable.scopeLabel')}</Label>
+      <Select value={config.scope === 'global' ? 'global' : 'flow'} onValueChange={(v) => onChange(v === 'global' ? 'global' : 'flow')}>
+        <SelectTrigger className="h-7 text-xs mt-1"><SelectValue /></SelectTrigger>
+        <SelectContent>
+          <SelectItem value="flow">{t('pages.botEditor.config.variable.scopeFlow')}</SelectItem>
+          <SelectItem value="global">{t('pages.botEditor.config.variable.scopeGlobal')}</SelectItem>
+        </SelectContent>
+      </Select>
+    </div>
+  );
+}
+
 function webhookExample(method: string, url: string, signed: boolean): string {
   const post = method === 'POST';
   if (!signed) {
@@ -144,6 +161,7 @@ function getLogicNodes(t: TFunction): NodeTypeDef[] {
     { type: 'condition', label: l('condition'), icon: GitBranch, color: 'bg-purple-500/20 text-purple-400 border-purple-500/30', handles: { inputs: ['in'], outputs: ['true', 'false'] } },
     { type: 'switch', label: l('switch'), icon: Split, color: 'bg-purple-500/20 text-purple-400 border-purple-500/30', handles: { inputs: ['in'], outputs: ['case_1', 'case_2', 'else'] } },
     { type: 'rateLimit', label: l('rateLimit'), icon: Gauge, color: 'bg-purple-500/20 text-purple-400 border-purple-500/30', handles: { inputs: ['in'], outputs: ['true', 'false'] } },
+    { type: 'debounce', label: l('debounce'), icon: Hourglass, color: 'bg-purple-500/20 text-purple-400 border-purple-500/30', handles: { inputs: ['in'], outputs: ['out'] } },
     { type: 'loop', label: l('loop'), icon: Repeat, color: 'bg-fuchsia-500/20 text-fuchsia-400 border-fuchsia-500/30', handles: { inputs: ['in'], outputs: ['body', 'after'] } },
     { type: 'delay', label: l('delay'), icon: Clock, color: 'bg-zinc-500/20 text-zinc-400 border-zinc-500/30', handles: { inputs: ['in'], outputs: ['out'] } },
     { type: 'variable', label: l('variable'), icon: Variable, color: 'bg-teal-500/20 text-teal-400 border-teal-500/30', handles: { inputs: ['in'], outputs: ['out'] } },
@@ -186,7 +204,8 @@ function getNodeMeta(type: string, t: TFunction, config?: Record<string, any>): 
   // (not on ~30 individual definitions above) so it applies uniformly;
   // excludes action_animatedChannel, whose lifecycle isn't per-execution
   // (empty outputs already).
-  if (type.startsWith('action_') && meta.handles.outputs.length > 0 && !meta.handles.outputs.includes('error')) {
+  // A Variable node's write can fail its type check (#50): same optional error output.
+  if ((type.startsWith('action_') || type === 'variable') && meta.handles.outputs.length > 0 && !meta.handles.outputs.includes('error')) {
     return { ...meta, handles: { ...meta.handles, outputs: [...meta.handles.outputs, 'error'] } };
   }
   return meta;
@@ -2442,6 +2461,25 @@ export default function BotEditor() {
                     );
                   })()}
 
+                  {selectedNodeData.type === 'debounce' && (() => {
+                    const setCfg = (key: string, value: unknown) => setNodes((prev) => prev.map((n) => n.id === selectedNode ? { ...n, config: { ...n.config, [key]: value } } : n));
+                    const cfg = selectedNodeData.config;
+                    return (
+                      <div className="space-y-2">
+                        <div>
+                          <Label className="text-[10px] text-muted-foreground">{t('pages.botEditor.config.debounce.keyLabel')}</Label>
+                          <Input className="h-7 text-xs mt-1 font-mono-data" placeholder="{{event.clid}}" value={cfg.key || ''} onChange={(e) => setCfg('key', e.target.value)} />
+                          <p className="text-[9px] text-muted-foreground mt-1">{t('pages.botEditor.config.debounce.keyHint')}</p>
+                        </div>
+                        <div>
+                          <Label className="text-[10px] text-muted-foreground">{t('pages.botEditor.config.debounce.waitLabel')}</Label>
+                          <Input type="number" min={1} max={DEBOUNCE_MAX_SECONDS} className="h-7 text-xs mt-1 font-mono-data" placeholder="10" value={cfg.waitSeconds ?? ''} onChange={(e) => setCfg('waitSeconds', e.target.value)} />
+                        </div>
+                        <p className="text-[9px] text-muted-foreground">{t('pages.botEditor.config.debounce.hint')}</p>
+                      </div>
+                    );
+                  })()}
+
                   {selectedNodeData.type === 'loop' && (
                     <div className="space-y-2">
                       <div>
@@ -2504,9 +2542,15 @@ export default function BotEditor() {
                           </SelectContent>
                         </Select>
                       </div>
+                      <VariableScopeField config={selectedNodeData.config} onChange={(scope) => setNodes((prev) => prev.map((n) => n.id === selectedNode ? { ...n, config: { ...n.config, scope } } : n))} />
                       <div>
                         <Label className="text-[10px] text-muted-foreground">{t('pages.botEditor.config.variable.variableNameLabel')}</Label>
                         <Input className="h-7 text-xs mt-1 font-mono-data" placeholder="myVar" value={selectedNodeData.config.name || selectedNodeData.config.varName || ''} onChange={(e) => setNodes((prev) => prev.map((n) => n.id === selectedNode ? { ...n, config: { ...n.config, name: e.target.value } } : n))} />
+                        {selectedNodeData.config.scope === 'global' && (
+                          <p className="text-[9px] text-muted-foreground/60 mt-0.5">
+                            {t('pages.botEditor.config.variable.scopeGlobalHint', { example: `{{global.${selectedNodeData.config.name || 'myVar'}}}`, interpolation: { escapeValue: false } })}
+                          </p>
+                        )}
                       </div>
                       {selectedNodeData.config.operation === 'get' ? (
                         <div>
@@ -2514,10 +2558,24 @@ export default function BotEditor() {
                           <Input className="h-7 text-xs mt-1 font-mono-data" placeholder="variableValue" value={selectedNodeData.config.storeAs || ''} onChange={(e) => setNodes((prev) => prev.map((n) => n.id === selectedNode ? { ...n, config: { ...n.config, storeAs: e.target.value } } : n))} />
                         </div>
                       ) : (
+                        <>
+                        <div>
+                          <Label className="text-[10px] text-muted-foreground">{t('components.variableTypes.label')}</Label>
+                          <Select value={VARIABLE_TYPES.includes(selectedNodeData.config.varType) ? selectedNodeData.config.varType : 'text'} onValueChange={(v) => setNodes((prev) => prev.map((n) => n.id === selectedNode ? { ...n, config: { ...n.config, varType: v } } : n))}>
+                            <SelectTrigger className="h-7 text-xs mt-1"><SelectValue /></SelectTrigger>
+                            <SelectContent>
+                              {VARIABLE_TYPES.map((vt) => <SelectItem key={vt} value={vt}>{t(`components.variableTypes.${vt}`)}</SelectItem>)}
+                            </SelectContent>
+                          </Select>
+                          <p className="text-[9px] text-muted-foreground/60 mt-0.5">
+                            {t(selectedNodeData.config.scope === 'global' ? 'pages.botEditor.config.variable.typeHintGlobal' : 'pages.botEditor.config.variable.typeHint')}
+                          </p>
+                        </div>
                         <div>
                           <Label className="text-[10px] text-muted-foreground">{t('pages.botEditor.config.variable.valueExpressionLabel')}</Label>
                           <Input className="h-7 text-xs mt-1 font-mono-data" placeholder="event.clid" value={selectedNodeData.config.value || selectedNodeData.config.varValue || ''} onChange={(e) => setNodes((prev) => prev.map((n) => n.id === selectedNode ? { ...n, config: { ...n.config, value: e.target.value } } : n))} />
                         </div>
+                        </>
                       )}
                     </div>
                   )}
@@ -2777,11 +2835,14 @@ export default function BotEditor() {
 
                   {selectedNodeData.type === 'action_listMembership' && (
                     <div className="space-y-2">
+                      <VariableScopeField config={selectedNodeData.config} onChange={(scope) => setNodes((prev) => prev.map((n) => n.id === selectedNode ? { ...n, config: { ...n.config, scope } } : n))} />
                       <div>
                         <Label className="text-[10px] text-muted-foreground">{t('pages.botEditor.config.actionListMembership.listNameLabel')}</Label>
                         <Input className="h-7 text-xs mt-1 font-mono-data" placeholder="ignoredClients" value={selectedNodeData.config.listName || ''} onChange={(e) => setNodes((prev) => prev.map((n) => n.id === selectedNode ? { ...n, config: { ...n.config, listName: e.target.value } } : n))} />
                         <p className="text-[9px] text-muted-foreground/60 mt-0.5">
-                          {t('pages.botEditor.config.actionListMembership.listNameHintPrefix')}{(selectedNodeData.config.listName || 'ignoredClients')}{t('pages.botEditor.config.actionListMembership.listNameHintSuffix')}
+                          {selectedNodeData.config.scope === 'global'
+                            ? t('pages.botEditor.config.actionListMembership.listNameHintGlobal', { name: selectedNodeData.config.listName || 'ignoredClients', interpolation: { escapeValue: false } })
+                            : <>{t('pages.botEditor.config.actionListMembership.listNameHintPrefix')}{(selectedNodeData.config.listName || 'ignoredClients')}{t('pages.botEditor.config.actionListMembership.listNameHintSuffix')}</>}
                         </p>
                       </div>
                       <div>

@@ -1,4 +1,4 @@
-import { RETRY_EDITOR_TYPES, RETRY_MAX_ATTEMPTS, SWITCH_MAX_CASES, type FlowDefinition, type FlowNode, type FlowEdge } from '@ts6/common';
+import { RETRY_EDITOR_TYPES, RETRY_MAX_ATTEMPTS, SWITCH_MAX_CASES, DEBOUNCE_MAX_SECONDS, type FlowDefinition, type FlowNode, type FlowEdge } from '@ts6/common';
 
 /**
  * Normalize flow data from the frontend editor format to the engine format.
@@ -25,10 +25,11 @@ import { RETRY_EDITOR_TYPES, RETRY_MAX_ATTEMPTS, SWITCH_MAX_CASES, type FlowDefi
  *   action_message:  { targetMode, message } → { actionType:'message', targetMode: modeMap, message }
  *   condition:       { expression } → { nodeType:'condition', expression }
  *   delay:           { delay } → { nodeType:'delay', delayMs: delay }
- *   variable:        { operation, name, value, storeAs } → { nodeType:'variable', operation, variableName: name, value, storeAs } (also accepts legacy varName/varValue keys; storeAs only used when operation is 'get', to name the temp.* slot the read value lands in)
+ *   variable:        { operation, name, scope, varType, value, storeAs } → { nodeType:'variable', operation, variableName: name, scope, varType (left out when text), value, storeAs } (also accepts legacy varName/varValue keys; storeAs only used when operation is 'get', to name the temp.* slot the read value lands in)
  *   log:             { level, message } → { nodeType:'log', level, message }
  *   rateLimit:       { key, limit, windowSeconds } → { nodeType:'rateLimit', key, limit (default 1), windowSeconds (default 60) }
  *   switch:          { cases: string[] } → { nodeType:'switch', cases (at most SWITCH_MAX_CASES) }; edges leave on 'case_1'..'case_N' | 'else'
+ *   debounce:        { key, waitSeconds } → { nodeType:'debounce', key, waitSeconds (1..DEBOUNCE_MAX_SECONDS, default 10) }
  *   loop:            { arrayVariable, itemVariable, maxIterations } → { nodeType:'loop', arrayVariable, itemVariable, maxIterations }
  *   action_afkMover: { ..., mutedOnly } → mutedOnly only when 'input' | 'output' | 'any'
  *   action_countOnlineInGroups: { ..., storeNamesAs, skipAway } → both only when set
@@ -205,7 +206,7 @@ export function normalizeFlowData(raw: any): FlowDefinition {
       data = { nodeType: 'delay', label, delayMs: config.delay || config.delayMs || 1000 };
     } else if (nodeType === 'variable') {
       type = 'variable';
-      data = { nodeType: 'variable', label, operation: config.operation || 'set', variableName: config.name || config.varName || '', value: config.value || config.varValue || '', storeAs: config.storeAs || 'variableValue' };
+      data = { nodeType: 'variable', label, operation: config.operation || 'set', variableName: config.name || config.varName || '', scope: config.scope === 'global' ? 'global' : 'flow', ...(config.varType && config.varType !== 'text' && { varType: config.varType }), value: config.value || config.varValue || '', storeAs: config.storeAs || 'variableValue' };
     } else if (nodeType === 'action_generateCode') {
       type = 'action';
       data = { actionType: 'generateCode', label, length: parseInt(config.length, 10) || 5, storeAs: config.storeAs || 'code', numericOnly: config.numericOnly !== false, };
@@ -237,7 +238,7 @@ export function normalizeFlowData(raw: any): FlowDefinition {
       data = { actionType: 'inactiveClients', label, inactiveDays: parseFloat(config.inactiveDays) || 0, exemptGroupIds: String(config.exemptGroupIds ?? ''), dryRun: !isOff(config.dryRun) };
     } else if (nodeType === 'action_listMembership') {
       type = 'action';
-      data = { actionType: 'listMembership', label, listName: config.listName || '', operation: config.operation || 'add', value: config.value || '' };
+      data = { actionType: 'listMembership', label, listName: config.listName || '', scope: config.scope === 'global' ? 'global' : 'flow', operation: config.operation || 'add', value: config.value || '' };
     } else if (nodeType === 'log') {
       type = 'log';
       data = { nodeType: 'log', label, level: config.level || 'info', message: config.message || '' };
@@ -247,6 +248,9 @@ export function normalizeFlowData(raw: any): FlowDefinition {
     } else if (nodeType === 'switch') {
       type = 'switch';
       data = { nodeType: 'switch', label, cases: (Array.isArray(config.cases) ? config.cases : []).slice(0, SWITCH_MAX_CASES).map((c: unknown) => String(c ?? '')) };
+    } else if (nodeType === 'debounce') {
+      type = 'debounce';
+      data = { nodeType: 'debounce', label, key: String(config.key ?? ''), waitSeconds: Math.min(Math.max(1, parseInt(config.waitSeconds) || 10), DEBOUNCE_MAX_SECONDS) };
     } else if (nodeType === 'loop') {
       type = 'loop';
       const maxIterations = config.maxIterations ? parseInt(config.maxIterations, 10) : undefined;

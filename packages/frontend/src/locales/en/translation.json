@@ -382,6 +382,30 @@
       "createAdminAccount": "Create Admin Account"
     },
     "botList": {
+      "globalVariables": {
+        "title": "Global variables (virtual server {{sid}})",
+        "description": "Shared by every flow of this virtual server: read them with {{example}}, write them with a Variable node set to \"Global\". A flow creates one on its first write. No passwords or tokens in here: every bot operator can see them.",
+        "add": "New variable",
+        "empty": "No global variables yet.",
+        "name": "Name",
+        "value": "Value",
+        "usedBy": "Used by",
+        "changed": "Changed",
+        "note": "Note (optional)",
+        "unused": "no flow",
+        "edit": "Edit {{name}}",
+        "delete": "Delete {{name}}",
+        "nameRule": "Letters, digits, _ and - (at most 100). Cannot be changed later.",
+        "noSecrets": "Plain text, visible to everyone who may edit bot flows. No passwords or tokens.",
+        "saved": "Global variable saved",
+        "deleted": "Global variable deleted",
+        "saveFailed": "Could not save the global variable",
+        "deleteConfirm": "The value is gone. A flow that writes it again creates it anew.",
+        "deleteUsed": "Still used by: {{flows}}. They read an empty value until one of them writes it again.",
+        "dynamicHint": "These flows build a global variable name at run time, so \"Used by\" cannot list them: {{flows}}",
+        "typeHint": "Every write is checked against it: Number, Yes/No (true/false, yes/no, 1/0), List (JSON list like [\"a\",\"b\"]) or JSON. Changing it checks the current value.",
+        "invalidValue": "This value does not fit the type {{type}}."
+      },
       "selectServerFirst": "Please select a server first",
       "querySecretHint": "Webhook calls with the secret in the address instead of the X-Webhook-Secret header, last on {{date}}. Details in the editor at the webhook trigger.",
       "created": "Bot created",
@@ -3800,6 +3824,7 @@
           "animationManagedByEngine": "Animated Channel runs on its own timer once the flow is on; the test does not start it.",
           "rankCheckCapped": "The test checked only the first 20 clients.",
           "responseUnknown": "The answer is unknown (not sent); its placeholder stays empty.",
+          "debounceNotWaited": "A real run would wait here for the quiet time and go on only if no other run with the same key came meanwhile; the test goes on at once with temp.debounceCount = 1.",
           "retryNotRun": "This error is one a real run would try again (Retry setting); the test does not wait or retry."
         },
         "commands": {
@@ -3905,6 +3930,7 @@
         "condition": "Condition",
         "switch": "Switch",
         "rateLimit": "Rate Limit",
+        "debounce": "Debounce",
         "loop": "Loop",
         "delay": "Delay",
         "variable": "Set Variable",
@@ -4197,6 +4223,12 @@
           "windowLabel": "Within (seconds)",
           "hint": "true: within the limit (the run is counted); false: over the limit (not counted). Up to 1000 per window, windows up to 86400 seconds. Counted in memory: a backend restart starts the counts afresh. A test run uses the current counts but adds nothing."
         },
+        "debounce": {
+          "keyLabel": "Separately per (optional)",
+          "keyHint": "A placeholder that tells apart whose runs are merged, e.g. {{event.clid}} for each client. Empty: all runs of this node are merged.",
+          "waitLabel": "Quiet time (seconds)",
+          "hint": "Lets a burst of events through once: a run waits here; if another run with the same key arrives meanwhile, the waiting one ends (completed, merged) and the new one waits afresh. Only the last one goes on, with its own event data, after this many seconds without a new run; temp.debounceCount says how many runs it stands for. 1 to 300 seconds. For a cooldown (act on the first event, ignore the rest for a while) use a Rate Limit with At most 1 instead. Kept in memory: a backend restart interrupts the waiting run. A test run does not wait."
+        },
         "loop": {
           "arrayVariableLabel": "Array Variable",
           "arrayVariableHint": "Name of an existing temp variable holding a list, e.g. a WebQuery node's \"Store As\" result — without {{temp....}}",
@@ -4216,7 +4248,13 @@
           "appendOption": "Append",
           "getOption": "Get (read into temp.*)",
           "variableNameLabel": "Variable Name",
-          "valueExpressionLabel": "Value (Expression)"
+          "valueExpressionLabel": "Value (Expression)",
+          "scopeLabel": "Scope",
+          "scopeFlow": "This flow",
+          "scopeGlobal": "Global (all flows of this virtual server)",
+          "scopeGlobalHint": "Shared by every flow on this virtual server; read it with {{example}}. Created on first write; see and change it under Bot Flows → Global Variables.",
+          "typeHint": "A value that does not fit the type stops the run, or takes the error output when it is connected. Text accepts anything, as before.",
+          "typeHintGlobal": "A global variable keeps the type it has (set on the Global variables card); this type applies only when this write creates it."
         },
         "actionGenerateCode": {
           "lengthLabel": "Length",
@@ -4274,6 +4312,7 @@
           "listNameLabel": "List Name",
           "listNameHintPrefix": "Persists across restarts. Check membership elsewhere with: contains(var.",
           "listNameHintSuffix": ", ...)",
+          "listNameHintGlobal": "Shared by every flow on this virtual server. Check membership elsewhere with: contains(global.{{name}}, ...)",
           "addOption": "Add",
           "removeOption": "Remove"
         },
@@ -5176,6 +5215,14 @@
     }
   },
   "components": {
+    "variableTypes": {
+      "label": "Type",
+      "text": "Text",
+      "number": "Number",
+      "boolean": "Yes/No",
+      "list": "List",
+      "json": "JSON"
+    },
     "live": {
       "openSettings": "Settings → Streaming",
       "thumbnailAlt": "Preview of the live stream",
@@ -5657,6 +5704,10 @@
         "name": {
           "desc": "Read variable by name",
           "example": "Counter: {{var.visit_count}}"
+        },
+        "global": {
+          "desc": "Read a global variable: shared by every flow of this virtual server (Variable node with scope \"Global\")",
+          "example": "Join counter that several flows share: global.joins_today"
         },
         "h1": "Actions for Variables",
         "actionSet": "<0>Set</0> — Set a variable to a fixed value or template",

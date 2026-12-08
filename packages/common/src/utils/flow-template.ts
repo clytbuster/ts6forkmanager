@@ -14,7 +14,7 @@ import {
 /** Every node type the flow editor can place (BotEditor NODE_TYPES); anything else in a file is refused. */
 export const FLOW_EDITOR_NODE_TYPES: readonly string[] = [
   'trigger_event', 'trigger_cron', 'trigger_webhook', 'trigger_command', 'trigger_support', 'trigger_recording',
-  'condition', 'delay', 'variable', 'log', 'loop', 'rateLimit', 'switch',
+  'condition', 'delay', 'variable', 'log', 'loop', 'rateLimit', 'switch', 'debounce',
   'action_message', 'action_poke', 'action_kick', 'action_ban', 'action_move',
   'action_channelCreate', 'action_channelEdit', 'action_channelDelete', 'action_groupAdd', 'action_groupRemove',
   'action_webquery', 'action_webhook', 'action_httpRequest',

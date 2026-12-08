@@ -125,7 +125,8 @@ export function ExecutionsPanel({ botId, onClose }: { botId: number; onClose: ()
                     {/* Only for these: an interrupted or cancelled row's endedAt can be the next start after a crash, not when it stopped. */}
                     {took && (e.status === 'completed' || e.status === 'failed') && ` · ${took}`}
                   </span>
-                  {e.error && (e.status === 'failed' || e.status === 'interrupted' || e.status === 'cancelled') && (
+                  {/* A completed row carries a note only when a Debounce merged it into a later run. */}
+                  {e.error && (e.status === 'failed' || e.status === 'interrupted' || e.status === 'cancelled' || e.status === 'completed') && (
                     <span
                       className={cn('block truncate text-[10px]', e.status === 'failed' ? 'text-destructive' : e.status === 'interrupted' ? 'text-orange-400' : 'text-muted-foreground')}
                       title={e.error}

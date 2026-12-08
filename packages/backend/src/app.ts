@@ -18,6 +18,7 @@ import { clientRoutes } from './routes/clients.routes.js';
 import { serverGroupRoutes } from './routes/server-groups.routes.js';
 import { temporaryGroupRoutes } from './routes/temporary-groups.routes.js';
 import { supportQueueRoutes } from './routes/support-queue.routes.js';
+import { globalVariableRoutes } from './routes/global-variables.routes.js';
 import { raidProtectionRoutes } from './routes/raid-protection.routes.js';
 import { rankSystemRoutes } from './routes/rank-system.routes.js';
 import { portalErrors, portalRoutes } from './routes/portal.routes.js';
@@ -221,6 +222,8 @@ export function createApp(): Express {
     { method: 'POST', path: '/:id/revoke', permission: 'groups.members' },
   ]);
   // Support queue (R14): seen like the client list, acted on like moving a client; set up by admins only.
+  // Global flow variables (#42): the same right as the flows that use them.
+  serverScoped('vs/:sid/global-variables', globalVariableRoutes, [{ method: '*', path: '/*', permission: 'bots.manage' }]);
   serverScoped('vs/:sid/support-queue', supportQueueRoutes, [
     { method: 'GET', path: '/queues', permission: 'server.view' },
     { method: 'GET', path: '/history', permission: 'server.view' },

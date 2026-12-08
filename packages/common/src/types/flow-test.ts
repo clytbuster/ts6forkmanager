@@ -30,6 +30,7 @@ export type FlowTestNote =
   | 'animationManagedByEngine' // Animated Channel runs on its own timer, not in a flow run
   | 'rankCheckCapped' // the test asked for at most FLOW_TEST_RANK_CHECK_MAX clients' clientinfo
   | 'responseUnknown' // an HTTP answer a later node may need was not fetched
+  | 'debounceNotWaited' // a test does not wait for quiet at a Debounce node; it goes on with temp.debounceCount = 1
   | 'retryNotRun'; // the action failed with an error a real run would try again (Retry setting); a test does not
 
 export interface FlowTestStep {
@@ -76,7 +77,7 @@ export interface FlowTestReport {
   eventData: Record<string, string>;
   steps: FlowTestStep[];
   /** Flow variables the run would change, with their stored value before. */
-  variables: { name: string; before: string; after: string }[];
+  variables: { name: string; before: string; after: string; type?: string }[];
   /** temp.* values at the end; `simulated`: set from a write or request the test did not carry out. */
   temp: { name: string; value: string; simulated: boolean }[];
   reads: number;

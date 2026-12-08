@@ -3,7 +3,7 @@ import type { ConnectionPool } from '../ts-client/connection-pool.js';
 import type { WebQueryClient } from '../ts-client/webquery-client.js';
 import type { VoiceBotManager } from '../voice/voice-bot-manager.js';
 import type { RankSystemService } from '../utils/rank-system.js';
-import { ExecutionContext } from './context.js';
+import { ExecutionContext, VariableTypeError, storedList } from './context.js';
 import type { WebSocketServer } from 'ws';
 import type {
   FlowDefinition, FlowNode, FlowEdge, NodeData,
@@ -14,7 +14,7 @@ import type {
   AfkMoverActionData, IdleKickerActionData, PokeGroupActionData, RankCheckActionData, TempChannelCleanupActionData,
   CountOnlineInGroupsActionData, ListMembershipActionData, SupportEnqueueActionData,
   ExclusiveGroupsActionData, ServerNameActionData, InactiveChannelsActionData, InactiveClientsActionData, RankBonusActionData, ChannelPoolActionData,
-  ConditionNodeData, DelayNodeData, VariableNodeData, LogNodeData, LoopNodeData, RateLimitNodeData, SwitchNodeData,
+  ConditionNodeData, DelayNodeData, VariableNodeData, LogNodeData, LoopNodeData, RateLimitNodeData, SwitchNodeData, DebounceNodeData,
 } from '@ts6/common';
 import axios from 'axios';
 import { validateUrl, ssrfSafeAxiosOptions } from '../utils/url-validator.js';
@@ -24,10 +24,11 @@ import { botFlowAudience, sendToAudience } from '../utils/ws-audience.js';
 import { commaListsIntersect } from '../utils/group-match.js';
 import crypto from 'crypto';
 import {
-  isReadOnlyCommand, MASKED_VALUE, RETRY_MAX_ATTEMPTS, FLOW_TEST_MAX_READS, FLOW_TEST_RANK_CHECK_MAX, FLOW_TEST_SIMULATED_ID, type FlowTestReport,
+  asVariableType, isReadOnlyCommand, MASKED_VALUE, RETRY_MAX_ATTEMPTS, DEBOUNCE_MAX_SECONDS,FLOW_TEST_MAX_READS, FLOW_TEST_RANK_CHECK_MAX, FLOW_TEST_SIMULATED_ID, type FlowTestReport,
 } from '@ts6/common';
 import { FlowTestTrace, FlowTestReadLimit, maskHeaders } from './flow-test-trace.js';
 import { RateLimiter, RATE_LIMIT_MAX, RATE_LIMIT_MAX_WINDOW_SECONDS } from './rate-limiter.js';
+import { Debouncer, DEBOUNCE_MAX_KEYS } from './debouncer.js';
 import { isTransientError, retryWaitMs } from './retry.js';
 import { maskSecrets } from '../utils/mask-secrets.js';
 import { acquireChannelCreateLock, clientMoveTolerating770 } from '../utils/channel-create-lock.js';
@@ -150,6 +151,8 @@ export class FlowRunner {
   private stopping = false;
   /** Rate Limit nodes' counters, per flow, node and key. */
   private readonly rateLimiter = new RateLimiter();
+  /** Debounce nodes' waiting runs, per flow, node and key. */
+  private readonly debouncer = new Debouncer();
   /** Longest total runtime of one execution, checked before every node and when a Delay ends; 0 = no limit. */
   maxRuntimeMs = 0;
 
@@ -415,13 +418,13 @@ export class FlowRunner {
     await this.endEarly(ctx, 'failed', error);
   }
 
-  private async endEarly(ctx: ExecutionContext, status: 'cancelled' | 'interrupted' | 'failed', error: string): Promise<never> {
+  private async endEarly(ctx: ExecutionContext, status: 'cancelled' | 'interrupted' | 'failed' | 'completed', error: string): Promise<never> {
     // A deleted flow took the row with it; then nothing is left to update.
     await this.prisma.botExecution.updateMany({
       where: { id: ctx.executionId, status: { in: ['running', 'waiting'] } },
       data: { status, error, endedAt: new Date(), state: null },
     });
-    await this.log(ctx, null, 'warn', error);
+    await this.log(ctx, null, status === 'completed' ? 'info' : 'warn', error);
     throw new ExecutionEnded(error);
   }
 
@@ -510,6 +513,32 @@ export class FlowRunner {
         break;
       }
 
+      case 'debounce': {
+        const d = node.data as DebounceNodeData;
+        const waitSeconds = Math.min(Math.max(1, Math.floor(d.waitSeconds) || 10), DEBOUNCE_MAX_SECONDS);
+        const key = (await ctx.resolveTemplate(d.key || '')).trim();
+        if (ctx.trace) {
+          // A test does not wait; it goes on as the only run of its burst.
+          ctx.trace.effect({ kind: 'note', code: 'debounceNotWaited' });
+          ctx.setTemp('debounceCount', 1);
+          await this.visitEdges(this.getOutgoingEdges(node.id, flowDef), flowDef, tail, visitNode);
+          break;
+        }
+        await this.log(ctx, node, 'info', `Debounce${key ? ` for "${key}"` : ''}: waiting for ${waitSeconds} s of quiet`);
+        this.working--;
+        const r = await this.debouncer.wait(`${ctx.flowId}:${node.id}:${key}`, waitSeconds * 1000);
+        this.working++;
+        if (r.outcome === 'merged') await this.endEarly(ctx, 'completed', 'Merged: a later run with the same Debounce key arrived while this one waited, and goes on instead');
+        if (this.stopping) throw new Error('The backend is shutting down');
+        await this.checkRuntime(ctx);
+        if (!this.getFlow(ctx.flowId)) await this.endEarly(ctx, 'cancelled', FLOW_OFF_WHILE_WAITING);
+        if (r.outcome === 'full') await this.log(ctx, node, 'warn', `Debounce: ${DEBOUNCE_MAX_KEYS} keys are already waiting, this run goes on without waiting`);
+        else await this.log(ctx, node, 'info', `Debounce: ${waitSeconds} s quiet, going on as the last of ${r.count} run(s)`);
+        ctx.setTemp('debounceCount', r.count);
+        await this.visitEdges(this.getOutgoingEdges(node.id, flowDef), flowDef, tail, visitNode);
+        break;
+      }
+
       case 'action': {
         try {
           await this.executeWithRetry(node, ctx, client);
@@ -560,20 +589,34 @@ export class FlowRunner {
       case 'variable': {
         const varData = node.data as VariableNodeData;
         const name = await ctx.resolveTemplate(varData.variableName);
+        const scope = varData.scope === 'global' ? 'global' : 'flow';
+        const shown = scope === 'global' ? `global.${name}` : name;
 
         if (varData.operation === 'get') {
-          const current = await ctx.getVariable(name);
+          const current = await ctx.getVariable(name, scope);
           const storeAs = varData.storeAs || 'variableValue';
           ctx.setTemp(storeAs, current);
-          await this.log(ctx, node, 'info', `Variable '${name}' read into temp.${storeAs} = '${current}'`);
+          await this.log(ctx, node, 'info', `Variable '${shown}' read into temp.${storeAs} = '${current}'`);
         } else {
           const value = await ctx.resolveTemplate(varData.value || '');
-          switch (varData.operation) {
-            case 'set': await ctx.setVariable(name, value); break;
-            case 'increment': await ctx.incrementVariable(name, value); break;
-            case 'append': await ctx.appendVariable(name, value); break;
+          const nodeType = varData.varType ? asVariableType(varData.varType) : undefined;
+          try {
+            switch (varData.operation) {
+              case 'set': await ctx.setVariable(name, value, scope, nodeType); break;
+              case 'increment': await ctx.incrementVariable(name, value, scope, nodeType); break;
+              case 'append': await ctx.appendVariable(name, value, scope, nodeType); break;
+            }
+          } catch (err: any) {
+            // A value that does not fit the type (#50): the error output when wired, like an action's; else the run fails with it.
+            const errorEdges = this.getOutgoingEdges(node.id, flowDef, 'error');
+            if (!(err instanceof VariableTypeError) || errorEdges.length === 0) throw err;
+            if (step) step.branch = 'error';
+            ctx.setTemp('lastError', err.message);
+            await this.log(ctx, node, 'warn', `${err.message}; following the error branch`);
+            await this.visitEdges(errorEdges, flowDef, tail, visitNode);
+            break;
           }
-          await this.log(ctx, node, 'info', `Variable '${name}' ${varData.operation} = '${value}'`);
+          await this.log(ctx, node, 'info', `Variable '${shown}' ${varData.operation} = '${value}'`);
         }
         await this.visitEdges(this.getOutgoingEdges(node.id, flowDef), flowDef, tail, visitNode);
         break;
@@ -1828,23 +1871,30 @@ export class FlowRunner {
     if (!data.listName) throw new Error('List Membership: a list name is required');
     const value = await ctx.resolveTemplate(data.value);
 
-    const raw = await ctx.getVariable(data.listName);
-    let items: string[];
-    try {
-      const parsed = raw ? JSON.parse(raw) : [];
-      items = Array.isArray(parsed) ? parsed.map(String) : [];
-    } catch {
-      items = [];
-    }
-
-    if (data.operation === 'add') {
-      if (!items.includes(value)) items.push(value);
-    } else {
-      items = items.filter((v) => v !== value);
-    }
-
-    await ctx.setVariable(data.listName, JSON.stringify(items));
-    await this.log(ctx, null, 'info', `${data.operation === 'add' ? 'Added to' : 'Removed from'} list '${data.listName}': ${value}`);
+    const scope = data.scope === 'global' ? 'global' : 'flow';
+    await ctx.updateVariable(data.listName, (raw, type) => {
+      let items: string[];
+      if (type === 'list') {
+        items = storedList(data.listName, raw);
+      } else if (type !== 'text') {
+        throw new VariableTypeError(`Variable '${data.listName}' is ${type}: List Membership needs a list`);
+      } else {
+        try {
+          const parsed = raw ? JSON.parse(raw) : [];
+          items = Array.isArray(parsed) ? parsed.map(String) : [];
+        } catch {
+          items = [];
+        }
+      }
+      if (data.operation === 'add') {
+        if (!items.includes(value)) items.push(value);
+      } else {
+        items = items.filter((v) => v !== value);
+      }
+      return JSON.stringify(items);
+    }, scope);
+    const list = scope === 'global' ? `global.${data.listName}` : data.listName;
+    await this.log(ctx, null, 'info', `${data.operation === 'add' ? 'Added to' : 'Removed from'} list '${list}': ${value}`);
   }
 
 }

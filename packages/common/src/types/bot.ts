@@ -1,3 +1,4 @@
+import type { VariableType } from '../utils/variable-types.js';
 // Bot Flow Types
 
 export interface FlowDefinition {
@@ -20,9 +21,9 @@ export interface FlowEdge {
   label?: string;
 }
 
-export type NodeType = 'trigger' | 'action' | 'condition' | 'delay' | 'variable' | 'log' | 'loop' | 'rateLimit' | 'switch';
+export type NodeType = 'trigger' | 'action' | 'condition' | 'delay' | 'variable' | 'log' | 'loop' | 'rateLimit' | 'switch' | 'debounce';
 
-export type NodeData = TriggerNodeData | ActionNodeData | ConditionNodeData | DelayNodeData | VariableNodeData | LogNodeData | LoopNodeData | RateLimitNodeData | SwitchNodeData;
+export type NodeData = TriggerNodeData | ActionNodeData | ConditionNodeData | DelayNodeData | VariableNodeData | LogNodeData | LoopNodeData | RateLimitNodeData | SwitchNodeData | DebounceNodeData;
 
 // --- Trigger Types ---
 export type TriggerNodeData =
@@ -419,6 +420,8 @@ export interface ListMembershipActionData {
   operation: 'add' | 'remove';
   /** Name of a persistent flow variable holding a JSON array - created automatically on first use. */
   listName: string;
+  /** 'global': the list is a variable every flow of this virtual server shares. Default 'flow'. */
+  scope?: VariableScope;
   /** Value to add/remove - goes through template resolution (e.g. {{event.client_unique_identifier}}). */
   value: string;
 }
@@ -458,6 +461,22 @@ export interface SwitchNodeData {
   cases: string[];
 }
 
+// --- Debounce ---
+/** Longest quiet time a Debounce node waits for. */
+export const DEBOUNCE_MAX_SECONDS = 300;
+/**
+ * Lets a burst of runs through once: a run waits `waitSeconds`; another run with the same `key`
+ * (a template; empty = one for the node) arriving meanwhile ends the waiting one (completed,
+ * merged) and waits afresh. The last one goes on with its own event data and temp.debounceCount.
+ * Kept in memory: a backend restart interrupts the waiting run.
+ */
+export interface DebounceNodeData {
+  nodeType: 'debounce';
+  label: string;
+  key: string;
+  waitSeconds: number;
+}
+
 // --- Delay ---
 export interface DelayNodeData {
   nodeType: 'delay';
@@ -466,11 +485,20 @@ export interface DelayNodeData {
 }
 
 // --- Variable ---
+export type VariableScope = 'flow' | 'global';
+
 export interface VariableNodeData {
   nodeType: 'variable';
   label: string;
   operation: 'set' | 'increment' | 'append' | 'get';
   variableName: string;
+  /** 'global': a variable every flow of this virtual server shares ({{global.name}}). Default 'flow'. */
+  scope?: VariableScope;
+  /**
+   * What a write must look like (default text). A flow variable takes this type; a global one keeps
+   * the type it has and takes this only when the write creates it.
+   */
+  varType?: VariableType;
   /** Not used when operation is 'get'. */
   value?: string;
   /** Only used when operation is 'get' - which temp.* slot to store the read value in. */
@@ -543,4 +571,20 @@ export interface BotLogEntry {
   message: string;
   data: Record<string, any> | null;
   timestamp: string;
+}
+
+/** GET /api/servers/:configId/vs/:sid/global-variables: the virtual server's global flow variables. */
+export interface GlobalVariableList {
+  variables: Array<{
+    id: number;
+    name: string;
+    value: string;
+    type: VariableType;
+    description: string | null;
+    updatedAt: string;
+    /** Flows of this virtual server that name it ({{global.name}}, or a Variable/List node set to global). */
+    usedBy: Array<{ id: number; name: string }>;
+  }>;
+  /** Flows with a global variable whose name is built at run time: the "used by" lists cannot see those. */
+  dynamicNameFlows: Array<{ id: number; name: string }>;
 }

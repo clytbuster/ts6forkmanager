@@ -502,6 +502,7 @@ function TestReport({ report, nodes, writes, empty, onPick, forced, onForce, bus
                 <thead>
                   <tr className="text-left text-muted-foreground">
                     <th className="w-1/3 font-normal" scope="col">var</th>
+                    <th className="w-16 font-normal" scope="col">{t('components.variableTypes.label')}</th>
                     <th className="font-normal" scope="col">{t('pages.botEditor.test.before')}</th>
                     <th className="font-normal" scope="col">{t('pages.botEditor.test.after')}</th>
                   </tr>
@@ -510,6 +511,7 @@ function TestReport({ report, nodes, writes, empty, onPick, forced, onForce, bus
                   {report.variables.map((v) => (
                     <tr key={v.name} className="align-top">
                       <td className="break-all font-mono-data">{v.name}</td>
+                      <td className="text-muted-foreground">{t(`components.variableTypes.${v.type ?? 'text'}`)}</td>
                       <td className="break-all text-muted-foreground">{v.before}</td>
                       <td className="break-all">{v.after}</td>
                     </tr>

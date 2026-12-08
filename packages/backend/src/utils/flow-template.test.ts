@@ -289,3 +289,16 @@ test('an action\'s Retry setting survives export and import', () => {
   assert.ok(check.ok, check.ok ? '' : check.errors.join('\n'));
   assert.equal(templateToFlowData(check.template, {}).flowData.nodes[1].config.retryAttempts, 3);
 });
+
+test('a Debounce node survives export and import with its key and quiet time', () => {
+  const flow = {
+    nodes: [
+      { id: 'n1', type: 'trigger_webhook', label: 'Hook', config: { path: 'h' }, x: 0, y: 0 },
+      { id: 'n2', type: 'debounce', label: 'Calm', config: { key: '{{event.clid}}', waitSeconds: '30' }, x: 200, y: 0 },
+    ],
+    edges: [{ id: 'e1', source: 'n1', sourcePort: 'out', target: 'n2', targetPort: 'in' }],
+  };
+  const check = parseFlowTemplate(JSON.stringify(flowToTemplate(flow, { name: 'Debounce' }).template));
+  assert.ok(check.ok, check.ok ? '' : check.errors.join('\n'));
+  assert.deepEqual(templateToFlowData(check.template, {}).flowData.nodes[1].config, { key: '{{event.clid}}', waitSeconds: '30' });
+});

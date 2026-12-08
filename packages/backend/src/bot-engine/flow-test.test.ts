@@ -193,7 +193,7 @@ test('a test run of a flow with every action changes nothing', async () => {
   assert.deepEqual(step('channelPool').effects.find((e) => e.kind === 'write'), { kind: 'write', command: 'channelcreate', params: { channel_name: 'Room 1', cpid: '40', channel_flag_semi_permanent: '1', channel_order: '0' }, names: undefined });
 
   // Variables: read from the database, written only into the report.
-  assert.deepEqual(report.variables.find((v) => v.name === 'joins'), { name: 'joins', before: '3', after: '4' });
+  assert.deepEqual(report.variables.find((v) => v.name === 'joins'), { name: 'joins', before: '3', after: '4', type: 'text' });
   assert.ok(report.variables.some((v) => v.name === 'ignore' && v.after === '["3"]'));
   assert.ok(report.variables.some((v) => v.name === 'onlinetime_30'));
   // Values that come from a write or request the test did not make are marked.
@@ -264,7 +264,7 @@ test('a condition sees a variable written earlier in the same test', async () =>
     node('c', 'condition', { nodeType: 'condition', expression: 'var.joins == 10' }),
   ], edges: [{ id: 'a', source: 't', target: 'v' }, { id: 'b', source: 'v', target: 'c' }] });
   assert.equal(report.steps.find((s) => s.nodeId === 'c')!.branch, 'true');
-  assert.deepEqual(report.variables, [{ name: 'joins', before: '3', after: '10' }]);
+  assert.deepEqual(report.variables, [{ name: 'joins', before: '3', after: '10', type: 'text' }]);
 });
 
 test('a loop over a read result: iterations are numbered, its write per item described', async () => {

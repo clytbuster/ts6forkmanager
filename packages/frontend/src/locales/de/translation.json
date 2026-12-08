@@ -382,6 +382,30 @@
       "createAdminAccount": "Admin-Konto erstellen"
     },
     "botList": {
+      "globalVariables": {
+        "title": "Globale Variablen (virtueller Server {{sid}})",
+        "description": "Gelten für alle Flows dieses virtuellen Servers: lesen mit {{example}}, schreiben mit einem Variable-Knoten auf „Global“. Ein Flow legt sie beim ersten Schreiben an. Keine Passwörter oder Tokens hier: alle Bot-Operatoren sehen sie.",
+        "add": "Neue Variable",
+        "empty": "Noch keine globalen Variablen.",
+        "name": "Name",
+        "value": "Wert",
+        "usedBy": "Genutzt von",
+        "changed": "Geändert",
+        "note": "Notiz (optional)",
+        "unused": "kein Flow",
+        "edit": "{{name}} bearbeiten",
+        "delete": "{{name}} löschen",
+        "nameRule": "Buchstaben, Ziffern, _ und - (höchstens 100). Später nicht änderbar.",
+        "noSecrets": "Klartext, sichtbar für alle, die Bot-Flows bearbeiten dürfen. Keine Passwörter oder Tokens.",
+        "saved": "Globale Variable gespeichert",
+        "deleted": "Globale Variable gelöscht",
+        "saveFailed": "Globale Variable konnte nicht gespeichert werden",
+        "deleteConfirm": "Der Wert ist weg. Schreibt ein Flow sie wieder, wird sie neu angelegt.",
+        "deleteUsed": "Noch genutzt von: {{flows}}. Sie lesen einen leeren Wert, bis einer davon sie wieder schreibt.",
+        "dynamicHint": "Diese Flows setzen den Namen einer globalen Variable erst beim Lauf zusammen, „Genutzt von“ kann sie nicht zuordnen: {{flows}}",
+        "typeHint": "Jedes Schreiben wird dagegen geprüft: Zahl, Ja/Nein (true/false, ja/nein, 1/0), Liste (JSON-Liste wie [\"a\",\"b\"]) oder JSON. Eine Änderung prüft den aktuellen Wert.",
+        "invalidValue": "Dieser Wert passt nicht zum Typ {{type}}."
+      },
       "selectServerFirst": "Bitte zuerst einen Server auswählen",
       "querySecretHint": "Webhook-Aufrufe mit dem Secret in der Adresse statt im Header X-Webhook-Secret, zuletzt {{date}}. Details im Editor am Webhook-Auslöser.",
       "created": "Bot erstellt",
@@ -3800,6 +3824,7 @@
           "animationManagedByEngine": "Animierter Kanal läuft mit eigenem Timer, sobald der Flow an ist; der Test startet ihn nicht.",
           "rankCheckCapped": "Der Test hat nur die ersten 20 Clients geprüft.",
           "responseUnknown": "Die Antwort ist unbekannt (nicht gesendet); ihr Platzhalter bleibt leer.",
+          "debounceNotWaited": "Ein echter Lauf würde hier die Ruhezeit abwarten und nur weitergehen, wenn bis dahin kein anderer Lauf mit demselben Schlüssel kam; der Test geht sofort weiter, mit temp.debounceCount = 1.",
           "retryNotRun": "Diesen Fehler würde ein echter Lauf erneut versuchen (Einstellung Wiederholen); der Test wartet nicht und wiederholt nicht."
         },
         "commands": {
@@ -3905,6 +3930,7 @@
         "condition": "Bedingung",
         "switch": "Switch (Fälle)",
         "rateLimit": "Rate-Limit",
+        "debounce": "Debounce (Ruhe abwarten)",
         "loop": "Schleife",
         "delay": "Verzögerung",
         "variable": "Variable setzen",
@@ -4197,6 +4223,12 @@
           "windowLabel": "Innerhalb (Sekunden)",
           "hint": "true: innerhalb der Grenze (der Lauf wird gezählt); false: über der Grenze (nicht gezählt). Bis zu 1000 pro Zeitfenster, Zeitfenster bis 86400 Sekunden. Gezählt wird im Speicher: Ein Neustart des Backends fängt neu an. Ein Testlauf nutzt die aktuellen Zählungen, zählt aber nichts dazu."
         },
+        "debounce": {
+          "keyLabel": "Getrennt pro (optional)",
+          "keyHint": "Ein Platzhalter, der unterscheidet, wessen Läufe zusammengefasst werden, z. B. {{event.clid}} für jeden Client einzeln. Leer: Alle Läufe dieses Knotens werden zusammengefasst.",
+          "waitLabel": "Ruhezeit (Sekunden)",
+          "hint": "Lässt eine Häufung von Ereignissen nur einmal durch: Ein Lauf wartet hier; kommt in der Zeit ein weiterer Lauf mit demselben Schlüssel, endet der wartende (abgeschlossen, zusammengefasst) und der neue wartet von vorn. Nur der letzte geht weiter, mit seinen eigenen Ereignisdaten, sobald so viele Sekunden lang kein neuer Lauf kam; temp.debounceCount sagt, für wie viele Läufe er steht. 1 bis 300 Sekunden. Für eine Abklingzeit (auf das erste Ereignis reagieren, die folgenden eine Weile ignorieren) stattdessen ein Rate-Limit mit Höchstens 1 nehmen. Gehalten im Speicher: Ein Neustart des Backends unterbricht den wartenden Lauf. Ein Testlauf wartet nicht."
+        },
         "loop": {
           "arrayVariableLabel": "Array-Variable",
           "arrayVariableHint": "Name einer vorhandenen temp-Variable mit einer Liste, z. B. das \"Speichern als\"-Ergebnis eines WebQuery-Nodes — ohne {{temp....}}",
@@ -4216,7 +4248,13 @@
           "appendOption": "Anhängen",
           "getOption": "Lesen (in temp.* einlesen)",
           "variableNameLabel": "Variablenname",
-          "valueExpressionLabel": "Wert (Ausdruck)"
+          "valueExpressionLabel": "Wert (Ausdruck)",
+          "scopeLabel": "Bereich",
+          "scopeFlow": "Dieser Flow",
+          "scopeGlobal": "Global (alle Flows dieses virtuellen Servers)",
+          "scopeGlobalHint": "Gilt für alle Flows dieses virtuellen Servers; lesen mit {{example}}. Wird beim ersten Schreiben angelegt; ansehen und ändern unter Bot-Flows → Globale Variablen.",
+          "typeHint": "Ein Wert, der nicht zum Typ passt, beendet den Lauf, oder es geht am Fehlerausgang weiter, wenn er verbunden ist. Text nimmt wie bisher alles an.",
+          "typeHintGlobal": "Eine globale Variable behält ihren Typ (eingestellt auf der Karte Globale Variablen); dieser Typ gilt nur, wenn dieses Schreiben sie anlegt."
         },
         "actionGenerateCode": {
           "lengthLabel": "Länge",
@@ -4274,6 +4312,7 @@
           "listNameLabel": "Listenname",
           "listNameHintPrefix": "Bleibt über Neustarts erhalten. Mitgliedschaft anderswo prüfen mit: contains(var.",
           "listNameHintSuffix": ", ...)",
+          "listNameHintGlobal": "Gilt für alle Flows dieses virtuellen Servers. Mitgliedschaft anderswo prüfen mit: contains(global.{{name}}, ...)",
           "addOption": "Hinzufügen",
           "removeOption": "Entfernen"
         },
@@ -5176,6 +5215,14 @@
     }
   },
   "components": {
+    "variableTypes": {
+      "label": "Typ",
+      "text": "Text",
+      "number": "Zahl",
+      "boolean": "Ja/Nein",
+      "list": "Liste",
+      "json": "JSON"
+    },
     "live": {
       "openSettings": "Einstellungen → Streaming",
       "thumbnailAlt": "Vorschau des Live-Streams",
@@ -5657,6 +5704,10 @@
         "name": {
           "desc": "Variable per Name lesen",
           "example": "Zähler: {{var.visit_count}}"
+        },
+        "global": {
+          "desc": "Globale Variable lesen: gilt für alle Flows dieses virtuellen Servers (Variable-Knoten mit Bereich „Global“)",
+          "example": "Join-Zähler, den mehrere Flows teilen: global.joins_today"
         },
         "h1": "Aktionen für Variablen",
         "actionSet": "<0>Setzen</0> — Variable auf einen festen Wert oder ein Template setzen",

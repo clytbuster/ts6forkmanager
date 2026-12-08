@@ -162,6 +162,7 @@ export function PlaceholderReferenceContent({ tabs = ALL_TABS }: { tabs?: Placeh
             </Trans>
           </p>
           <P code={'{{var.name}}'} desc={pr('var.name.desc')} example={pr('var.name.example')} />
+          <P code={'{{global.name}}'} desc={pr('var.global.desc')} example={pr('var.global.example')} />
 
           <SectionHeader>{pr('var.h1')}</SectionHeader>
           <div className="text-xs text-muted-foreground space-y-1 mt-1">

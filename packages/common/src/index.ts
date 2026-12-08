@@ -28,6 +28,7 @@ export * from './serverquery/syntax.js';
 export * from './serverquery/classification.js';
 export * from './serverquery/events.js';
 export * from './utils/icon-id.js';
+export * from './utils/variable-types.js';
 export * from './utils/bulk-outcomes.js';
 export * from './utils/file-repository.js';
 export * from './utils/version-compare.js';

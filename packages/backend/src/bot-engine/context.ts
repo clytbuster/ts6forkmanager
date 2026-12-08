@@ -2,6 +2,40 @@ import { Parser } from 'expr-eval-fork';
 import type { PrismaClient } from '../generated/prisma/client.js';
 import { commaListHasExact } from '../utils/group-match.js';
 import type { FlowTestTrace } from './flow-test-trace.js';
+import { asVariableType, normalizeVariableValue, typedVariableValue, type VariableScope, type VariableType } from '@ts6/common';
+
+// shortcut: one backend process runs every flow, so an in-process queue per variable is enough;
+// a second process writing the same database would need a database-side lock.
+const variableLocks = new Map<string, Promise<unknown>>();
+
+/** Runs `fn` after every earlier call for the same key has finished (read-change-write without a lost update). */
+export function withVariableLock<T>(key: string, fn: () => Promise<T>): Promise<T> {
+  const run = (variableLocks.get(key) ?? Promise.resolve()).then(fn, fn);
+  const tail = run.catch(() => undefined);
+  variableLocks.set(key, tail);
+  void tail.then(() => { if (variableLocks.get(key) === tail) variableLocks.delete(key); });
+  return run;
+}
+
+export const globalVariableLockKey = (configId: number, sid: number, name: string) => `global:${configId}:${sid}:${name}`;
+
+/** A write that does not fit the variable's type (#50): the node's error output takes it, or the run fails with this message. */
+export class VariableTypeError extends Error {}
+
+function checkedValue(name: string, value: string, type: VariableType): string {
+  const r = normalizeVariableValue(value, type);
+  if (!r.ok) throw new VariableTypeError(`Variable '${name}' (${type}): ${r.error}`);
+  return r.value;
+}
+
+/** The items of a list variable; an empty one is an empty list. */
+export function storedList(name: string, current: string): string[] {
+  if (!current) return [];
+  let parsed: unknown;
+  try { parsed = JSON.parse(current); } catch { parsed = undefined; }
+  if (!Array.isArray(parsed)) throw new VariableTypeError(`Variable '${name}' (list): the stored value is not a JSON list`);
+  return parsed.map(String);
+}
 
 function resolveDotPath(obj: any, path: string): any {
   const parts = path.split('.');
@@ -167,6 +201,8 @@ export class ExecutionContext {
       } else if (path.startsWith('var.')) {
         const name = path.substring(4);
         value = await this.getVariable(name);
+      } else if (path.startsWith('global.')) {
+        value = await this.getVariable(path.substring(7), 'global');
       } else if (path.startsWith('temp.')) {
         const dotPath = path.substring(5);
         // Support nested access: temp.server.virtualserver_clientsonline
@@ -212,7 +248,7 @@ export class ExecutionContext {
 
   async evaluateCondition(expression: string): Promise<boolean> {
     try {
-      const scope = await this.buildExpressionScope();
+      const scope = await this.buildExpressionScope(/\bglobal\./.test(expression));
       const result = this.exprParser.evaluate(expression, scope);
       return !!result;
     } catch (err: any) {
@@ -222,43 +258,83 @@ export class ExecutionContext {
     }
   }
 
-  async getVariable(name: string): Promise<string> {
-    const written = this.trace?.vars.get(name);
-    if (written !== undefined) return written;
-    const record = await this.prisma.botVariable.findFirst({
-      where: { flowId: this.flowId, name, scope: 'flow' },
-    });
-    return record?.value ?? '';
+  /** The stored variable (a test's own writes first), or null when there is none yet. */
+  private async readVariable(name: string, scope: VariableScope): Promise<{ value: string; type: VariableType } | null> {
+    // A test keeps its writes in the trace; a global one under "global.<name>", as the report shows it.
+    const key = scope === 'global' ? `global.${name}` : name;
+    const written = this.trace?.vars.get(key);
+    if (written !== undefined) return { value: written, type: this.trace!.varTypes.get(key) ?? 'text' };
+    const record = scope === 'global'
+      ? await this.prisma.globalVariable.findFirst({ where: { serverConfigId: this.configId, virtualServerId: this.sid, name } })
+      : await this.prisma.botVariable.findFirst({ where: { flowId: this.flowId, name, scope: 'flow' } });
+    return record ? { value: record.value, type: asVariableType(record.type) } : null;
   }
 
-  async setVariable(name: string, value: string): Promise<void> {
-    if (this.trace) return this.trace.setVariable(name, await this.getVariable(name), value);
-    const existing = await this.prisma.botVariable.findFirst({
-      where: { flowId: this.flowId, name, scope: 'flow' },
-    });
-
-    if (existing) {
-      await this.prisma.botVariable.update({
-        where: { id: existing.id },
-        data: { value },
-      });
-    } else {
-      await this.prisma.botVariable.create({
-        data: { flowId: this.flowId, name, value, scope: 'flow' },
-      });
-    }
+  async getVariable(name: string, scope: VariableScope = 'flow'): Promise<string> {
+    return (await this.readVariable(name, scope))?.value ?? '';
   }
 
-  async incrementVariable(name: string, amount: string): Promise<void> {
-    const current = await this.getVariable(name);
-    const currentNum = parseFloat(current) || 0;
-    const increment = parseFloat(amount) || 0;
-    await this.setVariable(name, String(currentNum + increment));
+  /** Sets a variable; with a type check when the variable (or the writing node) has a type other than text. */
+  async setVariable(name: string, value: string, scope: VariableScope = 'flow', nodeType?: VariableType): Promise<string> {
+    return this.updateVariable(name, (_current, type) => checkedValue(name, value, type), scope, nodeType);
   }
 
-  async appendVariable(name: string, value: string): Promise<void> {
-    const current = await this.getVariable(name);
-    await this.setVariable(name, current + value);
+  /**
+   * Read, change and write one variable with no other write to it in between (see withVariableLock),
+   * so two runs counting up at once both count. `change` gets the current value and the type in force
+   * and may throw VariableTypeError. That type: a flow variable takes the writing node's type (none
+   * given: the stored one); a global one keeps its stored type, the node's applies only when this write
+   * creates it. Returns the new value.
+   */
+  async updateVariable(
+    name: string, change: (current: string, type: VariableType) => string, scope: VariableScope = 'flow', nodeType?: VariableType,
+  ): Promise<string> {
+    const run = async () => {
+      const row = await this.readVariable(name, scope);
+      const type = scope === 'global' ? (row?.type ?? nodeType ?? 'text') : (nodeType ?? row?.type ?? 'text');
+      const next = change(row?.value ?? '', type);
+      if (this.trace) {
+        this.trace.setVariable(scope === 'global' ? `global.${name}` : name, row?.value ?? '', next, type);
+        return next;
+      }
+      if (scope === 'global') {
+        await this.prisma.globalVariable.upsert({
+          where: { serverConfigId_virtualServerId_name: { serverConfigId: this.configId, virtualServerId: this.sid, name } },
+          create: { serverConfigId: this.configId, virtualServerId: this.sid, name, value: next, type },
+          update: { value: next },
+        });
+        return next;
+      }
+      const existing = await this.prisma.botVariable.findFirst({ where: { flowId: this.flowId, name, scope: 'flow' } });
+      if (existing) {
+        await this.prisma.botVariable.update({ where: { id: existing.id }, data: { value: next, type } });
+      } else {
+        await this.prisma.botVariable.create({ data: { flowId: this.flowId, name, value: next, scope: 'flow', type } });
+      }
+      return next;
+    };
+    if (this.trace) return run();
+    const key = scope === 'global' ? globalVariableLockKey(this.configId, this.sid, name) : `flow:${this.flowId}:${name}`;
+    return withVariableLock(key, run);
+  }
+
+  async incrementVariable(name: string, amount: string, scope: VariableScope = 'flow', nodeType?: VariableType): Promise<string> {
+    return this.updateVariable(name, (current, type) => {
+      // Text keeps the old, forgiving rule: what is not a number counts as 0.
+      if (type === 'text') return String((parseFloat(current) || 0) + (parseFloat(amount) || 0));
+      if (type !== 'number') throw new VariableTypeError(`Variable '${name}' is ${type}: only a number can be increased`);
+      const by = amount.trim() === '' ? NaN : Number(amount);
+      if (!Number.isFinite(by)) throw new VariableTypeError(`Variable '${name}' (number): expected a number to add, got ${JSON.stringify(amount)}`);
+      return String((Number(current) || 0) + by);
+    }, scope, nodeType);
+  }
+
+  async appendVariable(name: string, value: string, scope: VariableScope = 'flow', nodeType?: VariableType): Promise<string> {
+    return this.updateVariable(name, (current, type) => {
+      if (type === 'text') return current + value;
+      if (type === 'list') return JSON.stringify([...storedList(name, current), value]);
+      throw new VariableTypeError(`Variable '${name}' is ${type}: only text and lists can be appended to`);
+    }, scope, nodeType);
   }
 
   setTemp(name: string, value: any): void {
@@ -286,7 +362,7 @@ export class ExecutionContext {
     this.nodeVisits = state.nodeVisits ?? 0;
   }
 
-  private async buildExpressionScope(): Promise<Record<string, any>> {
+  private async buildExpressionScope(withGlobals: boolean): Promise<Record<string, any>> {
     // Build event namespace
     const event: Record<string, any> = {};
     for (const [key, val] of Object.entries(this.eventData)) {
@@ -299,10 +375,18 @@ export class ExecutionContext {
     const varRecords = await this.prisma.botVariable.findMany({
       where: { flowId: this.flowId, scope: 'flow' },
     });
+    // Read only when the expression names one: most conditions do not, and it saves a query each.
+    const globalRecords = withGlobals
+      ? await this.prisma.globalVariable.findMany({ where: { serverConfigId: this.configId, virtualServerId: this.sid } })
+      : [];
     const vars: Record<string, any> = {};
-    for (const { name, value } of [...varRecords, ...[...(this.trace?.vars ?? [])].map(([name, value]) => ({ name, value }))]) {
-      const num = Number(value);
-      vars[name] = isNaN(num) ? value : num;
+    const global: Record<string, any> = {};
+    for (const { name, value, type } of varRecords) vars[name] = typedVariableValue(value, asVariableType(type));
+    for (const { name, value, type } of globalRecords) global[name] = typedVariableValue(value, asVariableType(type));
+    for (const [name, value] of this.trace?.vars ?? []) {
+      const typed = typedVariableValue(value, this.trace!.varTypes.get(name) ?? 'text');
+      if (name.startsWith('global.')) global[name.substring(7)] = typed;
+      else vars[name] = typed;
     }
 
     // Build temp namespace
@@ -319,6 +403,6 @@ export class ExecutionContext {
       time[k] = isNaN(num) ? v : num;
     }
 
-    return { event, var: vars, temp, time };
+    return { event, var: vars, global, temp, time };
   }
 }

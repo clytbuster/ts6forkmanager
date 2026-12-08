@@ -19,6 +19,7 @@ import { TemplateGallery } from '@/components/bots/TemplateGallery';
 import { ExportTemplateDialog, ImportTemplateDialog } from '@/components/bots/FlowTemplateDialogs';
 import { BotLogSettingsCard } from '@/components/bots/BotLogSettingsCard';
 import { WebhookSettingsCard } from '@/components/bots/WebhookSettingsCard';
+import { GlobalVariablesCard } from '@/components/bots/GlobalVariablesCard';
 import { useAuthStore } from '@/stores/auth.store';
 import { toast } from 'sonner';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
@@ -160,6 +161,7 @@ export default function BotList() {
         </div>
       )}
 
+      {selectedConfigId && <GlobalVariablesCard configId={selectedConfigId} sid={selectedSid || 1} />}
       {isAdmin && <BotLogSettingsCard />}
       {isAdmin && <WebhookSettingsCard />}
 

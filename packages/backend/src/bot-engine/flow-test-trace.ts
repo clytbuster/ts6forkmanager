@@ -1,4 +1,4 @@
-import { MASKED_VALUE, type FlowNode, type FlowTestEffect, type FlowTestReport, type FlowTestStep } from '@ts6/common';
+import { MASKED_VALUE, type VariableType, type FlowNode, type FlowTestEffect, type FlowTestReport, type FlowTestStep } from '@ts6/common';
 import { isSecretField } from '../utils/change-log.js';
 import { maskSecrets } from '../utils/mask-secrets.js';
 
@@ -27,6 +27,8 @@ export class FlowTestTrace {
   iteration?: number;
   /** Flow variables as the run left them (only those it wrote). */
   readonly vars = new Map<string, string>();
+  /** The type each of those variables has (#50). */
+  readonly varTypes = new Map<string, VariableType>();
   private varsBefore = new Map<string, string>();
   reads = 0;
   /** Set once the running action only described a write or a request: temp values it sets from then on are simulated. */
@@ -58,9 +60,10 @@ export class FlowTestTrace {
     this.step?.placeholders.push({ expression, value: isSecretField(field) && value ? MASKED_VALUE : cut(value), empty: value === '' });
   }
 
-  setVariable(name: string, previous: string, value: string): void {
+  setVariable(name: string, previous: string, value: string, type: VariableType = 'text'): void {
     if (!this.varsBefore.has(name)) this.varsBefore.set(name, previous);
     this.vars.set(name, value);
+    this.varTypes.set(name, type);
     this.effect({ kind: 'variable', name, from: cut(previous), to: cut(value) });
   }
 
@@ -81,7 +84,7 @@ export class FlowTestTrace {
   }
 
   fill(report: FlowTestReport, temps: Map<string, unknown>): FlowTestReport {
-    report.variables = [...this.vars].map(([name, after]) => ({ name, before: cut(this.varsBefore.get(name) ?? ''), after: cut(after) }));
+    report.variables = [...this.vars].map(([name, after]) => ({ name, before: cut(this.varsBefore.get(name) ?? ''), after: cut(after), type: this.varTypes.get(name) ?? 'text' }));
     report.temp = [...temps].filter(([, v]) => v !== undefined).map(([name, v]) => ({
       name,
       value: cut(typeof v === 'object' && v !== null ? JSON.stringify(maskSecrets(v)) : String(v)),
