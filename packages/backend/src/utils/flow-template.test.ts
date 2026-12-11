@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  addedCapabilities, checkFlowTemplate, compareSemver, flowCapabilities, flowDiff, flowTemplateUpdate, flowToTemplate, flowUrlHost, parseFlowTemplate, templateToFlowData,
+  addedCapabilities, checkFlowTemplate, compareSemver, flowCapabilities, flowDiff, flowTemplateUpdate, flowToTemplate, flowUrlHost, parseFlowTemplate, templateNodes, templateToFlowData,
   FLOW_TEMPLATE_FORMAT_VERSION, FLOW_TEMPLATE_MAX_BYTES, FLOW_TEMPLATE_MAX_NODES,
 } from '@ts6/common';
 
@@ -54,6 +54,47 @@ test('export removes every secret and lists where', () => {
   assert.equal(JSON.parse(n5.config.body as string).text, 'hello {{event.client_nickname}}');
   const fields = template.secrets.map((s) => `${s.node}:${s.field}`).sort();
   assert.deepEqual(fields, ['n1:secret', 'n3:channel_password', 'n5:body', 'n5:headers.Authorization','n5:url', 'n8:params.client_login_password']);
+});
+
+test('export empties tokens in webhook and bot addresses and API-key style parameters', () => {
+  const PATH_TOKEN = 'pathTok-Zx81_q';
+  const node = (id: string, config: Record<string, unknown>) => ({ id, type: 'action_httpRequest', label: id, config, x: 0, y: 0 });
+  const flow = { nodes: [
+    node('d', { url: `https://discord.com/api/webhooks/1234567890/${PATH_TOKEN}?wait=true` }),
+    node('s', { url: `https://hooks.slack.com/services/T0001/B0002/${PATH_TOKEN}` }),
+    node('t', { url: `https://api.telegram.org/bot123456:${PATH_TOKEN}/sendMessage?chat_id=5` }),
+    node('k', { url: `https://maps.example/geo?key=${PATH_TOKEN}&access_key=${PATH_TOKEN}&q=x`, body: JSON.stringify({ auth: PATH_TOKEN, key: PATH_TOKEN, text: 'hi' }) }),
+    node('r', { url: 'https://example.com/api/v1/users/42', body: 'page=1' }),
+  ], edges: [] };
+  assert.ok(JSON.stringify(flow).includes(PATH_TOKEN), 'positive control');
+  const { template } = flowToTemplate(flow, { name: 'Hooks' });
+  assert.ok(!JSON.stringify(template).includes(PATH_TOKEN), 'a path or parameter token leaked');
+  const url = (id: string) => template.flow.nodes.find((n) => n.id === id)!.config.url;
+  assert.equal(url('d'), 'https://discord.com/api/webhooks/1234567890/?wait=true');
+  assert.equal(url('s'), 'https://hooks.slack.com/services/T0001/B0002/');
+  assert.equal(url('t'), 'https://api.telegram.org/bot/sendMessage?chat_id=5');
+  assert.equal(url('k'), 'https://maps.example/geo?key=&access_key=&q=x');
+  assert.equal(url('r'), 'https://example.com/api/v1/users/42', 'an ordinary address stays');
+  assert.equal(JSON.parse(template.flow.nodes.find((n) => n.id === 'k')!.config.body as string).text, 'hi');
+  assert.deepEqual(template.secrets.map((s) => `${s.node}:${s.field}`).sort(), ['d:url', 'k:body', 'k:url', 's:url', 't:url']);
+});
+
+test('export empties the headers the editor keeps as typed text, too', () => {
+  const RAW = 'rawHeaderTok-41x';
+  const node = (id: string, headersRaw: string) => ({ id, type: 'action_httpRequest', label: id, config: { url: 'https://a.example/', headers: { Authorization: `Bearer ${RAW}` }, headersRaw }, x: 0, y: 0 });
+  const flow = { nodes: [
+    node('j', JSON.stringify({ Authorization: `Bearer ${RAW}`, 'Content-Type': 'application/json' })),
+    node('h', `{"Authorization":"Bearer ${RAW}`),
+    node('c', '{"Content-Type":"application/json"}'),
+  ], edges: [] };
+  assert.ok(JSON.stringify(flow).includes(RAW), 'positive control');
+  const { template } = flowToTemplate(flow, { name: 'Raw' });
+  assert.ok(!JSON.stringify(template).includes(RAW), 'the typed header text leaked');
+  const raw = (id: string) => template.flow.nodes.find((n) => n.id === id)!.config.headersRaw;
+  assert.deepEqual(JSON.parse(raw('j') as string), { Authorization: '', 'Content-Type': 'application/json' });
+  assert.equal(raw('h'), '', 'half-typed text is dropped whole');
+  assert.equal(raw('c'), '{"Content-Type":"application/json"}', 'harmless headers stay');
+  assert.deepEqual(template.secrets.map((s) => `${s.node}:${s.field}`).sort(), ['h:headers.Authorization', 'h:headersRaw', 'j:headers.Authorization', 'j:headersRaw', 'c:headers.Authorization'].sort());
 });
 
 test('export turns server ids into inputs, one per object, and warns about the rest', () => {
@@ -301,4 +342,87 @@ test('a Debounce node survives export and import with its key and quiet time', (
   const check = parseFlowTemplate(JSON.stringify(flowToTemplate(flow, { name: 'Debounce' }).template));
   assert.ok(check.ok, check.ok ? '' : check.errors.join('\n'));
   assert.deepEqual(templateToFlowData(check.template, {}).flowData.nodes[1].config, { key: '{{event.clid}}', waitSeconds: '30' });
+});
+
+test('an Approval node survives export and import; its notified server groups become an input', () => {
+  const flow = {
+    nodes: [
+      { id: 'n1', type: 'trigger_webhook', label: 'Hook', config: { path: 'h' }, x: 0, y: 0 },
+      { id: 'n2', type: 'approval', label: 'Ask', config: { text: 'Kick?', timeoutMinutes: 30, approverRoles: 'moderator', notifyGroupIds: '6,9', notifyMode: 'poke' }, x: 200, y: 0 },
+      { id: 'n3', type: 'action_kick', label: 'Kick', config: {}, x: 400, y: 0 },
+    ],
+    edges: [
+      { id: 'e1', source: 'n1', sourcePort: 'out', target: 'n2', targetPort: 'in' },
+      { id: 'e2', source: 'n2', sourcePort: 'approved', target: 'n3', targetPort: 'in' },
+    ],
+  };
+  const { template } = flowToTemplate(flow, { name: 'Approval' });
+  assert.deepEqual(template.inputs.map((i) => i.type), ['servergroup']);
+  const check = parseFlowTemplate(JSON.stringify(template));
+  assert.ok(check.ok, check.ok ? '' : check.errors.join('\n'));
+  const { flowData } = templateToFlowData(check.template, { [template.inputs[0].key]: '12' });
+  assert.deepEqual(flowData.nodes[1].config, { text: 'Kick?', timeoutMinutes: 30, approverRoles: 'moderator', notifyGroupIds: '12', notifyMode: 'poke' });
+  assert.deepEqual(flowData.edges.map((e: any) => e.sourcePort), ['out', 'approved']);
+});
+
+// --- Subflows (#41, stage 2): a file carries the subflows the flow reaches ---
+
+const sfNode = (id: string, type: string, config: any = {}) => ({ id, type, label: id, config, x: 0, y: 0 });
+const sfEdge = (source: string, target: string, sourcePort = 'out') => ({ id: `${source}-${target}`, source, sourcePort, target, targetPort: 'in' });
+/** "Welcome": moves the client to channel 5, then calls subflow 40, which calls subflow 41. */
+function flowWithSubflows() {
+  const flow = {
+    nodes: [sfNode('t', 'trigger_event', { eventName: 'notifycliententerview' }), sfNode('call', 'subflow_call', { subflowId: 40, params: { clid: '{{event.clid}}' } }), sfNode('mv', 'action_move', { channelId: '5' })],
+    edges: [sfEdge('t', 'call'), sfEdge('call', 'mv', 'Done')],
+  };
+  const outer = { id: 40, name: 'Outer', flowData: {
+    nodes: [sfNode('s', 'subflow_start', { params: [{ name: 'clid', type: 'number' }] }), sfNode('c', 'subflow_call', { subflowId: 41, params: {} }), sfNode('x', 'subflow_exit', { name: 'Done' })],
+    edges: [sfEdge('s', 'c'), sfEdge('c', 'x', 'Done')],
+  } };
+  const inner = { id: 41, name: 'Inner', flowData: {
+    nodes: [sfNode('s', 'subflow_start', { params: [] }), sfNode('mv', 'action_move', { channelId: '5' }), sfNode('x', 'subflow_exit', { name: 'Done' })],
+    edges: [sfEdge('s', 'mv'), sfEdge('mv', 'x')],
+  } };
+  return { flow, subflows: [outer, inner] };
+}
+
+test('subflows: export names them by ref, shares one input across flow and subflows, import gives them back', () => {
+  const { flow, subflows } = flowWithSubflows();
+  const { template } = flowToTemplate(flow, { name: 'Welcome' }, subflows);
+  assert.equal(template.formatVersion, 2);
+  assert.deepEqual(template.subflows!.map((s) => [s.ref, s.name]), [['sf1', 'Outer'], ['sf2', 'Inner']]);
+  assert.equal(template.flow.nodes.find((n) => n.id === 'call')!.config.subflowId, 'sf1');
+  assert.equal(template.subflows![0].flow.nodes.find((n) => n.id === 'c')!.config.subflowId, 'sf2');
+  // Channel 5 in the flow and in Inner is one input, with a target in each.
+  const channel = template.inputs.find((i) => i.type === 'channel')!;
+  assert.deepEqual(channel.targets, [{ node: 'mv', field: 'channelId' }, { node: 'sf2/mv', field: 'channelId' }]);
+  assert.equal(templateNodes(template).length, 9);
+
+  const check = parseFlowTemplate(JSON.stringify(template));
+  assert.ok(check.ok, check.ok ? '' : check.errors.join('\n'));
+  const { flowData, subflows: subs, missing } = templateToFlowData(check.template, { [channel.key]: '9' });
+  assert.deepEqual(missing, []);
+  assert.equal(flowData.nodes.find((n) => n.id === 'mv')!.config.channelId, '9');
+  assert.equal(subs[1].flow.nodes.find((n) => n.id === 'mv')!.config.channelId, '9');
+  assert.deepEqual(subs.map((s) => s.flow.imported.subflow), ['sf1', 'sf2']);
+  assert.equal(flowData.nodes.find((n) => n.id === 'call')!.config.subflowId, 'sf1', 'the server maps refs onto the new ids');
+});
+
+test('subflows: a file without subflows stays format version 1', () => {
+  const { template } = flowToTemplate(sampleFlow(), { name: 'Support Desk' });
+  assert.equal(template.formatVersion, 1);
+  assert.equal(template.subflows, undefined);
+  assert.equal(template.kind, undefined);
+});
+
+test('subflows: check refuses a missing ref, a circle and Start nodes where they do not belong', () => {
+  const { flow, subflows } = flowWithSubflows();
+  const good = flowToTemplate(flow, { name: 'Welcome' }, subflows).template;
+  const variant = (change: (t: any) => void) => { const t = structuredClone(good); change(t); return checkFlowTemplate(t); };
+  const errors = (r: ReturnType<typeof checkFlowTemplate>) => (r.ok ? [] : r.errors).join('\n');
+  assert.ok(variant(() => {}).ok, 'positive control');
+  assert.match(errors(variant((t) => { t.flow.nodes[1].config.subflowId = 'sf7'; })), /sf7/);
+  assert.match(errors(variant((t) => { t.subflows[1].flow.nodes[1] = { ...sfNode('c', 'subflow_call', { subflowId: 'sf1', params: {} }) }; })), /call each other in a circle/);
+  assert.match(errors(variant((t) => { t.flow.nodes.push(sfNode('s2', 'subflow_start', { params: [] })); })), /Start|start/);
+  assert.match(errors(variant((t) => { t.subflows[0].flow.nodes.shift(); })), /Start|start/);
 });

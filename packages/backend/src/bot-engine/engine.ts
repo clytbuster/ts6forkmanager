@@ -8,9 +8,9 @@ import cron, { type ScheduledTask } from 'node-cron';
 import type {
   FlowDefinition, FlowNode,
   EventTriggerData, CronTriggerData, WebhookTriggerData, CommandTriggerData,
-  AnimatedChannelActionData, TriggerNodeData, FlowTestReport,
+  AnimatedChannelActionData, TriggerNodeData, FlowTestReport, SubflowStartNodeData, ApprovalOutcome,
 } from '@ts6/common';
-import { FLOW_TEST_MAX_FRAMES } from '@ts6/common';
+import { asVariableType, FLOW_TEST_MAX_FRAMES, normalizeVariableValue } from '@ts6/common';
 import { AnimationManager } from './animation-manager.js';
 import { normalizeFlowData } from './normalize-flow.js';
 import type { RankSystemService } from '../utils/rank-system.js';
@@ -54,6 +54,9 @@ const DROP_WINDOW_MS = 60_000;
 /** How long a shutdown waits for executions busy with a node; well inside Docker's 10 s before it kills the process. */
 const SHUTDOWN_GRACE_MS = 5_000;
 
+/** How often pending approvals are checked for their expiry (#49); an expiry is at most this late. */
+const APPROVAL_TICK_MS = 15_000;
+
 interface DropWindow {
   count: number;
   executionId: Promise<number | null>;
@@ -73,6 +76,7 @@ export class BotEngine {
   private dropWindows: Map<string, DropWindow> = new Map();
   private maxConcurrentPerFlow: number = BOT_LOG_DEFAULTS.maxConcurrentPerFlow;
   private running: boolean = false;
+  private approvalTimer?: NodeJS.Timeout;
 
   constructor(
     private prisma: PrismaClient,
@@ -184,6 +188,8 @@ export class BotEngine {
 
   async stop(): Promise<void> {
     this.running = false;
+    clearInterval(this.approvalTimer);
+    this.approvalTimer = undefined;
     this.animationManager.stopAll();
     this.recordingWatcher.stopAll();
     this.teardownCronJobs();
@@ -394,7 +400,7 @@ export class BotEngine {
    * `triggerNodeId` may be left out when the flow has one trigger.
    */
   async testFlow(
-    flow: { id: number; name: string; serverConfigId: number; virtualServerId: number },
+    flow: { id: number; name: string; serverConfigId: number; virtualServerId: number; kind?: string },
     rawFlowData: unknown, triggerNodeId: string | undefined, sample: Record<string, string>,
     /** Condition node id -> true/false, switch node id -> 'case_N'/'else': the branch it takes in this test, whatever its expressions say. */
     forceBranches: Record<string, boolean | string> = {},
@@ -404,6 +410,19 @@ export class BotEngine {
       flowData = normalizeFlowData(rawFlowData);
     } catch {
       throw new AppError(400, 'The flow could not be read');
+    }
+    // A subflow runs from its Start node; the sample is its parameters, checked like a call checks them.
+    if (flow.kind === 'subflow') {
+      const start = flowData.nodes.find((n) => n.type === 'subflowStart');
+      if (!start) throw new AppError(400, 'The subflow has no Start node');
+      const params: Record<string, string> = {};
+      for (const p of (start.data as SubflowStartNodeData).params ?? []) {
+        const checked = normalizeVariableValue(sample[p.name] ?? '', asVariableType(p.type));
+        if (!checked.ok) throw new AppError(400, `Parameter '${p.name}': ${checked.error}`, p.name, 'SUBFLOW_PARAM');
+        params[p.name] = checked.value;
+      }
+      const { id, name, serverConfigId, virtualServerId } = flow;
+      return this.flowRunner.test({ id, name, serverConfigId, virtualServerId, flowData }, start.id, 'subflow', params, undefined, new Map(Object.entries(forceBranches)));
     }
     const triggers = flowData.nodes.filter((n) => n.type === 'trigger');
     const trigger = triggerNodeId !== undefined ? triggers.find((n) => n.id === triggerNodeId) : triggers.length === 1 ? triggers[0] : undefined;
@@ -701,6 +720,52 @@ export class BotEngine {
       this.track(flow.id, () => this.flowRunner.resume(flow, row));
     }
     if (rows.length) console.log(`[BotEngine] ${rows.length} execution(s) found waiting in a Delay after the restart`);
+
+    // An approval decided just before the previous process stopped, whose execution never went on:
+    // interrupted, never repeated (at most once, as with R5).
+    const stranded = await this.prisma.botExecution.updateMany({
+      where: { status: 'awaiting_approval', approval: { status: { not: 'pending' } } },
+      data: { status: 'interrupted', endedAt: new Date(), error: 'Interrupted: the backend stopped right after the approval was decided', state: null },
+    });
+    if (stranded.count) console.log(`[BotEngine] ${stranded.count} execution(s) interrupted: decided approval, not continued before the restart`);
+    // Approvals that expired while the backend was down take their 'expired' output now (#49 decision 6).
+    await this.expireApprovals();
+    this.approvalTimer ??= setInterval(() => { this.expireApprovals().catch((err) => console.error(`[BotEngine] Approval expiry failed: ${err.message}`)); }, APPROVAL_TICK_MS);
+    this.approvalTimer.unref();
+  }
+
+  /** Every pending approval whose time is up goes on at 'expired'. */
+  async expireApprovals(): Promise<void> {
+    const due = await this.prisma.flowApproval.findMany({ where: { status: 'pending', expiresAt: { lte: new Date() } }, select: { id: true } });
+    for (const { id } of due) await this.decideApproval(id, 'expired', 'System');
+  }
+
+  /**
+   * Decides an approval (#49) and goes on with its execution at that output. Only the first
+   * decision counts: 'gone' when it was decided, expired or cancelled already. 'cancelled' when its
+   * flow is switched off or deleted meanwhile; the execution ends cancelled, as after a Delay.
+   */
+  async decideApproval(id: number, outcome: ApprovalOutcome, decidedBy: string): Promise<'ok' | 'gone' | 'cancelled'> {
+    const approval = await this.prisma.flowApproval.findUnique({ where: { id }, include: { execution: true } });
+    if (!approval || approval.status !== 'pending') return 'gone';
+    const now = new Date();
+    // A person's decision after the time is up comes too late; the expiry takes over.
+    if (outcome !== 'expired' && approval.expiresAt <= now) return 'gone';
+    const flow = this.flows.get(approval.flowId);
+    const status = flow ? outcome : 'cancelled';
+    const claimed = await this.prisma.flowApproval.updateMany({ where: { id, status: 'pending' }, data: { status, decidedAt: now, decidedBy } });
+    if (claimed.count === 0) return 'gone';
+    if (!flow) {
+      await this.prisma.botExecution.updateMany({
+        where: { id: approval.executionId, status: 'awaiting_approval' },
+        data: { status: 'cancelled', endedAt: now, error: FLOW_OFF_WHILE_WAITING, state: null },
+      });
+      return 'cancelled';
+    }
+    const waitedMs = now.getTime() - approval.createdAt.getTime();
+    // Counts against the flow's limit while it runs again, but is never dropped by it.
+    this.track(flow.id, () => this.flowRunner.continueAfterApproval(flow, approval.execution, outcome, decidedBy, waitedMs));
+    return 'ok';
   }
 
   /**

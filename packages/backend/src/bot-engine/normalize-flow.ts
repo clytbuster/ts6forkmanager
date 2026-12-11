@@ -1,4 +1,4 @@
-import { RETRY_EDITOR_TYPES, RETRY_MAX_ATTEMPTS, SWITCH_MAX_CASES, DEBOUNCE_MAX_SECONDS, type FlowDefinition, type FlowNode, type FlowEdge } from '@ts6/common';
+import { RETRY_EDITOR_TYPES, RETRY_MAX_ATTEMPTS, SWITCH_MAX_CASES, DEBOUNCE_MAX_SECONDS, APPROVAL_DEFAULT_MINUTES, APPROVAL_MIN_MINUTES, APPROVAL_MAX_MINUTES, SUBFLOW_DEFAULT_TIMEOUT_SECONDS, SUBFLOW_MAX_TIMEOUT_SECONDS, asVariableType, type FlowDefinition, type FlowNode, type FlowEdge } from '@ts6/common';
 
 /**
  * Normalize flow data from the frontend editor format to the engine format.
@@ -30,6 +30,7 @@ import { RETRY_EDITOR_TYPES, RETRY_MAX_ATTEMPTS, SWITCH_MAX_CASES, DEBOUNCE_MAX_
  *   rateLimit:       { key, limit, windowSeconds } → { nodeType:'rateLimit', key, limit (default 1), windowSeconds (default 60) }
  *   switch:          { cases: string[] } → { nodeType:'switch', cases (at most SWITCH_MAX_CASES) }; edges leave on 'case_1'..'case_N' | 'else'
  *   debounce:        { key, waitSeconds } → { nodeType:'debounce', key, waitSeconds (1..DEBOUNCE_MAX_SECONDS, default 10) }
+ *   approval:        { text, timeoutMinutes, approverRoles, notifyGroupIds, notifyMode } → { nodeType:'approval', same, timeoutMinutes APPROVAL_MIN..MAX_MINUTES (default 60), notifyMode 'message' | 'poke' }; edges leave on 'approved' | 'rejected' | 'expired'
  *   loop:            { arrayVariable, itemVariable, maxIterations } → { nodeType:'loop', arrayVariable, itemVariable, maxIterations }
  *   action_afkMover: { ..., mutedOnly } → mutedOnly only when 'input' | 'output' | 'any'
  *   action_countOnlineInGroups: { ..., storeNamesAs, skipAway } → both only when set
@@ -39,6 +40,9 @@ import { RETRY_EDITOR_TYPES, RETRY_MAX_ATTEMPTS, SWITCH_MAX_CASES, DEBOUNCE_MAX_
  *   action_inactiveChannels: { parentChannelIds, inactiveDays, includePermanent, protectedChannelIds, dryRun } → dryRun true unless false
  *   action_inactiveClients: { inactiveDays, exemptGroupIds, dryRun } → dryRun true unless false
  *   action_channelPool: { parentChannelId, nameTemplate, minFree, maxChannels, channelKind, maxClients, removeExtra } → removeExtra true unless false
+ *   subflow_start:   { params: [{name,type}] } → { nodeType:'subflowStart', params } (names trimmed, unnamed dropped, type via asVariableType)
+ *   subflow_exit:    { name, values: [{name,value}] } → { nodeType:'subflowExit', name, values }
+ *   subflow_call:    { subflowId, params, storeAs, timeoutSeconds } → { nodeType:'subflowCall', subflowId (number, 0 = none), params (name → template), storeAs (default 'subflow'), timeoutSeconds (1..SUBFLOW_MAX_TIMEOUT_SECONDS, default SUBFLOW_DEFAULT_TIMEOUT_SECONDS) }; edges leave on '<exit node id>' | 'error'
  *   RETRY_EDITOR_TYPES (single-step actions): { retryAttempts } → retryAttempts only when 2..RETRY_MAX_ATTEMPTS (capped); see RetrySetting
  */
 const MUTED_ONLY = ['input', 'output', 'any'];
@@ -147,10 +151,10 @@ export function normalizeFlowData(raw: any): FlowDefinition {
       data = { actionType: 'webquery', label, command: config.command || '', params: config.params || {}, storeAs: config.storeAs || undefined };
     } else if (nodeType === 'action_webhook') {
       type = 'action';
-      data = { actionType: 'webhook', label, url: config.url || '', method: config.method || 'POST', headers: config.headers, body: config.body, storeAs: config.storeAs || undefined };
+      data = { actionType: 'webhook', label, url: config.url || '', method: config.method || 'POST', headers: config.headers, body: config.body, storeAs: config.storeAs || undefined, ...(n.testResponse ? { testResponse: n.testResponse } : {}) };
     } else if (nodeType === 'action_httpRequest') {
       type = 'action';
-      data = { actionType: 'httpRequest', label, url: config.url || '', method: config.method || 'GET', headers: config.headers, body: config.body, storeAs: config.storeAs || undefined };
+      data = { actionType: 'httpRequest', label, url: config.url || '', method: config.method || 'GET', headers: config.headers, body: config.body, storeAs: config.storeAs || undefined, ...(n.testResponse ? { testResponse: n.testResponse } : {}) };
     } else if (nodeType === 'action_afkMover') {
       type = 'action';
       data = { actionType: 'afkMover', label, afkChannelId: config.afkChannelId || '', idleThresholdSeconds: parseInt(config.idleThresholdSeconds) || 300, exemptGroupIds: config.exemptGroupIds || '', exemptChannelIds: config.exemptChannelIds || '',
@@ -251,6 +255,34 @@ export function normalizeFlowData(raw: any): FlowDefinition {
     } else if (nodeType === 'debounce') {
       type = 'debounce';
       data = { nodeType: 'debounce', label, key: String(config.key ?? ''), waitSeconds: Math.min(Math.max(1, parseInt(config.waitSeconds) || 10), DEBOUNCE_MAX_SECONDS) };
+    } else if (nodeType === 'approval') {
+      type = 'approval';
+      data = {
+        nodeType: 'approval', label, text: String(config.text ?? ''),
+        timeoutMinutes: Math.min(Math.max(APPROVAL_MIN_MINUTES, parseInt(config.timeoutMinutes) || APPROVAL_DEFAULT_MINUTES), APPROVAL_MAX_MINUTES),
+        approverRoles: String(config.approverRoles ?? ''), notifyGroupIds: String(config.notifyGroupIds ?? ''),
+        notifyMode: config.notifyMode === 'poke' ? 'poke' : 'message',
+      };
+    } else if (nodeType === 'subflow_start') {
+      type = 'subflowStart';
+      const params = (Array.isArray(config.params) ? config.params : [])
+        .map((p: any) => ({ name: String(p?.name ?? '').trim(), type: asVariableType(p?.type) }))
+        .filter((p: { name: string }) => p.name);
+      data = { nodeType: 'subflowStart', label, params };
+    } else if (nodeType === 'subflow_exit') {
+      type = 'subflowExit';
+      const values = (Array.isArray(config.values) ? config.values : [])
+        .map((v: any) => ({ name: String(v?.name ?? '').trim(), value: String(v?.value ?? '') }))
+        .filter((v: { name: string }) => v.name);
+      data = { nodeType: 'subflowExit', label, name: String(config.name ?? ''), values };
+    } else if (nodeType === 'subflow_call') {
+      type = 'subflowCall';
+      const params: Record<string, string> = {};
+      if (config.params && typeof config.params === 'object') for (const [k, v] of Object.entries(config.params)) params[k] = String(v ?? '');
+      data = {
+        nodeType: 'subflowCall', label, subflowId: parseInt(config.subflowId) || 0, params, storeAs: String(config.storeAs || 'subflow'),
+        timeoutSeconds: Math.min(Math.max(1, parseInt(config.timeoutSeconds) || SUBFLOW_DEFAULT_TIMEOUT_SECONDS), SUBFLOW_MAX_TIMEOUT_SECONDS),
+      };
     } else if (nodeType === 'loop') {
       type = 'loop';
       const maxIterations = config.maxIterations ? parseInt(config.maxIterations, 10) : undefined;

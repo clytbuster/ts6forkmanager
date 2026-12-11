@@ -14,8 +14,8 @@ export type FlowTestEffect =
   | { kind: 'write'; command: string; params: Record<string, unknown>; names?: Record<string, string> }
   /** A read-only ServerQuery command the test really ran. */
   | { kind: 'read'; command: string; params: Record<string, unknown>; rows: number }
-  /** An HTTP request (HTTP Request or Webhook action); never sent. `blocked`: the URL check refuses it. */
-  | { kind: 'http'; method: string; url: string; headers: Record<string, string>; body?: string; blocked?: string }
+  /** An HTTP request (HTTP Request or Webhook action); never sent. `blocked`: the URL check refuses it. `mock`: the node's test response that stood in for the answer. */
+  | { kind: 'http'; method: string; url: string; headers: Record<string, string>; body?: string; blocked?: string; mock?: FlowTestResponse }
   /** A music/voice bot action; not carried out. */
   | { kind: 'voice'; action: string; params: Record<string, string> }
   | { kind: 'variable'; name: string; from: string; to: string }
@@ -26,12 +26,40 @@ export type FlowTestEffect =
   /** Something the test left out or capped. */
   | { kind: 'note'; code: FlowTestNote };
 
+/**
+ * The answer an HTTP Request or Webhook node gets in test mode instead of an unknown one (#51). Stored on
+ * the node (beside its config, so a template export leaves it out) and never used by a real run.
+ * success: status 200-299 and the body that goes into storeAs; httpError: status 400-599, fails like a real
+ * error answer; timeout / networkError: fail like a request that got no answer.
+ */
+export interface FlowTestResponse {
+  kind: 'success' | 'httpError' | 'timeout' | 'networkError';
+  status?: number;
+  body?: string;
+}
+
+export const FLOW_TEST_RESPONSE_BODY_MAX = 65536;
+
+/** The node's test response if it is a usable one, else null (a hand-edited or broken value is ignored). */
+export function readFlowTestResponse(value: unknown): FlowTestResponse | null {
+  if (!value || typeof value !== 'object') return null;
+  const v = value as Record<string, unknown>;
+  if (v.kind !== 'success' && v.kind !== 'httpError' && v.kind !== 'timeout' && v.kind !== 'networkError') return null;
+  const [min, max, fallback] = v.kind === 'httpError' ? [400, 599, 500] : [200, 299, 200];
+  const status = Number.isInteger(v.status) && (v.status as number) >= min && (v.status as number) <= max ? (v.status as number) : fallback;
+  const body = typeof v.body === 'string' ? v.body.slice(0, FLOW_TEST_RESPONSE_BODY_MAX) : '';
+  // A real error answer's body never reaches the flow (the node fails), so only a success carries one.
+  if (v.kind === 'success') return { kind: v.kind, status, body };
+  return v.kind === 'httpError' ? { kind: v.kind, status } : { kind: v.kind };
+}
+
 export type FlowTestNote =
   | 'animationManagedByEngine' // Animated Channel runs on its own timer, not in a flow run
   | 'rankCheckCapped' // the test asked for at most FLOW_TEST_RANK_CHECK_MAX clients' clientinfo
   | 'responseUnknown' // an HTTP answer a later node may need was not fetched
   | 'debounceNotWaited' // a test does not wait for quiet at a Debounce node; it goes on with temp.debounceCount = 1
-  | 'retryNotRun'; // the action failed with an error a real run would try again (Retry setting); a test does not
+  | 'retryNotRun' // the action failed with an error a real run would try again (Retry setting); a test does not
+  | 'approvalSimulated'; // a test asks nobody at an Approval node; it goes on at 'approved' // the action failed with an error a real run would try again (Retry setting); a test does not
 
 export interface FlowTestStep {
   nodeId: string;
@@ -39,8 +67,13 @@ export interface FlowTestStep {
   label: string;
   /** Handle this node continued on: 'true'/'false' (condition), 'case_N'/'else' (switch), 'error' (failed action with an error branch). */
   branch?: string;
+  /** Call Subflow: the name of the exit the subflow ended at (`branch` holds the exit node's id). */
+  exit?: string;
   /** Loop iteration (0-based) of the innermost loop this step ran in. */
   iteration?: number;
+  /** Set for a node of a called subflow: its name, and how deep the call is (1 = called by the tested flow). */
+  subflow?: string;
+  depth?: number;
   placeholders: FlowTestPlaceholder[];
   effects: FlowTestEffect[];
   logs: { level: string; message: string }[];

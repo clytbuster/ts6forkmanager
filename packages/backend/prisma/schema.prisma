@@ -42,6 +42,7 @@ model User {
   recoveryCodes  RecoveryCode[]
   trustedDevices TrustedDevice[]
   settings       UserSetting[]
+  telegramLink   TelegramLink?
 }
 
 // Per-user settings that follow the account to every browser (dashboard layout, ...): one row
@@ -371,6 +372,7 @@ model TsServerConfig {
   rankAdjustments RankAdjustment[]
   botFlows      BotFlow[]
   globalVariables GlobalVariable[]
+  botSecrets      BotSecret[]
   botLogs      BotExecutionLog[]
   musicBots     MusicBot[]
   songs         Song[]
@@ -393,6 +395,10 @@ model BotFlow {
   virtualServerId Int      @default(1)
   serverConfig    TsServerConfig @relation(fields: [serverConfigId], references: [id], onDelete: Cascade)
   enabled         Boolean  @default(false)
+  // "flow" (triggers, switched on/off) or "subflow" (called by other flows of its virtual server, #41).
+  kind            String   @default("flow")
+  // Counts changes of what it does (flowLogicKey); shown on subflows, not pinned by callers.
+  version         Int      @default(1)
   // An imported flow (flowData.imported) runs only once an admin approved it; set when an admin enables it,
   // cleared when a non-admin changes what it does. approvedBy is null for approvals from before this column.
   approvedAt      DateTime?
@@ -405,7 +411,28 @@ model BotFlow {
   querySecretLastAt DateTime?
 
   executions BotExecution[]
+  approvals  FlowApproval[]
   variables  BotVariable[]
+  versions   BotFlowVersion[]
+}
+
+// Saved states of a flow's flowData (#48): one per save that changes it, the newest
+// bot_flow_versions_kept per flow kept (setting on the bot-log card).
+model BotFlowVersion {
+  id        Int      @id @default(autoincrement())
+  flowId    Int
+  flow      BotFlow  @relation(fields: [flowId], references: [id], onDelete: Cascade)
+  flowData  String
+  createdAt DateTime @default(now())
+  // Username of who saved it; null for the start version the migration made.
+  createdBy String?
+  // "initial" (made by the migration) | "create" | "import" | "save" | "restore"
+  source    String
+  // For "restore": the version id it was taken from (that version may be pruned since).
+  restoredFrom Int?
+  note      String?
+
+  @@index([flowId, id])
 }
 
 /// Every version of a shared flow template file that was imported (R16), so a later
@@ -472,7 +499,34 @@ model BotExecution {
   // after a crash can get the query client out again (see markExecutionsInterrupted).
   createdChannels String?
 
-  logs BotExecutionLog[]
+  logs     BotExecutionLog[]
+  approval FlowApproval?
+}
+
+// What an Approval node (#49) asked: the execution waits as 'awaiting_approval' (state and
+// resumeNodeId on its row) until someone decides or expiresAt passes. Goes with its execution.
+model FlowApproval {
+  id          Int          @id @default(autoincrement())
+  flowId      Int
+  flow        BotFlow      @relation(fields: [flowId], references: [id], onDelete: Cascade)
+  executionId Int          @unique
+  execution   BotExecution @relation(fields: [executionId], references: [id], onDelete: Cascade)
+  nodeId      String
+  flowName    String
+  triggeredBy String
+  // JSON FlowApprovalContext (text, trigger data, the actions behind 'approved' with their values)
+  context       String
+  // comma list of role keys that may decide; empty = everyone with bots.approve
+  approverRoles String   @default("")
+  // pending | approved | rejected | expired | cancelled
+  status      String    @default("pending")
+  createdAt   DateTime  @default(now())
+  expiresAt   DateTime
+  decidedAt   DateTime?
+  decidedBy   String?
+
+  @@index([status, expiresAt])
+  @@index([flowId])
 }
 
 model BotExecutionLog {
@@ -1115,4 +1169,40 @@ model RankAdjustment {
   serverConfig   TsServerConfig @relation(fields: [serverConfigId], references: [id], onDelete: Cascade)
 
   @@index([serverConfigId, sid, cldbid])
+}
+
+// A manager user's Telegram account for the Telegram bot (issue #506): linked with a one-time code
+// the user makes in their own settings and sends to the bot. The bot then acts with exactly this
+// user's role and server access. One Telegram account per user and one user per Telegram account.
+// telegramUserId is text: Telegram ids have up to 52 bits, more than Prisma's Int holds.
+model TelegramLink {
+  id               Int      @id @default(autoincrement())
+  userId           Int      @unique
+  user             User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  telegramUserId   String   @unique
+  telegramUsername String?
+  telegramName     String
+  // The virtual server the chat works on, chosen with /server (his decision 6: remembered until changed).
+  serverConfigId   Int?
+  sid              Int?
+  createdAt        DateTime @default(now())
+}
+
+/// A secret of one virtual server that bot flows send out as {{secret.name}} (an API key, a token, a webhook address).
+/// `value` is encrypted with ENCRYPTION_KEY (utils/crypto.ts) and never sent back to the interface.
+model BotSecret {
+  id              Int            @id @default(autoincrement())
+  serverConfigId  Int
+  serverConfig    TsServerConfig @relation(fields: [serverConfigId], references: [id], onDelete: Cascade)
+  virtualServerId Int
+  name            String
+  value           String
+  /// Comma-separated hosts the value may be sent to; each also covers its subdomains.
+  allowedHosts    String
+  description     String?
+  updatedBy       String?
+  createdAt       DateTime       @default(now())
+  updatedAt       DateTime       @updatedAt
+
+  @@unique([serverConfigId, virtualServerId, name])
 }

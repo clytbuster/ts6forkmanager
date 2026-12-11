@@ -272,6 +272,8 @@ export interface BotLogSettings {
   maxRuntimeMinutes: number;
   /** Seconds between two reads of the client list for the recording triggers. */
   recordingPollSeconds: number;
+  /** Saved versions kept per flow (#48). */
+  flowVersionsKept: number;
 }
 
 /** Limits on incoming webhook calls, checked before the body is read. */
@@ -299,6 +301,7 @@ export interface BotLogSettingsResponse extends BotLogSettings {
     maxConcurrentMin: number; maxConcurrentMax: number;
     maxRuntimeMin: number; maxRuntimeMax: number;
     recordingPollMin: number; recordingPollMax: number;
+    flowVersionsKeptMin: number; flowVersionsKeptMax: number;
   };
   /** Current row counts, for the panel. */
   executionCount: number;

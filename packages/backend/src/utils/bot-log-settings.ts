@@ -1,10 +1,16 @@
 import type { PrismaClient } from '../generated/prisma/client.js';
+import { FLOW_VERSIONS_KEPT_DEFAULT, FLOW_VERSIONS_KEPT_MAX, FLOW_VERSIONS_KEPT_MIN } from '@ts6/common';
 
 const KEY_RETENTION = 'bot_log_retention_days';
 const KEY_MAX_ROWS = 'bot_log_max_rows';
 const KEY_MAX_CONCURRENT = 'bot_flow_max_concurrent';
 const KEY_MAX_RUNTIME = 'bot_flow_max_runtime_min';
 const KEY_RECORDING_POLL = 'bot_flow_recording_poll_s';
+const KEY_VERSIONS_KEPT = 'bot_flow_versions_kept';
+
+export function isValidFlowVersionsKept(value: unknown): value is number {
+  return typeof value === 'number' && Number.isInteger(value) && value >= FLOW_VERSIONS_KEPT_MIN && value <= FLOW_VERSIONS_KEPT_MAX;
+}
 
 /**
  * How long one execution may run in total, counted from its start (also across a backend restart,
@@ -59,6 +65,7 @@ export const BOT_LOG_DEFAULTS = {
   maxConcurrentPerFlow: 20,
   maxRuntimeMinutes: 30,
   recordingPollSeconds: 5,
+  flowVersionsKept: FLOW_VERSIONS_KEPT_DEFAULT,
 } as const;
 
 export interface BotLogSettings {
@@ -69,6 +76,8 @@ export interface BotLogSettings {
   maxRuntimeMinutes: number;
   /** Seconds between two reads of the client list for the recording triggers. */
   recordingPollSeconds: number;
+  /** Saved versions kept per flow (#48); older ones are deleted on the next save. */
+  flowVersionsKept: number;
 }
 
 export function isValidBotLogRetention(value: unknown): value is number {
@@ -99,7 +108,7 @@ export function isValidBotFlowMaxConcurrent(value: unknown): value is number {
 }
 
 export async function getBotLogSettings(prisma: PrismaClient): Promise<BotLogSettings> {
-  const rows = await prisma.appSetting.findMany({ where: { key: { in: [KEY_RETENTION, KEY_MAX_ROWS, KEY_MAX_CONCURRENT, KEY_MAX_RUNTIME, KEY_RECORDING_POLL] } } });
+  const rows = await prisma.appSetting.findMany({ where: { key: { in: [KEY_RETENTION, KEY_MAX_ROWS, KEY_MAX_CONCURRENT, KEY_MAX_RUNTIME, KEY_RECORDING_POLL, KEY_VERSIONS_KEPT] } } });
   const stored = new Map(rows.map((r) => [r.key, r.value]));
 
   // A stored value that is no longer allowed (a bound that moved in an update,
@@ -110,12 +119,14 @@ export async function getBotLogSettings(prisma: PrismaClient): Promise<BotLogSet
   const maxConcurrent = Number(stored.get(KEY_MAX_CONCURRENT));
   const maxRuntime = stored.has(KEY_MAX_RUNTIME) ? Number(stored.get(KEY_MAX_RUNTIME)) : NaN;
   const recordingPoll = Number(stored.get(KEY_RECORDING_POLL));
+  const versionsKept = Number(stored.get(KEY_VERSIONS_KEPT));
   return {
     retentionDays: isValidBotLogRetention(retention) ? retention : BOT_LOG_DEFAULTS.retentionDays,
     maxRows: isValidBotLogMaxRows(maxRows) ? maxRows : BOT_LOG_DEFAULTS.maxRows,
     maxConcurrentPerFlow: isValidBotFlowMaxConcurrent(maxConcurrent) ? maxConcurrent : BOT_LOG_DEFAULTS.maxConcurrentPerFlow,
     maxRuntimeMinutes: isValidBotFlowMaxRuntime(maxRuntime) ? maxRuntime : BOT_LOG_DEFAULTS.maxRuntimeMinutes,
     recordingPollSeconds: isValidRecordingPoll(recordingPoll) ? recordingPoll : BOT_LOG_DEFAULTS.recordingPollSeconds,
+    flowVersionsKept: isValidFlowVersionsKept(versionsKept) ? versionsKept : BOT_LOG_DEFAULTS.flowVersionsKept,
   };
 }
 
@@ -126,6 +137,7 @@ export async function setBotLogSettings(prisma: PrismaClient, values: BotLogSett
     [KEY_MAX_CONCURRENT, String(values.maxConcurrentPerFlow)],
     [KEY_MAX_RUNTIME, String(values.maxRuntimeMinutes)],
     [KEY_RECORDING_POLL, String(values.recordingPollSeconds)],
+    [KEY_VERSIONS_KEPT, String(values.flowVersionsKept)],
   ];
   await prisma.$transaction(
     pairs.map(([key, value]) =>

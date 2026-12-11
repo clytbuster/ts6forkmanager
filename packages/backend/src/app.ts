@@ -19,6 +19,7 @@ import { serverGroupRoutes } from './routes/server-groups.routes.js';
 import { temporaryGroupRoutes } from './routes/temporary-groups.routes.js';
 import { supportQueueRoutes } from './routes/support-queue.routes.js';
 import { globalVariableRoutes } from './routes/global-variables.routes.js';
+import { botSecretRoutes } from './routes/bot-secrets.routes.js';
 import { raidProtectionRoutes } from './routes/raid-protection.routes.js';
 import { rankSystemRoutes } from './routes/rank-system.routes.js';
 import { portalErrors, portalRoutes } from './routes/portal.routes.js';
@@ -38,8 +39,10 @@ import { instanceRoutes } from './routes/instance.routes.js';
 import { dashboardRoutes } from './routes/dashboard.routes.js';
 import { statisticsRoutes } from './routes/statistics.routes.js';
 import { botRoutes } from './routes/bots.routes.js';
+import { flowApprovalRoutes } from './routes/flow-approvals.routes.js';
 import { userRoutes } from './routes/users.routes.js';
 import { userSettingsRoutes } from './routes/user-settings.routes.js';
+import { telegramRoutes } from './routes/telegram.routes.js';
 import { musicBotRoutes } from './routes/music-bots.routes.js';
 import { musicLibraryRoutes } from './routes/music-library.routes.js';
 import { playlistRoutes } from './routes/playlists.routes.js';
@@ -224,6 +227,8 @@ export function createApp(): Express {
   // Support queue (R14): seen like the client list, acted on like moving a client; set up by admins only.
   // Global flow variables (#42): the same right as the flows that use them.
   serverScoped('vs/:sid/global-variables', globalVariableRoutes, [{ method: '*', path: '/*', permission: 'bots.manage' }]);
+  // Secrets bot flows send out ({{secret.name}}): an own right, admin-only by default.
+  serverScoped('vs/:sid/bot-secrets', botSecretRoutes, [{ method: '*', path: '/*', permission: 'secrets.manage' }]);
   serverScoped('vs/:sid/support-queue', supportQueueRoutes, [
     { method: 'GET', path: '/queues', permission: 'server.view' },
     { method: 'GET', path: '/history', permission: 'server.view' },
@@ -312,6 +317,11 @@ export function createApp(): Express {
   serverScoped('radio-stations', radioStationRoutes, [{ method: '*', path: '/*', permission: 'music.manage' }]);
   serverScoped('music-requests', musicRequestRoutes, [{ method: 'GET', path: '/', permission: 'music.manage' }]);
 
+  // Approvals flows ask for (#49): bots.approve, not bots.manage - whoever decides need not edit flows. Before /api/bots, whose /:botId would take the path.
+  app.use('/api/bots/approvals', adminExcept([
+    { method: 'GET', path: '/', permission: 'bots.approve' },
+    { method: 'POST', path: '/:id/decide', permission: 'bots.approve' },
+  ]), flowApprovalRoutes);
   // Not under :configId, same rule: admin-only except what is listed.
   app.use('/api/bots', adminExcept([
     { method: 'GET', path: '/', permission: 'server.view' }, // the flow list on the Dashboard
@@ -325,6 +335,10 @@ export function createApp(): Express {
     { method: 'GET', path: '/:botId/executions/:execId/logs', permission: 'bots.manage' },
     { method: 'POST', path: '/:botId/test', permission: 'bots.manage' },
     { method: 'GET', path: '/:botId/export', permission: 'bots.manage' },
+    { method: 'GET', path: '/:botId/versions', permission: 'bots.manage' },
+    { method: 'GET', path: '/:botId/versions/:versionId', permission: 'bots.manage' },
+    { method: 'PATCH', path: '/:botId/versions/:versionId', permission: 'bots.manage' },
+    { method: 'POST', path: '/:botId/versions/:versionId/restore', permission: 'bots.manage' },
     // POST /import is not listed: admin only.
   ]), botRoutes);
   app.use('/api/users', userRoutes);
@@ -342,6 +356,12 @@ export function createApp(): Express {
     { method: 'GET', path: '/webgui-base-theme', permission: SIGNED_IN },
     { method: 'GET', path: '/webgui-design', permission: SIGNED_IN },
   ]), settingsRoutes);
+  // The Telegram bot: settings and links are the admin's; a user's own link is every signed-in user's, the code needs telegram.use.
+  app.use('/api/telegram', adminExcept([
+    { method: 'GET', path: '/me', permission: SIGNED_IN },
+    { method: 'DELETE', path: '/me', permission: SIGNED_IN },
+    { method: 'POST', path: '/me/code', permission: 'telegram.use' },
+  ]), telegramRoutes);
   app.use('/api/connection-journal', requireRole('admin'), connectionJournalRoutes);
   app.use('/api/roles', requireRole('admin'), roleRoutes);
   app.use('/api/backups', requireRole('admin'), backupRoutes);

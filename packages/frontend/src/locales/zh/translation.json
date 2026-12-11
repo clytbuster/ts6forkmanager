@@ -81,7 +81,7 @@
       "moderator": "版主",
       "musicOperator": "音乐操作员",
       "custom": "自定义角色",
-      "portal": ""
+      "portal": "自助门户"
     }
   },
   "nav": {
@@ -142,7 +142,7 @@
       "complaints": "投诉",
       "support": "支持队列",
       "raidProtection": "袭击防护",
-      "portal": "",
+      "portal": "自助门户",
       "messages": "消息",
       "serverLogs": "服务器日志",
       "queryConsole": "查询控制台",
@@ -152,172 +152,172 @@
       "musicRequestHistory": "点歌历史",
       "botFlows": "机器人流程",
       "musicBots": "音乐机器人",
-      "rankSystem": ""
+      "rankSystem": "等级系统"
     }
   },
   "layout": {},
   "portal": {
-    "loading": "",
-    "notAvailableHere": "",
+    "loading": "加载中…",
+    "notAvailableHere": "此功能对你不可用，或它不存在。",
     "nav": {
-      "label": ""
+      "label": "门户功能"
     },
     "features": {
       "profile": {
-        "name": "",
-        "description": ""
+        "name": "我的资料",
+        "description": "昵称、在线状态、服务器分组和唯一 ID。"
       },
       "groups": {
-        "name": "",
-        "description": ""
+        "name": "分组",
+        "description": "自行加入或退出管理员设为可选的服务器分组。"
       },
       "rank": {
-        "name": "",
-        "description": ""
+        "name": "等级",
+        "description": "用户可以查看自己的活跃时长、当前等级以及距离下一级还差多少；可选显示前 10 名。"
       }
     },
     "privacy": {
-      "title": "",
-      "text": ""
+      "title": "隐私",
+      "text": "登录时，服务器会通过 TeamSpeak 私信把验证码发给你。本门户的运营者会保存你的唯一 ID、昵称、你在 TeamSpeak 服务器上的数据库 ID，以及你关联和最近一次登录的时间。浏览器会保留登录状态（直到你退出）和语言设置；不设置任何 Cookie。"
     },
     "footer": {
-      "label": "",
-      "privacy": "",
-      "imprint": ""
+      "label": "运营者信息",
+      "privacy": "隐私政策",
+      "imprint": "法律声明"
     },
-    "title": "",
-    "signOut": "",
-    "notAvailable": "",
+    "title": "自助门户",
+    "signOut": "退出登录",
+    "notAvailable": "此虚拟服务器未开放自助门户。",
     "signIn": {
-      "title": "",
-      "intro": "",
-      "server": "",
-      "identity": "",
-      "identityHint": "",
-      "sendCode": "",
-      "sent": "",
-      "code": "",
-      "confirm": "",
-      "back": ""
+      "title": "使用你的 TeamSpeak 身份登录",
+      "intro": "保持与 TeamSpeak 服务器的连接。你会通过 TeamSpeak 私信收到一个一次性验证码。",
+      "server": "服务器",
+      "identity": "昵称或唯一 ID",
+      "identityHint": "你在服务器上的当前昵称（须完全一致）或你的唯一 ID。",
+      "sendCode": "发送验证码",
+      "sent": "如果该身份在服务器上在线且有权使用门户，它刚刚已收到一条包含验证码的私信。没收到？请先连接服务器再试一次。",
+      "code": "私信中的验证码",
+      "confirm": "登录",
+      "back": "返回"
     },
     "profile": {
-      "online": "",
-      "offline": "",
-      "uid": "",
-      "groups": "",
-      "noGroups": "",
-      "linkedAt": ""
+      "online": "在线",
+      "offline": "离线",
+      "uid": "唯一 ID",
+      "groups": "服务器分组",
+      "noGroups": "无",
+      "linkedAt": "关联时间"
     },
     "errors": {
-      "featureOff": "",
-      "featureNotAllowed": "",
-      "tooMany": "",
-      "wrongCode": "",
-      "notAllowed": "",
-      "off": "",
-      "unreachable": "",
-      "generic": ""
+      "featureOff": "此功能已关闭。",
+      "featureNotAllowed": "你所在的服务器分组没有此功能的访问权限。",
+      "tooMany": "尝试次数过多，请等待几分钟。",
+      "wrongCode": "验证码错误或已失效。如需要请重新获取。",
+      "notAllowed": "你所在的服务器分组没有门户的访问权限。",
+      "off": "此服务器上的门户已关闭。",
+      "unreachable": "目前无法连接 TeamSpeak 服务器，请稍后再试。",
+      "generic": "出错了，请重试。"
     },
     "groups": {
-      "intro": "",
-      "limitInfo": "",
-      "none": "",
-      "temporary": "",
-      "temporaryHint": "",
-      "added": "",
-      "removed": "",
-      "alreadyIn": "",
-      "alreadyOut": "",
+      "intro": "打开分组即加入，关闭即退出。TeamSpeak 会立即显示变更。",
+      "limitInfo": "这些分组你已持有 {{held}} 个，最多 {{max}} 个。",
+      "none": "目前没有可选择的分组。",
+      "temporary": "到期",
+      "temporaryHint": "标为“到期”的分组是限时给你的，会自行结束，无法在这里移除。",
+      "added": "你已加入“{{name}}”。",
+      "removed": "你已退出“{{name}}”。",
+      "alreadyIn": "你原本就在“{{name}}”中。",
+      "alreadyOut": "你原本就不在“{{name}}”中。",
       "errors": {
-        "notSelectable": "",
-        "limit": "",
-        "temporary": "",
-        "power": "",
-        "tooFast": ""
+        "notSelectable": "此分组（已）不可选择。",
+        "limit": "你已持有 {{max}} 个此类分组，请先退出一个。",
+        "temporary": "此分组会自行到期，无法在这里移除。",
+        "power": "目前无法分配此分组，请联系管理员。",
+        "tooFast": "变更过于频繁：每分钟最多 {{max}} 次。请稍等片刻。"
       }
     },
     "rank": {
-      "notRunning": "",
-      "excluded": "",
-      "ownTitle": "",
-      "hours": "",
-      "tier": "",
-      "noTier": "",
-      "place": "",
-      "progressLabel": "",
-      "next": "",
-      "top": "",
-      "howCounted": "",
-      "leaderboard": "",
-      "leaderboardEmpty": "",
-      "you": ""
+      "notRunning": "此服务器当前未在计时。",
+      "excluded": "你所在的服务器分组不参与等级统计。",
+      "ownTitle": "你的时长",
+      "hours": "{{hours}} 小时",
+      "tier": "你的等级：{{name}}",
+      "noTier": "尚无等级",
+      "place": "第 {{place}} 名",
+      "progressLabel": "距离 {{name}} 的进度",
+      "next": "还差 {{hours}} 小时到 {{name}}",
+      "top": "你已达到最高等级。",
+      "howCounted": "只有活跃时长计入：在此服务器上，长时间挂机、静音或离开的时间可能不计入。",
+      "leaderboard": "前 10 名",
+      "leaderboardEmpty": "还没有人累计时长。",
+      "you": "你"
     }
   },
   "pages": {
     "portalSettings": {
-      "unknownGroup": "",
+      "unknownGroup": "分组 #{{id}}（已不在服务器上）",
       "hosting": {
-        "title": "",
-        "public": "",
-        "proxy": "",
-        "private": "",
-        "wiki": ""
+        "title": "所有人可访问",
+        "public": "只要能访问本管理器地址的人，都可以打开门户和它的登录页。登录页只列出已开启门户的虚拟服务器。",
+        "proxy": "登录限流按访问者地址计数。若在反向代理之后，TRUST_PROXY 必须与你的部署方式匹配（可在“设置 → 网络”中检查），否则所有用户共用一个额度，会互相锁死。",
+        "private": "若要让管理界面不暴露在公网，代理可以只放行门户。",
+        "wiki": "具体做法见 Wiki"
       },
       "legal": {
-        "title": "",
-        "hint": "",
-        "privacy": "",
-        "imprint": "",
-        "invalid": ""
+        "title": "给用户的链接",
+        "hint": "可选。显示在每个门户页面的底部，例如你的隐私政策和法律声明。",
+        "privacy": "隐私政策（地址）",
+        "imprint": "法律声明（地址）",
+        "invalid": "请输入以 https:// 或 http:// 开头的完整地址。"
       },
       "features": {
-        "title": "",
-        "hint": "",
-        "alwaysOn": "",
-        "on": "",
-        "groupsHint": "",
-        "more": ""
+        "title": "功能",
+        "hint": "门户的哪些功能开启，以及对谁开启。新功能默认关闭。",
+        "alwaysOn": "始终开启",
+        "on": "开启",
+        "groupsHint": "仅限勾选的服务器分组成员。不勾选 = 所有可登录的人。",
+        "more": "后续新增的功能会出现在这里。"
       },
-      "intro": "",
-      "settingsTitle": "",
-      "enabled": "",
-      "address": "",
-      "groups": "",
-      "groupsHint": "",
-      "message": "",
-      "messageHint": "",
-      "messageMissingCode": "",
-      "defaultMessage": "",
-      "saved": "",
-      "linksTitle": "",
-      "noLinks": "",
+      "intro": "这是一个面向普通 TeamSpeak 用户的可选区域，与本管理界面分开。用户使用自己的 TeamSpeak 身份登录：门户会把一次性验证码以私信发送给该身份的每个连接，因此用户必须在线。登录后的用户只能看到自己的数据，永远无法进入管理界面。",
+      "settingsTitle": "此虚拟服务器的设置",
+      "enabled": "启用门户",
+      "address": "给你的用户使用的地址：",
+      "groups": "谁可以登录",
+      "groupsHint": "仅限勾选的服务器分组成员。不勾选 = 此虚拟服务器上的所有身份。",
+      "message": "包含验证码的消息",
+      "messageHint": "通过 TeamSpeak 私信发送；{{placeholder}} 会被替换为验证码。发送者是此连接所用查询登录的昵称。",
+      "messageMissingCode": "消息中必须包含 {{placeholder}}。",
+      "defaultMessage": "默认文本",
+      "saved": "门户设置已保存",
+      "linksTitle": "已关联的身份",
+      "noLinks": "还没有关联任何身份。",
       "columns": {
-        "nickname": "",
-        "uid": "",
-        "linked": "",
-        "lastSignIn": ""
+        "nickname": "昵称",
+        "uid": "唯一 ID",
+        "linked": "关联时间",
+        "lastSignIn": "最近登录"
       },
-      "unlink": "",
-      "unlinkTitle": "",
-      "unlinkDescription": "",
-      "unlinked": "",
+      "unlink": "解除关联",
+      "unlinkTitle": "解除此身份的关联？",
+      "unlinkDescription": "{{nickname}} 会立即从门户退出登录。只要门户仍允许其进入，就可以用新验证码重新关联。",
+      "unlinked": "已解除身份关联",
       "groupSelection": {
-        "title": "",
-        "hint": "",
-        "checkFailed": "",
+        "title": "可选分组",
+        "hint": "勾选用户可自行加入和退出的服务器分组。默认分组和受保护分组永远不可选。",
+        "checkFailed": "无法从 TeamSpeak 读取服务器分组。",
         "blocked": {
-          "default": "",
-          "protected": ""
+          "default": "此虚拟服务器的默认分组：永远不可选。",
+          "protected": "受保护分组：永远不可选。"
         },
-        "tooPowerful": "",
-        "max": "",
-        "maxHint": "",
-        "maxInvalid": "",
-        "rights_other": ""
+        "tooPowerful": "用于分配分组的连接缺少操作此分组的权限（i_group_member_add_power / i_group_member_remove_power），TeamSpeak 会拒绝。",
+        "max": "每位用户最多",
+        "maxHint": "一位用户最多可同时持有多少个此类分组。0 = 不限制。",
+        "maxInvalid": "0 到 {{max}} 之间的整数。",
+        "rights_other": "警告：此分组授予 {{count}} 项权限（{{list}}）。"
       },
       "rank": {
-        "leaderboard": "",
-        "leaderboardHint": ""
+        "leaderboard": "显示前 10 名",
+        "leaderboardHint": "所有能打开此功能的人都会看到时长最多的 10 个客户端的昵称、小时数和名次。请在你的隐私政策中说明。"
       }
     },
     "noServerSelected": "未选择服务器",
@@ -381,6 +381,59 @@
       "createAdminAccount": "创建管理员账户"
     },
     "botList": {
+      "globalVariables": {
+        "title": "全局变量（虚拟服务器 {{sid}}）",
+        "description": "此虚拟服务器的每个流程共享：用 {{example}} 读取，用作用域设为「全局」的变量节点写入。流程首次写入时会创建它。不要在这里放密码或令牌：每个能操作机器人的人都能看到。",
+        "add": "新建变量",
+        "empty": "还没有全局变量。",
+        "name": "名称",
+        "value": "值",
+        "usedBy": "使用于",
+        "changed": "更改时间",
+        "note": "备注（可选）",
+        "unused": "无流程",
+        "edit": "编辑 {{name}}",
+        "delete": "删除 {{name}}",
+        "nameRule": "字母、数字、_ 和 -（最多 100 个）。之后不能修改。",
+        "noSecrets": "纯文本，所有能编辑机器人流程的人都可见。不要放密码或令牌：那些应放在「密钥」卡片上。",
+        "saved": "全局变量已保存",
+        "deleted": "全局变量已删除",
+        "saveFailed": "无法保存全局变量",
+        "deleteConfirm": "值已删除。再次写入它的流程会重新创建它。",
+        "deleteUsed": "仍被以下流程使用：{{flows}}。在其中一个重新写入之前，它们读到的是空值。",
+        "dynamicHint": "这些流程在运行时才拼出全局变量名，因此「使用于」无法列出它们：{{flows}}",
+        "typeHint": "每次写入都会按类型校验：数字、是/否（true/false、yes/no、1/0）、列表（形如 [\"a\",\"b\"] 的 JSON 列表）或 JSON。修改类型会检查当前值。",
+        "invalidValue": "此值不符合类型 {{type}}。"
+      },
+      "secrets": {
+        "title": "密钥（虚拟服务器 {{sid}}）",
+        "description": "HTTP 请求和 Webhook 节点发送的 API 密钥、令牌和 webhook 地址，在地址、请求头或请求体中写作 {{example}}。值以加密形式保存，之后不再显示，也不会写入日志或导出，且只会发送到为它设置的主机。",
+        "add": "新建密钥",
+        "empty": "还没有密钥。",
+        "name": "名称",
+        "value": "值",
+        "newValue": "新值（可选）",
+        "keepValue": "留空表示保留已保存的值。该值无法显示。",
+        "neverShown": "只在你输入时显示。保存后没人能在这里再读到它，只能替换。",
+        "hosts": "允许的主机",
+        "hostsHint": "逗号分隔，例如 discord.com、api.example.com。主机也涵盖其子域名；发往其他主机的请求不会带上该密钥。",
+        "badHost": "“{{host}}”不是有效的主机名。",
+        "note": "备注（可选）",
+        "usedBy": "使用于",
+        "unused": "无流程",
+        "changed": "更改时间",
+        "edit": "编辑 {{name}}",
+        "delete": "删除 {{name}}",
+        "nameRule": "字母、数字、_ 和 -（最多 100 个）。之后不能修改，流程会引用它。",
+        "deleteConfirm": "该值将被永久删除。",
+        "deleteUsed": "仍被以下流程使用：{{flows}}。它们的 HTTP 节点从现在起会失败，且在存在同名密钥之前无法重新开启。",
+        "saved": "密钥已保存",
+        "deleted": "密钥已删除",
+        "saveFailed": "无法保存密钥",
+        "unreadable": "无法用当前密钥解密：请重新设置它的值。",
+        "fieldNotAllowed": "密钥（{{example}}）只能出现在 HTTP 请求或 Webhook 节点的地址、请求头或请求体中。发现于：{{places}}",
+        "missing": "流程使用了此虚拟服务器上没有的密钥：{{names}}。请先在「机器人流程」页面的「密钥」卡片中创建。"
+      },
       "selectServerFirst": "请先选择服务器",
       "querySecretHint": "使用地址中的密钥而非 X-Webhook-Secret 头的 Webhook 调用，最近一次在 {{date}}。详见 Webhook 触发器的编辑器。",
       "created": "机器人已创建",
@@ -400,9 +453,9 @@
       "approvedBy": "由 {{user}} 于 {{date}} 批准",
       "approved": "已批准",
       "approvalRequired": "此导入的流程需要管理员批准：需由管理员开启。",
-      "confirmDeletesTitle": "",
-      "confirmDeletesDescription": "",
-      "confirmDeletesConfirm": "",
+      "confirmDeletesTitle": "开启会删除内容的流程？",
+      "confirmDeletesDescription": "此流程包含「不活跃频道」或「不活跃客户端」节点，且关闭了试运行：它会真正删除频道或客户端数据库条目，每次运行最多 50 个。已删除的条目无法恢复，只能从备份还原。",
+      "confirmDeletesConfirm": "开启",
       "editFlow": "编辑流程",
       "newBotFlow": "新建机器人流程",
       "namePlaceholder": "我的自动化",
@@ -442,9 +495,15 @@
         "saveFailed": "无法保存设置",
         "restoreDefaults": "恢复默认",
         "unsaved": "未保存的更改",
-        "recordingPollLabel": "",
-        "recordingPollHint": ""
+        "recordingPollLabel": "录音检查（秒）",
+        "recordingPollHint": "录音触发器多久读取一次客户端列表：每个有此流程的虚拟服务器一次请求。{{min}}-{{max}} 秒。"
       },
+      "kindLabel": "类型",
+      "kindFlow": "流程（按其触发器运行）",
+      "kindSubflow": "子流程（被其他流程调用）",
+      "subflowHint": "子流程没有触发器，也不会被开启：同一虚拟服务器上的流程通过「调用子流程」节点调用它。",
+      "subflowBadge": "子流程 v{{version}}",
+      "subflowInUse": "未删除：该子流程仍被 {{names}} 调用。",
       "querySecret_other": "{{count}} 次带 ?secret= 的调用",
       "dropped_other": "24 小时内丢弃 {{count}} 次触发"
     },
@@ -868,7 +927,7 @@
         "savesCurrent": "当前状态会先保存为“恢复前”备份，因此该步骤可以撤销。",
         "signsOut": "所有人都会被登出，包括你。为两步验证记住的设备也会被遗忘。",
         "restarts": "后端会为此重启，约一分钟内不可访问。",
-        "acceptKey": "当前密钥无法读取此备份中的数值。我明白受影响的 API 密钥和 SSH 密码之后需要重新输入，受影响的音乐机器人不会被加载，启用两步验证的用户需要使用恢复码。",
+        "acceptKey": "当前使用的密钥无法读取此备份中的值。我确认受影响的 API 密钥和 SSH 密码需要重新输入，机器人流程的密钥需要重新设置，受影响的音乐机器人不会被加载，启用了两步验证的用户需要使用恢复码。",
         "understood": "我明白当前数据库将被替换。",
         "noHistory": "版本化迁移之前的备份无法在此恢复。Wiki（故障排查）中有手动操作的说明。",
         "confirm": "恢复并重启",
@@ -1505,7 +1564,7 @@
       "levelWarning": "警告",
       "levelInfo": "信息",
       "levelDebug": "调试",
-      "exportTitle": "",
+      "exportTitle": "服务器日志导出",
       "noEntriesFound": "未找到日志条目。",
       "skippingFirst": "跳过前 {{count}} 个",
       "newer": "较新",
@@ -1565,7 +1624,7 @@
       "cleanupWidgets": "以下嵌入组件仍指向已删除的服务器，在你编辑或删除它们之前会一直显示错误：{{names}}",
       "cleanupHistory": "历史记录（变更日志、统计、连接日志、袭击事件、支持请求）会保留到各自的保留时长结束。",
       "cleanupFailed": "服务器已删除，但清理管理器为其保存的数据时失败：{{reason}}",
-      "cleanupRanks": ""
+      "cleanupRanks": "等级系统已关闭（已计入的时长保留）"
     },
     "snapshotCompare": {
       "title": "快照对比",
@@ -2131,17 +2190,17 @@
         "darkGroup": "深色",
         "lightGroup": "浅色",
         "themeDescriptions": {
-          "command-deck": "",
-          "oled": "",
-          "graphite": "",
-          "carbon": "",
-          "frost": "",
-          "deep-forest": "",
-          "petrol": "",
-          "daylight": "",
-          "paper": "",
-          "frost-light": "",
-          "chalk": ""
+          "command-deck": "深海军蓝 —— 默认外观。",
+          "oled": "纯黑背景 —— 在 OLED 屏幕上更省电。",
+          "graphite": "中性灰，不偏色。",
+          "carbon": "带一丝棕色调的暖炭灰。",
+          "frost": "冷蓝灰，对比度较低。",
+          "deep-forest": "深绿黑。",
+          "petrol": "深蓝绿，为 Lounge 布局设计。",
+          "daylight": "中性浅灰与白色。",
+          "paper": "带淡淡棕褐调的暖白。",
+          "frost-light": "冷调浅蓝灰。",
+          "chalk": "浅灰绿，配深石油蓝顶栏。"
         },
         "myBaseTheme": "我的基础主题",
         "myDesign": "我的布局",
@@ -2195,7 +2254,8 @@
         "debug": "调试",
         "restart": "重启",
         "sso": "单点登录",
-        "updateStatus": "更新状态"
+        "updateStatus": "更新状态",
+        "telegram": "Telegram"
       },
       "account": {
         "passwordMinLength": "新密码至少需要 6 个字符",
@@ -2236,6 +2296,52 @@
         "twoFaDisabledToast": "已关闭两步验证",
         "disableFailed": "关闭两步验证失败",
         "disableAction": "禁用"
+      },
+      "telegramLink": {
+        "title": "Telegram",
+        "linked": "已关联",
+        "notLinked": "未关联",
+        "linkedTo": "已关联到 {{name}}。机器人会以你的角色和服务器访问权限行事。",
+        "description": "关联你的 Telegram 账号，即可在私聊中通过 {{bot}} 控制服务器。生成一个验证码并发送给机器人。",
+        "createCode": "生成验证码",
+        "codeHint": "向机器人发送 {{command}}。仅可使用一次，有效期至 {{time}}。",
+        "openTelegram": "在 Telegram 中打开",
+        "codeFailed": "无法生成验证码",
+        "unlink": "解除关联",
+        "unlinked": "已解除 Telegram 账号关联",
+        "unlinkFailed": "解除关联失败",
+        "privacy": "你通过机器人进行的操作（昵称、频道、消息）也会发送到 Telegram。"
+      },
+      "telegram": {
+        "title": "Telegram 机器人",
+        "description": "一个在 Telegram 私聊里的小型遥控器。用户在「设置 → 账号」中关联自己的 Telegram 账号，机器人随后会严格以他们的角色和服务器访问权限行事。默认关闭。",
+        "runningAs": "以 {{name}} 身份运行。",
+        "state": {
+          "off": "已关闭",
+          "starting": "启动中",
+          "running": "运行中",
+          "error": "错误"
+        },
+        "enabled": "机器人已开启",
+        "token": "机器人令牌",
+        "tokenSet": "已保存",
+        "tokenMissing": "未设置",
+        "tokenPlaceholder": "BotFather 提供的令牌（123456789:ABC...）",
+        "tokenReplacePlaceholder": "留空表示保留已保存的令牌",
+        "tokenHint": "在 Telegram 中用 @BotFather 创建机器人，并把它的令牌粘贴到这里。令牌会加密保存，之后不再显示。",
+        "apiBaseUrl": "Bot API 地址",
+        "apiBaseUrlHint": "留空表示使用 Telegram 官方服务器。只有在你自建 Bot API 服务器时才需要修改。",
+        "privacy": "使用机器人时，昵称、频道名和消息文本会发送到 Telegram，并保留在其聊天记录中。",
+        "removeToken": "移除令牌",
+        "tokenRemoved": "令牌已移除，机器人已关闭",
+        "saved": "Telegram 设置已保存",
+        "saveFailed": "保存失败",
+        "loadFailed": "无法加载 Telegram 设置。",
+        "linksTitle": "已关联的 Telegram 账号",
+        "noLinks": "还没有用户关联 Telegram 账号。",
+        "removeLink": "移除关联",
+        "removeLinkConfirm": "{{user}} 在重新关联 Telegram 账号之前将无法使用机器人。",
+        "linkRemoved": "已移除关联"
       },
       "connections": {
         "manageDescription": "管理 TeamSpeak 服务器连接",
@@ -2371,7 +2477,7 @@
         "noIdentityDescription": "可选：为机器人流程提供独立的服务器查询身份，使其操作（例如重命名频道）在 TeamSpeak 自身日志中以该名称显示，而不是与你在本应用的手动操作混在一起。在你创建之前，机器人流程不会有任何变化。",
         "scopeFixHint": "机器人流程操作因权限或“超出范围”错误失败？此身份可能是在范围修复之前创建的 - 使用下方“修复权限”重新签发其密钥，其他内容不变。",
         "displayNameLabel": "显示名称",
-        "displayNamePlaceholder": "",
+        "displayNamePlaceholder": "管家",
         "fixing": "修复中...",
         "fixPermissions": "修复权限",
         "createBotIdentityButton": "创建机器人身份"
@@ -2446,7 +2552,9 @@
             "vserver_edit": "虚拟服务器设置、服务器消息",
             "music_manage": "音乐机器人",
             "bots_manage": "机器人流程",
-            "ranks_manage": ""
+            "secrets_manage": "机器人流程的密钥",
+            "ranks_manage": "等级系统",
+            "telegram_use": "使用 Telegram 机器人"
           }
         },
         "editUserTitle": "编辑用户"
@@ -2539,7 +2647,7 @@
       },
       "streaming": {
         "title": "串流默认值",
-        "descriptionLead": "",
+        "descriptionLead": "作用",
         "descriptionUsage": "在无人指定质量时使用。在聊天中指定（{{names}}）对该串流仍然优先。数值越高需要更多上传带宽和本机 CPU，若观看者反馈卡顿，请回到此处降低。",
         "resolutionLabel": "分辨率",
         "pixelsSuffix": "{{width}}x{{height}} 像素",
@@ -2609,8 +2717,8 @@
         "serverQueryDebugHint": "发给 TeamSpeak 服务器的每条网页查询/SSH 命令及其原始响应，包括错误（例如权限不足）- 当机器人流程操作静默失败时很有用。",
         "streamSignalingDebugLabel": "串流信令调试",
         "streamSignalingDebugHint": "TeamSpeak 客户端与串流机器人之间的每条视频串流信令消息（join、offer、answer、ICE 候选）以及是否到达视频边车 - 当“观看串流”一直黑屏时有用。IP 地址已脱敏。",
-        "streamAudioDebugLabel": "",
-        "streamAudioDebugHint": "",
+        "streamAudioDebugLabel": "串流音频调试",
+        "streamAudioDebugHint": "视频边车每 10 秒记录一次每个观众请求重发多少个丢失的音频包（这些包会自动重发）—— 可看出某个观众的连接是否在丢包。",
         "debugFlagUpdateFailed": "更新调试开关失败",
         "dangerZone": "危险区域",
         "idResetHint": "SQLite 的 ID 计数器即使清空数据也不会自动回落 - 这些操作会彻底清空一张表（跨所有服务器，不只是上面所选的那个），使其下一条记录从 #1 开始。",
@@ -3672,7 +3780,9 @@
         "branch": {
           "true": "是",
           "false": "否",
-          "error": "失败分支"
+          "error": "失败分支",
+          "case": "分支 {{n}}",
+          "else": "否则"
         },
         "conditionError": "表达式失败（视为假）：{{error}}",
         "actionError": "失败：{{error}}",
@@ -3685,12 +3795,14 @@
           "voice": "将告知音乐机器人：{{action}}",
           "variable": "变量 {{name}}：“{{from}}” → “{{to}}”",
           "delay": "将等待 {{seconds}} 秒（测试不会等待）",
-          "rankTime": ""
+          "rankTime": "会给数据库 ID {{cldbid}} 增加 {{hours}} 小时等级时长"
         },
         "note": {
           "animationManagedByEngine": "流程开启后动画频道按自己的定时器运行；测试不会启动它。",
           "rankCheckCapped": "测试只检查了前 20 个客户端。",
-          "responseUnknown": "结果未知（未发送）；其占位符保持为空。"
+          "responseUnknown": "结果未知（未发送）；其占位符保持为空。",
+          "debounceNotWaited": "实际运行会在这里等待安静时间，只有期间没有相同 key 的其他运行时才继续；测试会立即继续，且 temp.debounceCount = 1。",
+          "retryNotRun": "这个错误在实际运行时会重试（重试设置）；测试不会等待或重试。"
         },
         "commands": {
           "clientkick": "踢出",
@@ -3720,6 +3832,8 @@
         "forced": "强制",
         "forceTrue": "测试为真",
         "forceFalse": "测试为假",
+        "forceCase": "以分支 {{n}} 测试",
+        "forceElse": "以否则测试",
         "forceClear": "由表达式决定",
         "forcedReset": "全部重置",
         "animations": "动画频道",
@@ -3786,7 +3900,9 @@
         "action_supportEnqueue": "等待支持",
         "action_animatedChannel": "动画频道",
         "condition": "条件",
-        "rateLimit": "",
+        "switch": "分支",
+        "rateLimit": "限流",
+        "debounce": "防抖",
         "loop": "循环",
         "delay": "延迟",
         "variable": "设置变量",
@@ -3794,20 +3910,24 @@
         "action_generateCode": "生成代码",
         "action_countOnlineInGroups": "按分组统计在线",
         "action_listMembership": "列表添加/移除",
-        "trigger_recording": "",
-        "action_exclusiveGroups": "",
-        "action_serverName": "",
-        "action_inactiveChannels": "",
-        "action_inactiveClients": "",
-        "action_channelPool": "",
-        "action_rankBonus": ""
+        "trigger_recording": "开始/停止录音",
+        "action_exclusiveGroups": "互斥分组",
+        "action_serverName": "设置服务器名",
+        "action_inactiveChannels": "不活跃频道",
+        "action_inactiveClients": "不活跃客户端",
+        "action_channelPool": "频道池",
+        "action_rankBonus": "增加等级时长",
+        "subflow_start": "子流程开始",
+        "subflow_exit": "子流程结束",
+        "subflow_call": "调用子流程"
       },
       "categories": {
         "triggers": "触发器",
         "actions": "操作",
         "voice": "语音",
         "smartActions": "智能操作",
-        "logic": "逻辑"
+        "logic": "逻辑",
+        "subflows": "子流程"
       },
       "editFullscreen": "全屏编辑",
       "hidePlaceholders": "隐藏占位符",
@@ -3837,7 +3957,7 @@
       "dontShowAgain": "打开流程时不再显示",
       "gotIt": "知道了",
       "flowSaved": "流程已保存",
-      "confirmDeletesSave": "",
+      "confirmDeletesSave": "仍然保存",
       "approvalRevoked": "流程已保存。此导入的流程现在做了别的事，因此批准已撤销并被关闭；需要管理员重新开启。",
       "templateConfig": "配置模板",
       "needsSshHint": "需要服务器连接的 SSH 登录",
@@ -3897,7 +4017,8 @@
           "valueLabel": "值",
           "useAsHintPrefix": "用作：",
           "botIdLabel": "机器人 ID",
-          "channelPasswordExamplePlaceholder": "密钥或 {{temp.channelPassword}}"
+          "channelPasswordExamplePlaceholder": "密钥或 {{temp.channelPassword}}",
+          "secretHint": "密钥：在地址、请求头或请求体中使用 {{example}}；只会发送到该密钥允许的主机，且永远不会出现在日志里。"
         },
         "triggerEvent": {
           "eventNameLabel": "事件名称",
@@ -3976,14 +4097,14 @@
         "actionAfkMover": {
           "afkChannelIdLabel": "挂机频道 ID",
           "exemptChannelIdsLabel": "豁免频道 ID（逗号分隔）",
-          "mutedOnlyLabel": "",
+          "mutedOnlyLabel": "仅静音的客户端",
           "mutedOnlyOptions": {
-            "off": "",
-            "any": "",
-            "input": "",
-            "output": ""
+            "off": "否，所有闲置足够久的客户端",
+            "any": "麦克风或扬声器已静音",
+            "input": "麦克风已静音",
+            "output": "扬声器已静音"
           },
-          "mutedOnlyHint": ""
+          "mutedOnlyHint": "静音会重置 TeamSpeak 的闲置时间，因此闲置阈值从客户端静音的那一刻开始计算。"
         },
         "actionIdleKicker": {
           "kickReasonLabel": "踢出原因",
@@ -4059,12 +4180,30 @@
           "expressionLabel": "表达式",
           "expressionHint": "真 → 绿色输出，假 → 红色输出"
         },
+        "retry": {
+          "label": "对可自行恢复的错误重试",
+          "off": "关闭（只尝试一次）",
+          "attempts": "最多 {{count}} 次尝试",
+          "hint": "只在可能自行恢复的错误后重试该操作：无法连接、超时、服务器繁忙（HTTP 408/429/502/503/504）、TeamSpeak 的命令洪泛限制。尝试之间会等待 2 秒、4 秒、8 秒、16 秒。权限不足、客户端或频道不存在、封禁（3329）或参数错误会立即失败。最后一次尝试后操作照常失败（若连了错误输出则走错误输出，否则本次运行结束）；temp.attempts 保存已尝试的次数。超时的请求仍可能已经送达。等待过程不会在 backend 重启后继续。"
+        },
+        "switch": {
+          "caseLabel": "分支 {{n}}（表达式）",
+          "addCase": "添加分支",
+          "removeCase": "移除分支 {{n}}",
+          "hint": "从上到下检查各分支，并在第一个为真的分支的输出上继续（case_1、case_2……）；若都不为真，则走否则。表达式与「条件」节点相同；求值失败按假处理。2 到 10 个分支。"
+        },
         "rateLimit": {
-          "keyLabel": "",
-          "keyHint": "",
-          "limitLabel": "",
-          "windowLabel": "",
-          "hint": ""
+          "keyLabel": "分别按（可选）计数",
+          "keyHint": "一个占位符，用于区分限流针对谁，例如聊天消息发送者的 {{event.invokeruid}} 或 {{event.clid}}。留空：所有人共用一个计数。",
+          "limitLabel": "最多",
+          "windowLabel": "在（秒）内",
+          "hint": "true：在限制内（本次运行被计数）；false：超出限制（不计数）。每个窗口最多 1000 次，窗口最长 86400 秒。计数保存在内存中：backend 重启后重新开始。测试运行会读取当前计数，但不会增加。"
+        },
+        "debounce": {
+          "keyLabel": "分别按（可选）",
+          "keyHint": "一个占位符，用于区分哪些运行会被合并，例如每个客户端的 {{event.clid}}。留空：此节点的所有运行都合并。",
+          "waitLabel": "安静时间（秒）",
+          "hint": "让一阵事件只通过一次：一次运行会在这里等待；如果期间有相同 key 的另一运行到达，等待中的运行结束（已完成、已合并），新到的重新等待。在没有新运行的情况下过了这么多秒后，只有最后一个继续，并带着自己的事件数据；temp.debounceCount 表示它代表了多少次运行。1 到 300 秒。若要实现冷却（对第一个事件生效，之后一段时间忽略），请改用「限流」并设为最多 1 次。状态保存在内存中：backend 重启会中断等待中的运行。测试运行不等待。"
         },
         "loop": {
           "arrayVariableLabel": "数组变量",
@@ -4085,7 +4224,13 @@
           "appendOption": "追加",
           "getOption": "获取（读入 temp.*）",
           "variableNameLabel": "变量名",
-          "valueExpressionLabel": "值（表达式）"
+          "valueExpressionLabel": "值（表达式）",
+          "scopeLabel": "作用域",
+          "scopeFlow": "本流程",
+          "scopeGlobal": "全局（此虚拟服务器的所有流程）",
+          "scopeGlobalHint": "此虚拟服务器上的每个流程共享；用 {{example}} 读取。首次写入时创建；可在「机器人流程 → 全局变量」中查看和修改。",
+          "typeHint": "不符合类型的值会终止本次运行，若连了错误输出则走错误输出。「文本」和以前一样接受任何内容。",
+          "typeHintGlobal": "全局变量保持它已有的类型（在「全局变量」卡片上设置）；这里的类型只在此次写入创建它时生效。"
         },
         "actionGenerateCode": {
           "lengthLabel": "长度",
@@ -4096,53 +4241,54 @@
         "actionCountOnlineInGroups": {
           "groupIdsLabel": "服务器分组 ID（逗号分隔）",
           "excludeChannelIdsLabel": "挂机 / 排除频道 ID（逗号分隔，可选）",
-          "storeNamesAsLabel": "",
-          "storeNamesAsHint": "",
-          "skipAwayLabel": ""
+          "storeNamesAsLabel": "名称存入（可选）",
+          "storeNamesAsHint": "被计数客户端的昵称，已排序，每行一个 —— 无人时为空：",
+          "skipAwayLabel": "不统计标记为离开的客户端"
         },
         "actionExclusiveGroups": {
-          "groupIdsLabel": "",
-          "groupIdsHint": "",
-          "onlyTriggeringClientLabel": ""
+          "groupIdsLabel": "服务器分组 ID，优先级从高到低",
+          "groupIdsHint": "同时属于其中多个分组的客户端保留列表中靠前的一个，失去其余的分组——离线成员也一样。每次运行最多移除 100 个；每次移除都会记入日志。",
+          "onlyTriggeringClientLabel": "仅事件中的客户端（例如连接时）"
         },
         "actionChannelPool": {
-          "nameTemplateLabel": "",
-          "nameTemplateHint": "",
-          "minFreeLabel": "",
-          "maxChannelsLabel": "",
-          "channelKindLabel": "",
-          "kindSemi": "",
-          "kindPermanent": "",
-          "maxClientsLabel": "",
-          "removeExtraLabel": "",
-          "hint": ""
+          "nameTemplateLabel": "频道名",
+          "nameTemplateHint": "{n} 会变成序号（1、2、3……）。只有名称符合此模式的子频道属于该池；父频道下的其他频道不受影响。最多 40 个字符。",
+          "minFreeLabel": "保留空闲",
+          "maxChannelsLabel": "最多",
+          "channelKindLabel": "频道类型",
+          "kindSemi": "半永久（服务器重启后消失，之后会重新创建）",
+          "kindPermanent": "永久",
+          "maxClientsLabel": "每个频道的客户端数（0 = 不限制）",
+          "removeExtraLabel": "删除多余的空频道",
+          "hint": "创建最小的空闲序号，直到有足够的空频道；超出部分从序号最大的空频道开始删除。每个池最多 50 个频道，最多保留 10 个空闲。"
         },
         "actionInactiveChannels": {
-          "parentChannelIdsLabel": "",
-          "parentChannelIdsHint": "",
-          "inactiveDaysLabel": "",
-          "protectedChannelIdsLabel": "",
-          "includePermanentLabel": "",
-          "hint": ""
+          "parentChannelIdsLabel": "父频道（ID，逗号分隔）",
+          "parentChannelIdsHint": "只检查它们的直接子频道。自身还有子频道的子频道永远不会被删除。",
+          "inactiveDaysLabel": "至少未使用（天）",
+          "protectedChannelIdsLabel": "永不删除（频道 ID）",
+          "includePermanentLabel": "也包括永久频道",
+          "hint": "否则只处理半永久频道。每个频道的最后使用时间保存在流程的存储中，因为 TeamSpeak 只统计服务器启动以来的空闲时间。每次运行最多 50 个。"
         },
         "actionInactiveClients": {
-          "inactiveDaysLabel": "",
-          "exemptGroupIdsLabel": "",
-          "hint": ""
+          "inactiveDaysLabel": "至少未连接（天）",
+          "exemptGroupIdsLabel": "永不删除这些分组的成员（服务器分组 ID）",
+          "hint": "删除该客户端在 TeamSpeak 数据库中的条目（分组、权限、头像会一并消失）。在线客户端和 serveradmin 永远不会被处理。每次运行最多 50 个。"
         },
         "inactiveCleanup": {
-          "dryRunLabel": "",
-          "dryRunOnHint": "",
-          "dryRunOffHint": ""
+          "dryRunLabel": "试运行（仅列出）",
+          "dryRunOnHint": "把将要删除的内容写入执行日志；不会真正删除。",
+          "dryRunOffHint": "真正执行删除。开启这样的流程，或在它运行时保存，会再确认一次。"
         },
         "actionServerName": {
-          "nameLabel": "",
-          "nameHint": ""
+          "nameLabel": "服务器名",
+          "nameHint": "允许使用占位符。会截断到 64 个字符（TeamSpeak 的限制）；名称未变化时不会重复写入。"
         },
         "actionListMembership": {
           "listNameLabel": "列表名称",
           "listNameHintPrefix": "重启后仍保留。用 contains(var. 在其他位置检查成员关系",
           "listNameHintSuffix": ", ...)",
+          "listNameHintGlobal": "此虚拟服务器上的每个流程共享。在别处检查成员关系可用：contains(global.{{name}}, ...)",
           "addOption": "添加",
           "removeOption": "移除"
         },
@@ -4155,25 +4301,56 @@
           "messagePlaceholder": "客户端加入：{{event.client_nickname}}"
         },
         "recording": {
-          "eventLabel": "",
-          "started": "",
-          "stopped": "",
-          "excludeGroupsLabel": "",
-          "excludeChannelsLabel": "",
-          "excludeHint": "",
-          "triggerHint": ""
+          "eventLabel": "当客户端",
+          "started": "开始录音时触发",
+          "stopped": "停止录音时触发",
+          "excludeGroupsLabel": "忽略服务器分组（ID）",
+          "excludeChannelsLabel": "忽略频道（ID）",
+          "excludeHint": "逗号分隔的 ID。处于这些服务器分组或频道中的客户端不会触发流程。留空 = 所有频道中的所有客户端。",
+          "triggerHint": "监视此虚拟服务器上每个语音客户端在 TeamSpeak 内置录音中的状态。TeamSpeak 不为它发送事件，因此每隔几秒读取一次客户端列表（间隔在「机器人流程」页面设置）；不需要 SSH。开启流程或 backend 启动时已经在录音的客户端会计一次。使用其他软件录音无法检测。事件包含："
         },
         "actionRankBonus": {
-          "intro": "",
-          "clientLabel": "",
-          "clientHint": "",
-          "hoursLabel": "",
-          "hoursHint": "",
-          "reasonLabel": "",
-          "reasonPlaceholder": ""
+          "intro": "给客户端增加等级系统中的时长（负数会减少时长，且不会低于 0）。仅在此虚拟服务器启用等级系统时有效；正数会计入其每日奖励上限。等级分组会立即随之调整。",
+          "clientLabel": "客户端数据库 ID",
+          "clientHint": "留空 = 事件中的客户端（{{placeholder}}）。",
+          "hoursLabel": "小时",
+          "hoursHint": "例如 0.5 或 -1；允许使用占位符。",
+          "reasonLabel": "原因",
+          "reasonPlaceholder": "参加活动"
+        },
+        "subflow": {
+          "paramsLabel": "参数",
+          "paramName": "参数名",
+          "paramType": "参数类型",
+          "removeParam": "移除参数",
+          "addParam": "添加参数",
+          "startHint": "调用方填写这些参数。在子流程内部它们是 event.<name>，因此「踢出」「移动」「发送消息」等节点操作名为 clid 的参数。不符合类型的值会让调用在调用方的错误输出上结束。",
+          "exitName": "出口名称",
+          "defaultExit": "完成",
+          "valuesLabel": "返回值",
+          "valueName": "名称",
+          "valueValue": "值",
+          "removeValue": "移除返回值",
+          "addValue": "添加返回值",
+          "exitHint": "结束子流程。调用方会在同名输出上继续，并在 temp.<store as>.<name> 中找到返回值。",
+          "subflowLabel": "子流程",
+          "choose": "选择子流程",
+          "noneYet": "此虚拟服务器还没有其他子流程。请在「机器人流程」中新建一个，类型选「子流程」。",
+          "storeAs": "结果存入（temp.*）",
+          "timeout": "时间限制（秒）",
+          "callHint": "在本次执行中运行子流程并等待它完成。每个出口对应一个输出；temp.{{storeAs}}.exit 保存出口名称，temp.{{storeAs}}.<name> 保存其返回值。当子流程失败、超过时间限制、不存在或嵌套超过 5 层时，会走错误输出（temp.lastError）；没有连错误输出则本次执行失败。"
         }
       },
       "paletteButton": "节点",
+      "subflow": {
+        "callersApprovalRevoked": "已保存。这些导入的流程使用了此子流程，在管理员重新批准之前会被关闭：{{names}}",
+        "cycle": "未保存：子流程会互相循环调用。",
+        "notFound": "未保存：「调用子流程」节点引用了此虚拟服务器上不存在的子流程。",
+        "strip": "子流程，版本 {{version}}",
+        "calledBy": "调用者：{{names}}",
+        "calledByNone": "还没有流程调用它。",
+        "oneStart": "一个子流程只有一个开始节点。"
+      },
       "nodesCount_other": "{{count}} 个节点",
       "edgesCount_other": "{{count}} 条连接线"
     },
@@ -4863,161 +5040,169 @@
       }
     },
     "ranks": {
-      "on": "",
-      "off": "",
-      "loadError": "",
-      "retry": "",
-      "statusTitle": "",
-      "intro": "",
-      "onlyWhileRunning": "",
-      "lastTick": "",
-      "lastError": "",
-      "groupError": "",
+      "on": "开启",
+      "off": "关闭",
+      "loadError": "无法加载等级系统",
+      "retry": "重试",
+      "statusTitle": "统计方式",
+      "intro": "管理器会按固定间隔读取此虚拟服务器的客户端列表，并给当时处于活跃状态的每个客户端累加时长。达到某一等级的人会获得对应的服务器分组。",
+      "onlyWhileRunning": "只在管理器运行时计时：管理器停止或无法连接服务器期间，没人会累计时长。",
+      "lastTick": "上次读取 {{time}}",
+      "lastError": "无法读取客户端列表（{{time}}）：{{note}}。在恢复正常之前不会计时。",
+      "groupError": "TeamSpeak 拒绝了对分组 {{group}} 的操作：{{note}}。在保存设置之前不会再次尝试。",
       "oldFlows": {
-        "title": "",
-        "intro": "",
-        "running": "",
-        "stopped": "",
-        "nothingToTake": "",
-        "button": "",
-        "clients_other": ""
+        "title": "旧的等级流程",
+        "intro": "这些机器人流程用「排名检查」节点统计在线时长。可以把它们的时长一次性接管过来，同时这些流程会被关闭——因为和等级系统并存时，它们会把等级系统刚收回的分组又发出去。",
+        "running": "运行中",
+        "stopped": "已关闭",
+        "nothingToTake": "只统计身份的存在时长，没有可接管的数据",
+        "button": "接管时长并关闭流程...",
+        "clients_other": "{{count}} 个客户端有时长"
       },
       "import": {
-        "title": "",
-        "description": "",
-        "loading": "",
-        "summary": "",
-        "notes": "",
-        "client": "",
-        "old": "",
-        "current": "",
-        "several": "",
-        "more": "",
-        "confirm": "",
-        "done": "",
-        "flowsOff_other": ""
+        "title": "接管旧等级流程的时长",
+        "description": "每个客户端取这些流程中最高的时长。若等级系统里的时长更高则保留，因此重复执行不会叠加。",
+        "loading": "正在读取流程...",
+        "summary": "{{total}} 个客户端中有 {{changes}} 个会得到更高的时长。",
+        "notes": "旧时长是连接时长：包含闲置、静音和离开的时间，且同一客户端同时连接两次会被计两次。从现在起它们算作活跃时长。",
+        "client": "客户端（数据库 ID）",
+        "old": "流程",
+        "current": "等级系统当前",
+        "several": "（分布在多个流程中）",
+        "more": "以及另外 {{count}} 个",
+        "confirm": "接管",
+        "done": "已接管时长：{{count}} 个客户端，关闭了 {{flows}} 个流程",
+        "flowsOff_other": "有 {{count}} 个运行中的流程会被关闭。"
       },
-      "settingsTitle": "",
-      "enabled": "",
+      "settingsTitle": "设置",
+      "enabled": "等级系统已开启",
       "tiers": {
-        "title": "",
-        "hint": "",
-        "hours": "",
-        "group": "",
-        "add": ""
+        "title": "等级",
+        "hint": "达到这么多小时（加权）活跃时长后，客户端获得该分组。默认分组和受保护分组不能作为等级分组。",
+        "hours": "小时",
+        "group": "服务器分组",
+        "add": "添加等级"
       },
-      "removeLowerTiers": "",
-      "removeLowerTiersHint": "",
+      "removeLowerTiers": "收回较低等级的分组",
+      "removeLowerTiersHint": "每次只收回一个等级分组。手动给予的更高等级分组和正在生效的临时成员关系永远不会被收回。",
       "active": {
-        "title": "",
-        "hint": "",
-        "idle": "",
-        "idleHint": "",
-        "idleMinutes": "",
-        "muted": "",
-        "away": "",
-        "interval": ""
+        "title": "什么算作活跃",
+        "hint": "查询客户端永远不计入。",
+        "idle": "一段时间无操作后不再计入",
+        "idleHint": "当客户端说话、在聊天中发言或更改状态时，TeamSpeak 会重置闲置时间。只听不说话的人也会进入闲置。",
+        "idleMinutes": "闲置上限（分钟）",
+        "muted": "静音的客户端（麦克风或扬声器）不计入",
+        "away": "标记为离开的客户端不计入",
+        "interval": "读取间隔（秒）"
       },
       "multipliers": {
-        "title": "",
-        "hint": "",
-        "factor": "",
-        "add": ""
+        "title": "倍率",
+        "hint": "这些分组的成员累计时长更快（2 = 两倍）或更慢（0.5）。取客户端所在分组中的最高系数；没有则为 1。等级分组不能设置系数。",
+        "factor": "系数",
+        "add": "添加倍率"
       },
       "exclude": {
-        "title": "",
-        "hint": ""
+        "title": "排除的分组",
+        "hint": "这些分组的成员永远不计时，也永远不会获得等级分组（例如机器人或管理员）。"
       },
       "decay": {
-        "title": "",
-        "switch": "",
-        "hint": "",
-        "days": ""
+        "title": "失去等级",
+        "switch": "长时间不活跃后降一级",
+        "hint": "连续这么多天没有活跃时长后，时长会降到下一级的起点，分组也随之变化。之后每再过同样长的时间，再降一级。",
+        "days": "无活跃时长的天数"
       },
-      "remove": "",
-      "pickGroup": "",
-      "unknownGroup": "",
-      "invalid": "",
-      "save": "",
-      "cancel": "",
-      "saved": "",
+      "remove": "移除",
+      "pickGroup": "选择分组",
+      "unknownGroup": "未知分组 #{{id}}",
+      "invalid": "尚未保存：请为每一行选择分组或频道，并检查数值（小时 ≥ 0 且各等级不同，分组系数 0.1-10，频道系数 0-10，读取间隔 30-3600 秒，奖励小时 0-1000，连续奖励需要填写天数；等级分组不能被排除或设置系数）。",
+      "save": "保存",
+      "cancel": "放弃更改",
+      "saved": "等级系统已保存",
       "errors": {
-        "oldFlowsActive": "",
-        "badTierGroup": ""
+        "oldFlowsActive": "此虚拟服务器上仍有旧的等级流程在运行。请先接管它的时长（接管会关闭它）或先关闭它，再开启等级系统。",
+        "badTierGroup": "等级分组不可用：{{reason}}"
       },
       "blockReasons": {
-        "missing": "",
-        "default": "",
-        "protected": ""
+        "missing": "它（已）不是常规服务器分组",
+        "default": "它是默认分组",
+        "protected": "它是受保护分组"
       },
       "ranking": {
-        "title": "",
-        "search": "",
-        "empty": "",
-        "noMatch": "",
-        "place": "",
-        "client": "",
-        "hours": "",
-        "activeHours": "",
-        "tier": "",
-        "progress": "",
-        "progressLabel": "",
-        "toNext": "",
-        "top": "",
-        "lastActive": "",
-        "correct": "",
-        "correctFor": "",
-        "prev": "",
-        "next": "",
-        "pageOf": "",
-        "offNote": ""
+        "title": "排行",
+        "search": "搜索昵称、数据库 ID 或唯一 ID",
+        "empty": "还没有人累计时长。",
+        "noMatch": "没有匹配的客户端。",
+        "place": "名次",
+        "client": "客户端",
+        "hours": "时长",
+        "activeHours": "{{hours}} 小时活跃时长（不含分组系数）",
+        "tier": "等级",
+        "progress": "距离下一级",
+        "progressLabel": "已完成到 {{name}} 的 {{percent}}%",
+        "toNext": "还差 {{hours}} 小时到 {{name}}",
+        "top": "最高等级",
+        "lastActive": "最近活跃",
+        "correct": "修正",
+        "correctFor": "修正 {{name}} 的时长",
+        "prev": "上一页",
+        "next": "下一页",
+        "pageOf": "第 {{page}} 页，共 {{pages}} 页",
+        "offNote": "等级系统已关闭：修正会改变时长，分组会在开启后随之更新。"
       },
       "adjust": {
-        "title": "",
-        "description": "",
-        "mode": "",
-        "add": "",
-        "set": "",
-        "addHint": "",
-        "setHint": "",
-        "reason": "",
-        "reasonHint": "",
-        "after": "",
-        "history": "",
-        "noHistory": "",
-        "confirm": "",
-        "saved": "",
-        "groupError": "",
+        "title": "修正 {{name}} 的时长",
+        "description": "当前 {{hours}} 小时。变更及其原因会写入变更日志，客户端的等级分组会立即随之调整——包括向下调整。",
+        "mode": "修正方式",
+        "add": "增加或减少小时",
+        "set": "设为小时数",
+        "addHint": "负数表示减少时长；时长不会低于 0。",
+        "setHint": "时长会被设为正好这么多小时。",
+        "reason": "原因（必填）",
+        "reasonHint": "至少 {{min}} 个字符，会随本次变更一起保存。",
+        "after": "之后：{{hours}} 小时",
+        "history": "更早的变更",
+        "noHistory": "暂无。",
+        "confirm": "保存修正",
+        "saved": "{{name}} 现在有 {{hours}} 小时",
+        "groupError": "时长已保存，但分组目前无法更改：{{note}}",
         "sources": {
-          "manual": "",
-          "flow-import": "",
-          "decay": "",
-          "identity-changed": "",
-          "bonus": ""
+          "manual": "修正",
+          "flow-import": "从流程接管",
+          "decay": "等级流失",
+          "identity-changed": "此 ID 上的其他身份",
+          "bonus": "奖励"
         }
       },
       "bonus": {
-        "title": "",
-        "intro": "",
-        "daily": "",
-        "dailyHint": "",
-        "streak": "",
-        "streakHint": "",
-        "streakDays": "",
-        "cap": "",
-        "capHint": "",
-        "channels": "",
-        "channelsHint": "",
-        "channel": "",
-        "pickChannel": "",
-        "unknownChannel": "",
-        "addChannel": "",
-        "flowNote": ""
+        "title": "奖励规则",
+        "intro": "在已计入的活跃时长之外额外增加。每次奖励都会保留在客户端的历史记录中。",
+        "daily": "每日奖励",
+        "dailyHint": "客户端每天（按管理器的时区）第一次被看到处于活跃状态时，获得一次这些小时。",
+        "streak": "连续奖励",
+        "streakHint": "客户端连续这么多天有活跃记录时，每达到一次就获得这些小时。有一天没有活跃时长则重新计数。",
+        "streakDays": "连续天数",
+        "cap": "每位客户端每天的奖励上限（小时）",
+        "capHint": "每日奖励、连续奖励和「增加等级时长」流程节点合并计算；超出部分会被截断。0 = 不限制。",
+        "channels": "频道系数",
+        "channelsHint": "在这些频道中的活跃时长按更快（2 = 两倍）或更慢计入，0 = 完全不计。会与客户端所在分组的系数相乘。",
+        "channel": "频道",
+        "pickChannel": "选择频道",
+        "unknownChannel": "未知频道 #{{id}}",
+        "addChannel": "添加频道系数",
+        "flowNote": "其他奖励——参加活动、来自你网站的 webhook、惩罚——请使用机器人流程节点「增加等级时长」。"
       },
-      "members_other": ""
+      "members_other": "{{count}} 个客户端有已计入的时长"
     }
   },
   "components": {
+    "variableTypes": {
+      "label": "类型",
+      "text": "文本",
+      "number": "数字",
+      "boolean": "是/否",
+      "list": "列表",
+      "json": "JSON"
+    },
     "live": {
       "openSettings": "设置 → 串流",
       "thumbnailAlt": "直播预览",
@@ -5122,7 +5307,12 @@
         "webquery": "网页查询命令",
         "rank-list": "排名列表",
         "support-queue": "支持队列"
-      }
+      },
+      "secretMapTitle": "此模板使用的密钥",
+      "secretMapHint": "为每一项分配此虚拟服务器上的一个密钥。留空未分配的会让流程保持关闭，直到存在同名密钥。",
+      "secretNotAssigned": "未分配",
+      "secretsUnassigned": "尚未分配：{{names}}。在「密钥」卡片上创建这些密钥后，流程才能开启。",
+      "exportSubflowsLater": "子流程以及调用子流程的流程暂时无法导出。"
     },
     "onlineCountFilter": {
       "title": {
@@ -5447,12 +5637,12 @@
         "webhookQuery": {
           "desc": "查询参数（原始 JSON）"
         },
-        "h8": "",
+        "h8": "录音 — trigger_recording",
         "cidRecording": {
-          "desc": ""
+          "desc": "客户端所在频道"
         },
         "isRecording": {
-          "desc": ""
+          "desc": "1 = 正在录音，0 = 未在录音（在「停止录音」时）"
         }
       },
       "time": {
@@ -5498,6 +5688,10 @@
         "name": {
           "desc": "按名称读取变量",
           "example": "计数器：{{var.visit_count}}"
+        },
+        "global": {
+          "desc": "读取全局变量：此虚拟服务器的每个流程共享（作用域为「全局」的变量节点）",
+          "example": "多个流程共享的加入计数器：global.joins_today"
         },
         "h1": "变量可执行的操作",
         "actionSet": "<0>设置</0> — 将变量设为固定值或模板",
@@ -5684,12 +5878,12 @@
   },
   "data": {
     "botTemplates": {
-      "examplePlaceholder": "",
+      "examplePlaceholder": "例如 {{value}}",
       "cleanupMode": {
-        "label": "",
+        "label": "模式",
         "options": [
-          "",
-          ""
+          "试运行：只在执行日志中列出",
+          "删除"
         ]
       },
       "categories": {
@@ -5806,7 +6000,7 @@
             },
             "ignoreGroupIds": {
               "label": "忽略分组（逗号分隔，可选）",
-              "placeholder": ""
+              "placeholder": "例如音乐机器人 / 团队服务器分组 ID —— 这些客户端永远不会收到欢迎消息"
             },
             "teamGroupIds": {
               "label": "{{temp.teamOnline}} 的团队分组（逗号分隔，可选）"
@@ -5923,7 +6117,7 @@
             },
             "channelDescriptionTemplate": {
               "label": "频道描述模板（可选）",
-              "placeholder": ""
+              "placeholder": "例如 {{temp.joinerInfo.0.client_nickname}} 的私有频道，创建于 {{time.date}}"
             },
             "privateChannelType": {
               "label": "私有频道类型",
@@ -5972,7 +6166,7 @@
         },
         "autoRank": {
           "name": "自动排名",
-          "description": "",
+          "description": "按在线时长分配服务器分组，时长在本流程内统计。「等级系统」页面只统计活跃时长（不含闲置、静音或离开），可按服务器分组加权，并能接管本流程的时长。",
           "fields": {
             "ranks": {
               "label": "排名（JSON）"
@@ -5986,7 +6180,7 @@
             },
             "excludeGroupIds": {
               "label": "排除分组 ID（逗号分隔，可选）",
-              "placeholder": ""
+              "placeholder": "例如机器人分组 ID"
             },
             "pollInterval": {
               "label": "检查间隔",
@@ -6128,377 +6322,377 @@
           }
         },
         "recordingGuard": {
-          "name": "",
-          "description": "",
+          "name": "录音守卫",
+          "description": "当客户端启动 TeamSpeak 内置录音时作出反应：警告对方、戳一戳你的团队，并可选踢出。每种情况都会写入执行日志。",
           "variablesHint": [
-            "",
-            "",
-            ""
+            "{{event.client_nickname}} — 录音客户端的名称",
+            "{{event.cid}} — 其所在频道",
+            "{{event.client_unique_identifier}} — 其唯一 ID"
           ],
           "fields": {
             "warnMessage": {
-              "label": ""
+              "label": "给客户端的警告（留空 = 不发送）"
             },
             "notifyGroupIds": {
-              "label": ""
+              "label": "戳这些服务器分组（ID，逗号分隔）"
             },
             "notifyMessage": {
-              "label": ""
+              "label": "给团队的消息"
             },
             "action": {
-              "label": "",
+              "label": "随后",
               "options": [
-                "",
-                ""
+                "不做其他操作",
+                "从服务器踢出"
               ]
             },
             "kickReason": {
-              "label": ""
+              "label": "踢出原因"
             },
             "excludeGroupIds": {
-              "label": ""
+              "label": "允许录音：服务器分组（ID，逗号分隔）"
             },
             "excludeChannelIds": {
-              "label": ""
+              "label": "允许录音：频道（ID，逗号分隔）"
             }
           }
         },
         "autoMoveOnConnect": {
-          "name": "",
-          "description": "",
+          "name": "连接时自动移动",
+          "description": "客户端连接时，按所属服务器分组将其移入频道。最多三条规则，先匹配的生效。",
           "fields": {
             "groupIds": {
-              "label": ""
+              "label": "规则 {{n}}：服务器分组（ID，逗号分隔）"
             },
             "channelId": {
-              "label": ""
+              "label": "规则 {{n}}：移入频道（ID）"
             },
             "onlyFromChannelId": {
-              "label": "",
-              "placeholder": ""
+              "label": "仅当他们从该频道进入时（ID）",
+              "placeholder": "留空 = 总是，例如默认频道"
             },
             "message": {
-              "label": ""
+              "label": "给被移动客户端的消息（留空 = 不发送）"
             }
           }
         },
         "groupNotify": {
-          "name": "",
-          "description": "",
+          "name": "分组提醒",
+          "description": "当特定服务器分组的成员连接时戳一戳你的团队，例如 VIP 或新申请人。每次连接都会写入执行日志。",
           "variablesHint": [
-            "",
-            "",
-            ""
+            "{{event.client_nickname}} — 谁连接了",
+            "{{event.client_servergroups}} — 其服务器分组",
+            "{{event.client_unique_identifier}} — 其唯一 ID"
           ],
           "fields": {
             "watchGroupIds": {
-              "label": ""
+              "label": "监视这些服务器分组（ID，逗号分隔）"
             },
             "notifyGroupIds": {
-              "label": ""
+              "label": "戳这些服务器分组（ID，逗号分隔）"
             },
             "message": {
-              "label": ""
+              "label": "戳一戳文本（最多 100 个字符）"
             }
           }
         },
         "scheduledAnnouncements": {
-          "name": "",
-          "description": "",
+          "name": "定时公告",
+          "description": "按计划向服务器聊天或某个频道发送消息，可以轮换逐条发送，也可以一次全部发送。",
           "fields": {
             "messages": {
-              "label": ""
+              "label": "消息（每行一条，最多 10 条）"
             },
             "schedule": {
-              "label": "",
+              "label": "时间",
               "options": [
-                "",
-                "",
-                "",
-                "",
-                "",
-                ""
+                "每 15 分钟",
+                "每 30 分钟",
+                "每小时",
+                "每 2 小时",
+                "每 6 小时",
+                "每天 20:00"
               ]
             },
             "mode": {
-              "label": "",
+              "label": "每次运行",
               "options": [
-                "",
-                ""
+                "下一条消息（轮换）",
+                "全部消息"
               ]
             },
             "target": {
-              "label": "",
+              "label": "发送到",
               "options": [
-                "",
-                ""
+                "服务器聊天",
+                "某个频道的聊天"
               ]
             },
             "channelId": {
-              "label": ""
+              "label": "频道（ID）"
             }
           }
         },
         "stickyChannel": {
-          "name": "",
-          "description": "",
+          "name": "固定频道",
+          "description": "把特定服务器分组的成员留在一个频道里：谁离开或连接到别处，就会被移回来。",
           "fields": {
             "groupIds": {
-              "label": ""
+              "label": "要留在此频道的服务器分组（ID，逗号分隔）"
             },
             "channelId": {
-              "label": ""
+              "label": "频道（ID）"
             },
             "message": {
-              "label": ""
+              "label": "移回后的消息（留空 = 不发送）"
             }
           }
         },
         "badChannelName": {
-          "name": "",
-          "description": "",
+          "name": "违规频道名",
+          "description": "在创建或重命名频道时检查频道名。把违禁词记录到日志并通知你的团队；重命名或删除频道是可选项。",
           "variablesHint": [
-            "",
-            "",
-            ""
+            "{{event.channel_name}} — 新的频道名",
+            "{{event.cid}} — 频道 ID",
+            "{{event.invokername}} — 创建或重命名者"
           ],
           "fields": {
             "badWords": {
-              "label": ""
+              "label": "违禁词（逗号分隔，命中名称的任意部分）"
             },
             "action": {
-              "label": "",
+              "label": "随后",
               "options": [
-                "",
-                "",
-                ""
+                "仅报告",
+                "重命名频道",
+                "删除频道（其中的客户端会被移到默认频道）"
               ]
             },
             "renameTo": {
-              "label": ""
+              "label": "新名称（最多 40 个字符，必须唯一）"
             },
             "warnMessage": {
-              "label": ""
+              "label": "给命名者的消息（留空 = 不发送）"
             },
             "notifyGroupIds": {
-              "label": ""
+              "label": "戳这些服务器分组（ID，逗号分隔）"
             },
             "notifyMessage": {
-              "label": ""
+              "label": "给团队的消息"
             }
           }
         },
         "staffOnline": {
-          "name": "",
-          "description": "",
+          "name": "在线成员",
+          "description": "每分钟把团队分组中在线的成员列在某个频道的描述里；可选在频道名中也显示人数。",
           "fields": {
             "groupIds": {
-              "label": ""
+              "label": "团队服务器分组（ID，逗号分隔）"
             },
             "channelId": {
-              "label": ""
+              "label": "显示在哪个频道（ID）"
             },
             "skipAway": {
-              "label": "",
+              "label": "标记为离开的客户端",
               "options": [
-                "",
-                ""
+                "不列出",
+                "一并列出"
               ]
             },
             "excludeChannelIds": {
-              "label": ""
+              "label": "不列出这些频道中的客户端（ID，例如挂机频道）"
             },
             "title": {
-              "label": ""
+              "label": "标题"
             },
             "emptyText": {
-              "label": ""
+              "label": "无人在线时的文本"
             },
             "countInName": {
-              "label": "",
+              "label": "频道名中的人数",
               "options": [
-                "",
-                ""
+                "否",
+                "是"
               ]
             },
             "nameTemplate": {
-              "label": ""
+              "label": "频道名（最多 40 个字符）"
             }
           }
         },
         "dynamicServerName": {
-          "name": "",
-          "description": "",
+          "name": "动态服务器名",
+          "description": "用占位符让服务器名保持最新，例如当前在线人数。只改名称，且只在有变化时改。",
           "variablesHint": [
-            "",
-            ""
+            "{{temp.onlineCount}} — 在线客户端数（不含查询登录）",
+            "{{time.time}} — 时间，HH:MM"
           ],
           "fields": {
             "nameTemplate": {
-              "label": ""
+              "label": "服务器名（最多 64 个字符）"
             },
             "schedule": {
-              "label": "",
+              "label": "更新",
               "options": [
-                "",
-                "",
-                ""
+                "每分钟",
+                "每 5 分钟",
+                "每 15 分钟"
               ]
             }
           }
         },
         "muteMover": {
-          "name": "",
-          "description": "",
+          "name": "静音移动",
+          "description": "把静音一段时间的客户端移入某个频道，例如挂机频道。",
           "fields": {
             "afkChannelId": {
-              "label": ""
+              "label": "移入频道（ID）"
             },
             "mutedOnly": {
-              "label": "",
+              "label": "静音",
               "options": [
-                "",
-                "",
-                ""
+                "麦克风或扬声器",
+                "麦克风",
+                "扬声器"
               ]
             },
             "idleThresholdSeconds": {
-              "label": ""
+              "label": "至少静音（秒）"
             }
           }
         },
         "channelPool": {
-          "name": "",
-          "description": "",
+          "name": "自动频道池",
+          "description": "在父频道下预备若干空闲频道：满了就创建下一个（Talk 1、Talk 2……），多余的空频道会被删掉。",
           "fields": {
             "parentChannelId": {
-              "label": ""
+              "label": "父频道（ID）"
             },
             "nameTemplate": {
-              "label": ""
+              "label": "频道名，{n} 会变成序号"
             },
             "minFree": {
-              "label": ""
+              "label": "保留的空闲频道数（1-10）"
             },
             "maxChannels": {
-              "label": ""
+              "label": "最多频道数（1-50）"
             },
             "channelKind": {
-              "label": "",
+              "label": "频道类型",
               "options": [
-                "",
-                ""
+                "半永久",
+                "永久"
               ]
             },
             "maxClients": {
-              "label": ""
+              "label": "每个频道的客户端数（留空或 0 = 不限制）"
             },
             "removeExtra": {
-              "label": "",
+              "label": "删除多余的空频道",
               "options": [
-                "",
-                ""
+                "是",
+                "否"
               ]
             }
           }
         },
         "antiFlood": {
-          "name": "",
-          "description": "",
+          "name": "防刷屏",
+          "description": "对短时间内频繁切换频道或在服务器聊天中发言过多的客户端作出处理：警告、踢出或封禁。管理器看不到其他频道和私聊中的聊天内容，因此不在覆盖范围内。",
           "fields": {
             "watch": {
-              "label": "",
+              "label": "监视",
               "options": [
-                "",
-                "",
-                ""
+                "切换频道和服务器聊天",
+                "仅切换频道",
+                "仅服务器聊天"
               ]
             },
             "hopLimit": {
-              "label": ""
+              "label": "允许的切换次数"
             },
             "hopWindow": {
-              "label": ""
+              "label": "… 在（秒）内"
             },
             "chatLimit": {
-              "label": ""
+              "label": "允许的服务器聊天消息数"
             },
             "chatWindow": {
-              "label": ""
+              "label": "… 在（秒）内"
             },
             "action": {
-              "label": "",
+              "label": "随后",
               "options": [
-                "",
-                "",
-                ""
+                "警告（戳一戳）",
+                "从服务器踢出",
+                "临时封禁"
               ]
             },
             "banMinutes": {
-              "label": ""
+              "label": "封禁时长（分钟）"
             },
             "message": {
-              "label": ""
+              "label": "消息（戳一戳文本、踢出或封禁原因；戳一戳最多显示 100 个字符）"
             },
             "exemptGroupIds": {
-              "label": ""
+              "label": "永不对这些分组的成员执行（服务器分组 ID）"
             }
           }
         },
         "inactiveChannels": {
-          "name": "",
-          "description": "",
+          "name": "清理不活跃频道",
+          "description": "删除你所选父频道下、连续若干天无人使用的子频道。默认以试运行开始，只在执行日志中列出。",
           "fields": {
             "parentChannelIds": {
-              "label": ""
+              "label": "父频道（ID，逗号分隔）"
             },
             "inactiveDays": {
-              "label": ""
+              "label": "至少未使用（天）"
             },
             "protectedChannelIds": {
-              "label": ""
+              "label": "永不删除（频道 ID）"
             },
             "includePermanent": {
-              "label": "",
+              "label": "也包括永久频道",
               "options": [
-                "",
-                ""
+                "否，仅半永久频道",
+                "是"
               ]
             }
           }
         },
         "inactiveClients": {
-          "name": "",
-          "description": "",
+          "name": "清理不活跃客户端",
+          "description": "删除连续若干天未连接的客户端数据库条目，但你指定分组的成员永远不会被删除。默认以试运行开始，只在执行日志中列出。",
           "fields": {
             "inactiveDays": {
-              "label": ""
+              "label": "至少未连接（天）"
             },
             "exemptGroupIds": {
-              "label": ""
+              "label": "永不删除这些分组的成员（服务器分组 ID，例如你的管理员和工作人员分组）"
             }
           }
         },
         "exclusiveGroups": {
-          "name": "",
-          "description": "",
+          "name": "互斥分组",
+          "description": "相互排斥的服务器分组：持有多个的人保留列表中靠前的一个，失去其余的分组。会按计划检查（包括离线成员），并在客户端连接时检查。",
           "fields": {
             "groupIds": {
-              "label": ""
+              "label": "服务器分组（ID，逗号分隔），优先级从高到低"
             },
             "schedule": {
-              "label": "",
+              "label": "检查所有成员",
               "options": [
-                "",
-                "",
-                ""
+                "每分钟",
+                "每 5 分钟",
+                "每小时"
               ]
             },
             "checkOnJoin": {
-              "label": "",
+              "label": "连接时也检查",
               "options": [
-                "",
-                ""
+                "是",
+                "否"
               ]
             }
           }

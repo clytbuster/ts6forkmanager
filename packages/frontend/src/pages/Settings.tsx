@@ -22,6 +22,8 @@ import { NetworkTab } from '@/components/settings/NetworkTab';
 import { RolePermissions } from '@/components/settings/RolePermissions';
 import { useRoleSetup } from '@/hooks/use-roles';
 import { RolesTab } from '@/components/settings/RolesTab';
+import { TelegramTab } from '@/components/settings/TelegramTab';
+import { TelegramLinkCard } from '@/components/settings/TelegramLinkCard';
 import { Settings as SettingsIcon, Server, Plus, Trash2, Pencil, TestTube, Check, X, KeyRound, Upload, FileText, AlertTriangle, RefreshCw, Search, Monitor, Bot } from 'lucide-react';
 import { toast } from 'sonner';
 import { compareVersions, type ConnectionDiagnosis } from '@ts6/common';
@@ -121,6 +123,12 @@ export default function Settings() {
           </TabsContent>
         )}
 
+        {isAdmin && (
+          <TabsContent value="telegram" className="mt-4">
+            <TelegramTab />
+          </TabsContent>
+        )}
+
         <TabsContent value="update-status" className="mt-4">
           <UpdateStatusTab />
         </TabsContent>
@@ -192,6 +200,7 @@ function AccountTab() {
       </Card>
 
       <TwoFactorCard />
+      <TelegramLinkCard />
     </div>
   );
 }

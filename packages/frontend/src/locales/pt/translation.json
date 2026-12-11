@@ -382,6 +382,59 @@
       "createAdminAccount": "Criar conta de administrador"
     },
     "botList": {
+      "globalVariables": {
+        "title": "",
+        "description": "",
+        "add": "",
+        "empty": "",
+        "name": "",
+        "value": "",
+        "usedBy": "",
+        "changed": "",
+        "note": "",
+        "unused": "",
+        "edit": "",
+        "delete": "",
+        "nameRule": "",
+        "noSecrets": "",
+        "saved": "",
+        "deleted": "",
+        "saveFailed": "",
+        "deleteConfirm": "",
+        "deleteUsed": "",
+        "dynamicHint": "",
+        "typeHint": "",
+        "invalidValue": ""
+      },
+      "secrets": {
+        "title": "",
+        "description": "",
+        "add": "",
+        "empty": "",
+        "name": "",
+        "value": "",
+        "newValue": "",
+        "keepValue": "",
+        "neverShown": "",
+        "hosts": "",
+        "hostsHint": "",
+        "badHost": "",
+        "note": "",
+        "usedBy": "",
+        "unused": "",
+        "changed": "",
+        "edit": "",
+        "delete": "",
+        "nameRule": "",
+        "deleteConfirm": "",
+        "deleteUsed": "",
+        "saved": "",
+        "deleted": "",
+        "saveFailed": "",
+        "unreadable": "",
+        "fieldNotAllowed": "",
+        "missing": ""
+      },
       "selectServerFirst": "Selecione um servidor primeiro",
       "querySecretHint": "Chamadas de webhook com o segredo no endereço em vez do cabeçalho X-Webhook-Secret, a última em {{date}}. Detalhes no editor, no gatilho do webhook.",
       "created": "Bot criado",
@@ -446,6 +499,12 @@
         "recordingPollLabel": "Verificação de gravação (segundos)",
         "recordingPollHint": "Com que frequência os gatilhos de gravação leem a lista de clientes: uma requisição por servidor virtual com esse fluxo. {{min}}-{{max}} s."
       },
+      "kindLabel": "",
+      "kindFlow": "",
+      "kindSubflow": "",
+      "subflowHint": "",
+      "subflowBadge": "",
+      "subflowInUse": "",
       "querySecret_other": "{{count}} chamadas com ?secret=",
       "querySecret_one": "{{count}} chamada com ?secret=",
       "dropped_one": "{{count}} gatilho descartado (24 h)",
@@ -878,7 +937,7 @@
         "savesCurrent": "O estado atual é salvo antes, como um backup \"Antes da restauração\", para que a etapa possa ser desfeita.",
         "signsOut": "Todos são desconectados, inclusive você. Os dispositivos lembrados para o login de dois fatores são esquecidos.",
         "restarts": "O backend reinicia para isso e fica inacessível por cerca de um minuto.",
-        "acceptKey": "A chave em execução não consegue ler os valores deste backup. Sei que as chaves de API e as senhas SSH afetadas precisarão ser digitadas novamente, que os bots de música afetados não serão carregados e que usuários com login de dois fatores precisarão de um código de recuperação.",
+        "acceptKey": "",
         "understood": "Entendo que o banco atual será substituído.",
         "noHistory": "Backups anteriores às migrações versionadas não podem ser restaurados aqui. A wiki (Solução de problemas) descreve o procedimento manual.",
         "confirm": "Restaurar e reiniciar",
@@ -2248,7 +2307,8 @@
         "debug": "Depuração",
         "restart": "Reiniciar",
         "sso": "SSO",
-        "updateStatus": "Status da atualização"
+        "updateStatus": "Status da atualização",
+        "telegram": ""
       },
       "account": {
         "passwordMinLength": "A nova senha deve ter pelo menos 6 caracteres",
@@ -2289,6 +2349,52 @@
         "twoFaDisabledToast": "2FA desativado",
         "disableFailed": "Falha ao desativar o 2FA",
         "disableAction": "Desativar"
+      },
+      "telegramLink": {
+        "title": "",
+        "linked": "",
+        "notLinked": "",
+        "linkedTo": "",
+        "description": "",
+        "createCode": "",
+        "codeHint": "",
+        "openTelegram": "",
+        "codeFailed": "",
+        "unlink": "",
+        "unlinked": "",
+        "unlinkFailed": "",
+        "privacy": ""
+      },
+      "telegram": {
+        "title": "",
+        "description": "",
+        "runningAs": "",
+        "state": {
+          "off": "",
+          "starting": "",
+          "running": "",
+          "error": ""
+        },
+        "enabled": "",
+        "token": "",
+        "tokenSet": "",
+        "tokenMissing": "",
+        "tokenPlaceholder": "",
+        "tokenReplacePlaceholder": "",
+        "tokenHint": "",
+        "apiBaseUrl": "",
+        "apiBaseUrlHint": "",
+        "privacy": "",
+        "removeToken": "",
+        "tokenRemoved": "",
+        "saved": "",
+        "saveFailed": "",
+        "loadFailed": "",
+        "linksTitle": "",
+        "noLinks": "",
+        "removeLink": "",
+        "removeLinkConfirm": "",
+        "linkRemoved": ""
       },
       "connections": {
         "manageDescription": "Gerenciar conexões com servidores TeamSpeak",
@@ -2499,7 +2605,9 @@
             "vserver_edit": "Configurações do servidor virtual, mensagem do servidor",
             "music_manage": "Bots de música",
             "bots_manage": "Fluxos de bot",
-            "ranks_manage": "Sistema de ranking"
+            "secrets_manage": "",
+            "ranks_manage": "Sistema de ranking",
+            "telegram_use": ""
           }
         },
         "editUserTitle": "Editar usuário"
@@ -3779,7 +3887,9 @@
         "branch": {
           "true": "verdadeiro",
           "false": "falso",
-          "error": "ramo de erro"
+          "error": "ramo de erro",
+          "case": "caso {{n}}",
+          "else": "senão"
         },
         "conditionError": "Expressão falhou (conta como falso): {{error}}",
         "actionError": "Falhou: {{error}}",
@@ -3797,7 +3907,9 @@
         "note": {
           "animationManagedByEngine": "O Canal animado roda no próprio temporizador quando o fluxo está ligado; o teste não o inicia.",
           "rankCheckCapped": "O teste verificou somente os primeiros 20 clientes.",
-          "responseUnknown": "A resposta é desconhecida (não enviada); o marcador fica vazio."
+          "responseUnknown": "A resposta é desconhecida (não enviada); o marcador fica vazio.",
+          "debounceNotWaited": "Uma execução real aguardaria aqui o tempo sem novos eventos e só continuaria se nenhuma outra execução com a mesma chave chegasse nesse meio tempo; o teste continua imediatamente com temp.debounceCount = 1.",
+          "retryNotRun": "Este é um erro em que uma execução real tentaria novamente (configuração de nova tentativa); o teste não espera nem tenta novamente."
         },
         "commands": {
           "clientkick": "expulsar",
@@ -3827,6 +3939,8 @@
         "forced": "forçado",
         "forceTrue": "Testar como verdadeiro",
         "forceFalse": "Testar como falso",
+        "forceCase": "Testar como caso {{n}}",
+        "forceElse": "Testar como senão",
         "forceClear": "Deixar a expressão decidir",
         "forcedReset": "Redefinir tudo",
         "animations": "Canais animados",
@@ -3898,7 +4012,9 @@
         "action_supportEnqueue": "Colocar na fila de suporte",
         "action_animatedChannel": "Canal animado",
         "condition": "Condição",
-        "rateLimit": "",
+        "switch": "Switch",
+        "rateLimit": "Limite de taxa",
+        "debounce": "Debounce",
         "loop": "Loop",
         "delay": "Atraso",
         "variable": "Definir variável",
@@ -3912,14 +4028,18 @@
         "action_inactiveChannels": "Canais inativos",
         "action_inactiveClients": "Clientes inativos",
         "action_channelPool": "Pool de canais",
-        "action_rankBonus": "Dar tempo de ranking"
+        "action_rankBonus": "Dar tempo de ranking",
+        "subflow_start": "",
+        "subflow_exit": "",
+        "subflow_call": ""
       },
       "categories": {
         "triggers": "Gatilhos",
         "actions": "Ações",
         "voice": "Voz",
         "smartActions": "Ações inteligentes",
-        "logic": "Lógica"
+        "logic": "Lógica",
+        "subflows": ""
       },
       "editFullscreen": "Editar em tela cheia",
       "hidePlaceholders": "Ocultar marcadores",
@@ -4009,7 +4129,8 @@
           "valueLabel": "Valor",
           "useAsHintPrefix": "Usar como:",
           "botIdLabel": "ID do bot",
-          "channelPasswordExamplePlaceholder": "secret ou {{temp.channelPassword}}"
+          "channelPasswordExamplePlaceholder": "secret ou {{temp.channelPassword}}",
+          "secretHint": ""
         },
         "triggerEvent": {
           "eventNameLabel": "Nome do evento",
@@ -4172,12 +4293,30 @@
           "expressionLabel": "Expressão",
           "expressionHint": "Verdadeiro → saída verde, falso → saída vermelha"
         },
+        "retry": {
+          "label": "Tentar novamente em erros temporários",
+          "off": "Desativado (uma tentativa)",
+          "attempts": "Até {{count}} tentativas",
+          "hint": "Tenta executar a ação novamente apenas após um erro que pode se resolver sozinho: sem conexão, tempo esgotado, servidor ocupado (HTTP 408/429/502/503/504) ou limite de flood de comandos do TeamSpeak. Aguarda 2 s, 4 s, 8 s, 16 s entre as tentativas. Permissões ausentes, um cliente ou canal inexistente, um banimento (3329) ou um parâmetro incorreto falham imediatamente. Após a última tentativa, a ação falha normalmente (na saída de erro, se conectada; caso contrário, a execução termina); temp.attempts guarda quantas tentativas foram feitas. Uma requisição cujo tempo esgotou ainda pode ter chegado ao destino. A espera não sobrevive a uma reinicialização do backend."
+        },
+        "switch": {
+          "caseLabel": "Caso {{n}} (expressão)",
+          "addCase": "Adicionar caso",
+          "removeCase": "Remover caso {{n}}",
+          "hint": "Verifica os casos de cima para baixo e continua na saída do primeiro que for verdadeiro (case_1, case_2, ...); se nenhum for verdadeiro, segue em else. As expressões funcionam como no nó Condição; uma expressão que falhar conta como falsa. De 2 a 10 casos."
+        },
         "rateLimit": {
-          "keyLabel": "",
-          "keyHint": "",
-          "limitLabel": "",
-          "windowLabel": "",
-          "hint": ""
+          "keyLabel": "Contar por (opcional)",
+          "keyHint": "Um marcador que diferencia a quem o limite se aplica, ex.: {{event.invokeruid}} para o remetente de uma mensagem de chat ou {{event.clid}}. Vazio: uma contagem única para todos.",
+          "limitLabel": "No máximo",
+          "windowLabel": "Dentro de (segundos)",
+          "hint": "verdadeiro: dentro do limite (a execução é contada); falso: acima do limite (não é contada). Até 1000 por janela, com janelas de até 86400 segundos. Contado em memória: uma reinicialização do backend zera as contagens. Uma execução de teste usa as contagens atuais, mas não soma nada."
+        },
+        "debounce": {
+          "keyLabel": "Separar por (opcional)",
+          "keyHint": "Um marcador que diferencia quais execuções são agrupadas, ex.: {{event.clid}} para cada cliente. Vazio: todas as execuções deste nó são agrupadas.",
+          "waitLabel": "Tempo sem novos eventos (segundos)",
+          "hint": "Deixa passar uma rajada de eventos uma única vez: uma execução espera aqui; se outra execução com a mesma chave chegar nesse meio tempo, a que estava esperando termina (concluída, agrupada) e a nova espera do zero. Apenas a última continua, com os próprios dados de evento, após essa quantidade de segundos sem uma nova execução; temp.debounceCount informa quantas execuções ela representa. De 1 a 300 segundos. Para um tempo de recarga (agir no primeiro evento e ignorar o restante por um tempo), use um nó Limite de taxa com No máximo 1. Mantido em memória: uma reinicialização do backend interrompe a execução em espera. Uma execução de teste não espera."
         },
         "loop": {
           "arrayVariableLabel": "Variável de array",
@@ -4198,7 +4337,13 @@
           "appendOption": "Acrescentar",
           "getOption": "Ler (para temp.*)",
           "variableNameLabel": "Nome da variável",
-          "valueExpressionLabel": "Valor (expressão)"
+          "valueExpressionLabel": "Valor (expressão)",
+          "scopeLabel": "",
+          "scopeFlow": "",
+          "scopeGlobal": "",
+          "scopeGlobalHint": "",
+          "typeHint": "",
+          "typeHintGlobal": ""
         },
         "actionGenerateCode": {
           "lengthLabel": "Tamanho",
@@ -4256,6 +4401,7 @@
           "listNameLabel": "Nome da lista",
           "listNameHintPrefix": "Persiste após reinícios. Verifique a participação em outro lugar com: contains(var.",
           "listNameHintSuffix": ", ...)",
+          "listNameHintGlobal": "",
           "addOption": "Adicionar",
           "removeOption": "Remover"
         },
@@ -4284,9 +4430,40 @@
           "hoursHint": "Por exemplo 0.5 ou -1; marcadores são permitidos.",
           "reasonLabel": "Motivo",
           "reasonPlaceholder": "Participação em evento"
+        },
+        "subflow": {
+          "paramsLabel": "",
+          "paramName": "",
+          "paramType": "",
+          "removeParam": "",
+          "addParam": "",
+          "startHint": "",
+          "exitName": "",
+          "defaultExit": "",
+          "valuesLabel": "",
+          "valueName": "",
+          "valueValue": "",
+          "removeValue": "",
+          "addValue": "",
+          "exitHint": "",
+          "subflowLabel": "",
+          "choose": "",
+          "noneYet": "",
+          "storeAs": "",
+          "timeout": "",
+          "callHint": ""
         }
       },
       "paletteButton": "Nós",
+      "subflow": {
+        "callersApprovalRevoked": "",
+        "cycle": "",
+        "notFound": "",
+        "strip": "",
+        "calledBy": "",
+        "calledByNone": "",
+        "oneStart": ""
+      },
       "nodesCount_one": "{{count}} nó",
       "nodesCount_other": "{{count}} nós",
       "edgesCount_one": "{{count}} conexão",
@@ -5158,6 +5335,14 @@
     }
   },
   "components": {
+    "variableTypes": {
+      "label": "",
+      "text": "",
+      "number": "",
+      "boolean": "",
+      "list": "",
+      "json": ""
+    },
     "live": {
       "openSettings": "Configurações → Transmissão",
       "thumbnailAlt": "Prévia da transmissão ao vivo",
@@ -5262,7 +5447,12 @@
         "webquery": "comando WebQuery",
         "rank-list": "lista de ranks",
         "support-queue": "fila de suporte"
-      }
+      },
+      "secretMapTitle": "",
+      "secretMapHint": "",
+      "secretNotAssigned": "",
+      "secretsUnassigned": "",
+      "exportSubflowsLater": ""
     },
     "onlineCountFilter": {
       "title": {
@@ -5639,6 +5829,10 @@
         "name": {
           "desc": "Ler variável pelo nome",
           "example": "Contador: {{var.visit_count}}"
+        },
+        "global": {
+          "desc": "",
+          "example": ""
         },
         "h1": "Ações para variáveis",
         "actionSet": "<0>Definir</0> - define uma variável com um valor fixo ou modelo",
@@ -6544,45 +6738,45 @@
           }
         },
         "antiFlood": {
-          "name": "",
-          "description": "",
+          "name": "Anti-flood",
+          "description": "Age sobre clientes que trocam de canal com muita frequência ou escrevem demais no chat do servidor em pouco tempo: avisa, expulsa ou bane. O chat de outros canais e mensagens privadas não podem ser vistos pelo gerenciador e não são cobertos.",
           "fields": {
             "watch": {
-              "label": "",
+              "label": "Monitorar",
               "options": [
-                "",
-                "",
-                ""
+                "Troca de canais e chat do servidor",
+                "Somente troca de canais",
+                "Somente chat do servidor"
               ]
             },
             "hopLimit": {
-              "label": ""
+              "label": "Trocas de canal permitidas"
             },
             "hopWindow": {
-              "label": ""
+              "label": "… dentro de (segundos)"
             },
             "chatLimit": {
-              "label": ""
+              "label": "Mensagens permitidas no chat do servidor"
             },
             "chatWindow": {
-              "label": ""
+              "label": "… dentro de (segundos)"
             },
             "action": {
-              "label": "",
+              "label": "Então",
               "options": [
-                "",
-                "",
-                ""
+                "Avisar (cutucão)",
+                "Expulsar do servidor",
+                "Banir por um tempo"
               ]
             },
             "banMinutes": {
-              "label": ""
+              "label": "Banir por (minutos)"
             },
             "message": {
-              "label": ""
+              "label": "Mensagem (texto do cutucão ou motivo da expulsão/banimento; um cutucão mostra no máximo 100 caracteres)"
             },
             "exemptGroupIds": {
-              "label": ""
+              "label": "Nunca agir sobre membros de (IDs dos grupos de servidor)"
             }
           }
         },

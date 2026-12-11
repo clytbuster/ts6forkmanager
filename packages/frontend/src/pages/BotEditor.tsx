@@ -1,9 +1,11 @@
 import { useCallback, useMemo, useState, useEffect, useRef } from 'react';
 import { useParams, useNavigate } from 'react-router';
-import { useBot, useUpdateBot } from '@/hooks/use-bots';
+import { useBot, useBots, useUpdateBot } from '@/hooks/use-bots';
+import { useQueries } from '@tanstack/react-query';
+import { botsApi } from '@/api/bots.api';
 import { useServers, serverCapabilities } from '@/hooks/use-servers';
 import { SupportQueuePicker } from '@/components/bots/SupportQueuePicker';
-import { DEBOUNCE_MAX_SECONDS, RECORDING_TRIGGER_FIELDS, VARIABLE_TYPES, RETRY_EDITOR_TYPES, RETRY_MAX_ATTEMPTS, SUPPORT_TRIGGER_FIELDS, SWITCH_MAX_CASES } from '@ts6/common';
+import { APPROVAL_DEFAULT_MINUTES, APPROVAL_MAX_MINUTES, APPROVAL_MIN_MINUTES, APPROVAL_OUTPUTS, EDITABLE_ROLES, DEBOUNCE_MAX_SECONDS, RECORDING_TRIGGER_FIELDS, VARIABLE_TYPES, RETRY_EDITOR_TYPES, RETRY_MAX_ATTEMPTS, SUPPORT_TRIGGER_FIELDS, SWITCH_MAX_CASES, SUBFLOW_DEFAULT_TIMEOUT_SECONDS, SUBFLOW_MAX_TIMEOUT_SECONDS } from '@ts6/common';
 import { PageLoader } from '@/components/shared/LoadingSpinner';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -19,11 +21,15 @@ import {
   Bell, PenLine, FolderPlus, FolderMinus, Users, Globe, Send,
   Moon, Timer, Megaphone, Award, Gift, Shield, Maximize2, AlertTriangle,
   Music, Volume2, LogIn, LogOut, Pause, SkipForward, Navigation, Mic, Sparkles, Repeat, ListChecks,
-  BookOpen, Info, SlidersHorizontal, History, FlaskConical, X, Headset, CircleDot, Gauge, Split, Hourglass,
+  BookOpen, Info, SlidersHorizontal, History, FlaskConical, X, Headset, CircleDot, Gauge, Split, Hourglass, Workflow, Flag, Play, GitCompare, ShieldCheck,
 } from 'lucide-react';
+import { roleLabel } from '@/lib/roles';
 import { ExecutionsPanel } from '@/components/bots/ExecutionsPanel';
+import { VersionsPanel } from '@/components/bots/VersionsPanel';
+import { TestResponseFields } from '@/components/bots/TestResponseFields';
 import { TestPanel, stepProblem } from '@/components/bots/TestPanel';
-import type { FlowTestReport } from '@ts6/common';
+import { secretErrorMessage } from '@/components/bots/BotSecretsCard';
+import type { FlowTestReport, FlowTestResponse } from '@ts6/common';
 import { TemplateGallery, type TemplateRef } from '@/components/bots/TemplateGallery';
 import { toast } from 'sonner';
 import { cn } from '@/lib/utils';
@@ -47,6 +53,8 @@ interface NodeTypeDef {
   icon: React.ElementType;
   color: string;
   handles: HandleConfig;
+  /** Shown on an output port instead of its id (a Call Subflow node's exits). */
+  portLabels?: Record<string, string>;
 }
 
 function getTriggerNodes(t: TFunction): NodeTypeDef[] {
@@ -162,6 +170,7 @@ function getLogicNodes(t: TFunction): NodeTypeDef[] {
     { type: 'switch', label: l('switch'), icon: Split, color: 'bg-purple-500/20 text-purple-400 border-purple-500/30', handles: { inputs: ['in'], outputs: ['case_1', 'case_2', 'else'] } },
     { type: 'rateLimit', label: l('rateLimit'), icon: Gauge, color: 'bg-purple-500/20 text-purple-400 border-purple-500/30', handles: { inputs: ['in'], outputs: ['true', 'false'] } },
     { type: 'debounce', label: l('debounce'), icon: Hourglass, color: 'bg-purple-500/20 text-purple-400 border-purple-500/30', handles: { inputs: ['in'], outputs: ['out'] } },
+    { type: 'approval', label: l('approval'), icon: ShieldCheck, color: 'bg-amber-500/20 text-amber-400 border-amber-500/30', handles: { inputs: ['in'], outputs: [...APPROVAL_OUTPUTS] } },
     { type: 'loop', label: l('loop'), icon: Repeat, color: 'bg-fuchsia-500/20 text-fuchsia-400 border-fuchsia-500/30', handles: { inputs: ['in'], outputs: ['body', 'after'] } },
     { type: 'delay', label: l('delay'), icon: Clock, color: 'bg-zinc-500/20 text-zinc-400 border-zinc-500/30', handles: { inputs: ['in'], outputs: ['out'] } },
     { type: 'variable', label: l('variable'), icon: Variable, color: 'bg-teal-500/20 text-teal-400 border-teal-500/30', handles: { inputs: ['in'], outputs: ['out'] } },
@@ -172,18 +181,63 @@ function getLogicNodes(t: TFunction): NodeTypeDef[] {
   ];
 }
 
-function getAllNodeTypes(t: TFunction): NodeTypeDef[] {
-  return [...getTriggerNodes(t), ...getActionNodes(t), ...getVoiceActionNodes(t), ...getSmartActionNodes(t), ...getLogicNodes(t)];
+/** Subflows (#41): a subflow's Start and Exit nodes, and the Call node any flow can use. */
+function getSubflowNodes(t: TFunction): NodeTypeDef[] {
+  const l = (type: string) => t(`pages.botEditor.nodeLabels.${type}`);
+  const color = 'bg-sky-500/20 text-sky-400 border-sky-500/30';
+  return [
+    { type: 'subflow_start', label: l('subflow_start'), icon: Play, color, handles: { inputs: [], outputs: ['out'] } },
+    { type: 'subflow_exit', label: l('subflow_exit'), icon: Flag, color, handles: { inputs: ['in'], outputs: [] } },
+    { type: 'subflow_call', label: l('subflow_call'), icon: Workflow, color, handles: { inputs: ['in'], outputs: ['error'] } },
+  ];
 }
 
-function getNodeCategories(t: TFunction) {
+/**
+ * The exits of the subflows the open flow's Call nodes name, by subflow id; BotEditor fills it as they load.
+ * shortcut: module-level so getNodeMeta and nodeHeight stay plain functions; fine while one editor is open at a time.
+ */
+const subflowExits = new Map<number, { id: string; name: string }[]>();
+
+function getAllNodeTypes(t: TFunction): NodeTypeDef[] {
+  return [...getTriggerNodes(t), ...getActionNodes(t), ...getVoiceActionNodes(t), ...getSmartActionNodes(t), ...getLogicNodes(t), ...getSubflowNodes(t)];
+}
+
+/** A subflow has no triggers; it alone has Start and Exit nodes. */
+function getNodeCategories(t: TFunction, isSubflow = false) {
+  const subflowNodes = getSubflowNodes(t).filter((n) => isSubflow || n.type === 'subflow_call');
   return [
-    { label: t('pages.botEditor.categories.triggers'), nodes: getTriggerNodes(t) },
+    ...(isSubflow ? [] : [{ label: t('pages.botEditor.categories.triggers'), nodes: getTriggerNodes(t) }]),
     { label: t('pages.botEditor.categories.actions'), nodes: getActionNodes(t) },
     { label: t('pages.botEditor.categories.voice'), nodes: getVoiceActionNodes(t) },
     { label: t('pages.botEditor.categories.smartActions'), nodes: getSmartActionNodes(t) },
     { label: t('pages.botEditor.categories.logic'), nodes: getLogicNodes(t) },
+    { label: t('pages.botEditor.categories.subflows'), nodes: subflowNodes },
   ];
+}
+
+/**
+ * Approval nodes (#49) that a run may reach while something else of it still waits: inside a Loop
+ * body, behind a node with more than one connection on the same output, or in a subflow. The
+ * backend ends such a run with an error; this only warns. Labels of the nodes found.
+ */
+function misplacedApprovals(nodes: { id: string; type: string; label: string }[], edges: { source: string; sourcePort: string; target: string }[], isSubflow: boolean): string[] {
+  const approvals = nodes.filter((n) => n.type === 'approval');
+  if (isSubflow) return approvals.map((n) => n.label);
+  const type = new Map(nodes.map((n) => [n.id, n.type]));
+  const parents = new Map<string, typeof edges>();
+  for (const e of edges) parents.set(e.target, [...(parents.get(e.target) ?? []), e]);
+  const forks = (e: (typeof edges)[number]) => edges.filter((x) => x.source === e.source && x.sourcePort === e.sourcePort).length > 1;
+  return approvals.filter((a) => {
+    const seen = new Set<string>();
+    const stack = [a.id];
+    while (stack.length) {
+      for (const e of parents.get(stack.pop()!) ?? []) {
+        if ((type.get(e.source) === 'loop' && e.sourcePort === 'body') || forks(e)) return true;
+        if (!seen.has(e.source)) { seen.add(e.source); stack.push(e.source); }
+      }
+    }
+    return false;
+  }).map((n) => n.label);
 }
 
 /** A Switch node's cases (expressions); a new or broken one counts as two empty cases. */
@@ -197,6 +251,14 @@ function getNodeMeta(type: string, t: TFunction, config?: Record<string, any>): 
   if (!meta) return meta;
   if (type === 'switch') {
     return { ...meta, handles: { ...meta.handles, outputs: [...switchCases(config).map((_, i) => `case_${i + 1}`), 'else'] } };
+  }
+  if (type === 'approval') {
+    return { ...meta, portLabels: Object.fromEntries(APPROVAL_OUTPUTS.map((p) => [p, t(`pages.botEditor.config.approval.out_${p}`)])) };
+  }
+  if (type === 'subflow_call') {
+    // One output per exit of the chosen subflow (named by the exit node's id), then 'error'.
+    const exits = subflowExits.get(Number(config?.subflowId)) ?? [];
+    return { ...meta, handles: { ...meta.handles, outputs: [...exits.map((x) => x.id), 'error'] }, portLabels: Object.fromEntries(exits.map((x) => [x.id, x.name])) };
   }
   // Every action node the backend dispatches through its generic 'action'
   // case can optionally have an 'error' edge wired - followed instead of
@@ -218,6 +280,7 @@ const HANDLE_R = 6;
 
 /** Taller for a Switch with many cases, so its output ports keep their distance. */
 function nodeHeight(n: { type: string; config: Record<string, any> }): number {
+  if (n.type === 'subflow_call') return Math.max(NODE_H, ((subflowExits.get(Number(n.config?.subflowId))?.length ?? 0) + 2) * 14);
   return n.type === 'switch' ? Math.max(NODE_H, (switchCases(n.config).length + 2) * 14) : NODE_H;
 }
 // Smallest canvas, so an empty or tiny flow still gets room to drag around in.
@@ -576,6 +639,8 @@ interface FlowNode {
   config: Record<string, any>;
   x: number;
   y: number;
+  /** HTTP Request / Webhook: the answer in test mode (#51); beside config so an export leaves it out. */
+  testResponse?: FlowTestResponse;
 }
 
 interface FlowEdge {
@@ -769,12 +834,32 @@ export default function BotEditor() {
 
   const [nodes, setNodes] = useState<FlowNode[]>([]);
   const [edges, setEdges] = useState<FlowEdge[]>([]);
+  // Subflows (#41): this one is a subflow; the subflows of its virtual server it may call; the exits and
+  // parameters of those its Call nodes name (read from each subflow, shared with useBot's cache).
+  const isSubflow = bot?.kind === 'subflow';
+  const { data: allBots } = useBots();
+  const subflows = useMemo(() => (Array.isArray(allBots) ? allBots : []).filter((b: any) =>
+    b.kind === 'subflow' && b.id !== bot?.id && b.serverConfigId === bot?.serverConfigId && b.virtualServerId === bot?.virtualServerId), [allBots, bot]);
+  const calledIds = useMemo(() => [...new Set(nodes.filter((n) => n.type === 'subflow_call').map((n) => Number(n.config?.subflowId)).filter((id) => id > 0))], [nodes]);
+  const calledFlows = useQueries({ queries: calledIds.map((id) => ({ queryKey: ['bot', id], queryFn: () => botsApi.get(id), staleTime: 30_000 })) });
+  const subflowParams = new Map<number, { name: string; type: string }[]>();
+  subflowExits.clear();
+  calledIds.forEach((id, i) => {
+    const flow = calledFlows[i]?.data?.flowData;
+    if (!flow) return;
+    const fnodes: FlowNode[] = Array.isArray(flow.nodes) ? flow.nodes : [];
+    subflowExits.set(id, fnodes.filter((n) => n.type === 'subflow_exit').map((n) => ({ id: n.id, name: n.config?.name || n.label })));
+    subflowParams.set(id, fnodes.find((n) => n.type === 'subflow_start')?.config?.params ?? []);
+  });
+  // Changes when an exit list does, so the memos below that size nodes pick it up.
+  const exitsKey = JSON.stringify([...subflowExits]);
   const [selectedNode, setSelectedNode] = useState<string | null>(null);
   const [botName, setBotName] = useState('');
   const [template, setTemplate] = useState<TemplateRef | undefined>();
   const [showTemplateConfig, setShowTemplateConfig] = useState(false);
   const [showHelp, setShowHelp] = useState(false);
   const [showExecutions, setShowExecutions] = useState(false);
+  const [showVersions, setShowVersions] = useState(false);
   const [showTest, setShowTest] = useState(false);
   // Below md the node palette is an overlay opened from the toolbar; on wider screens it is always shown.
   const [showPalette, setShowPalette] = useState(false);
@@ -867,15 +952,35 @@ export default function BotEditor() {
       id: parseInt(botId),
       data: { name: botName, flowData: { nodes, edges, ...(template ? { template } : {}) }, ...(confirmDeletes && { confirmDeletes }) },
     }, {
-      onSuccess: (res: any) => { setConfirmDeletesOpen(false); res?.approvalRevoked ? toast.warning(t('pages.botEditor.approvalRevoked')) : toast.success(t('pages.botEditor.flowSaved')); },
+      onSuccess: (res: any) => {
+        setConfirmDeletesOpen(false);
+        if (res?.approvalRevoked) toast.warning(t('pages.botEditor.approvalRevoked'));
+        else toast.success(t('pages.botEditor.flowSaved'));
+        const misplaced = misplacedApprovals(nodes, edges, isSubflow);
+        if (misplaced.length) toast.warning(t('pages.botEditor.config.approval.misplaced', { names: misplaced.join(', ') }), { duration: 10_000 });
+        // A non-admin changed a subflow: the approved imported flows using it are off until an admin approves them again.
+        if (res?.callersApprovalRevoked?.length) toast.warning(t('pages.botEditor.subflow.callersApprovalRevoked', { names: res.callersApprovalRevoked.join(', ') }));
+      },
       // A running flow whose dry run was switched off is saved only after one more confirmation.
-      onError: (err: any) => (err?.response?.data?.code === 'CONFIRM_DELETES' ? setConfirmDeletesOpen(true) : toast.error(t('pages.botEditor.flowSaveFailed'))),
+      onError: (err: any) => {
+        const code = err?.response?.data?.code;
+        if (code === 'CONFIRM_DELETES') return setConfirmDeletesOpen(true);
+        if (code === 'SUBFLOW_CYCLE') return void toast.error(t('pages.botEditor.subflow.cycle'));
+        if (code === 'SUBFLOW_NOT_FOUND') return void toast.error(t('pages.botEditor.subflow.notFound'));
+        toast.error(secretErrorMessage(t, err) ?? t('pages.botEditor.flowSaveFailed'));
+      },
     });
   };
 
   const addNode = (type: string, label: string) => {
     const id = `node_${Date.now()}`;
-    setNodes((prev) => [...prev, { id, type, label, config: type === 'switch' ? { cases: ['', ''] } : {}, x: 220 + Math.random() * 200, y: 80 + prev.length * 90 }]);
+    const config = type === 'switch' ? { cases: ['', ''] }
+      : type === 'subflow_start' ? { params: [] }
+        : type === 'subflow_exit' ? { name: label, values: [] }
+          : type === 'subflow_call' ? { params: {}, storeAs: 'subflow', timeoutSeconds: SUBFLOW_DEFAULT_TIMEOUT_SECONDS }
+            : type === 'approval' ? { text: '', timeoutMinutes: APPROVAL_DEFAULT_MINUTES, approverRoles: '', notifyGroupIds: '', notifyMode: 'message' }
+              : {};
+    setNodes((prev) => [...prev, { id, type, label, config, x: 220 + Math.random() * 200, y: 80 + prev.length * 90 }]);
     setSelectedNode(id);
     setShowPalette(false);
   };
@@ -1094,8 +1199,9 @@ export default function BotEditor() {
   }, [connectFrom, edges]);
 
   const selectedNodeData = useMemo(() => nodes.find((n) => n.id === selectedNode), [nodes, selectedNode]);
-  const nodeTypeMeta = useMemo(() => getNodeMeta(selectedNodeData?.type || '', t, selectedNodeData?.config), [selectedNodeData, t]);
-  const nodeCategories = useMemo(() => getNodeCategories(t), [t]);
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- exitsKey: the subflow exits read by getNodeMeta
+  const nodeTypeMeta = useMemo(() => getNodeMeta(selectedNodeData?.type || '', t, selectedNodeData?.config), [selectedNodeData, t, exitsKey]);
+  const nodeCategories = useMemo(() => getNodeCategories(t, isSubflow), [t, isSubflow]);
 
   // The edges are drawn in one SVG layered over the canvas, and an SVG clips
   // whatever reaches past its own viewport. Sizing that layer to the visible
@@ -1110,7 +1216,8 @@ export default function BotEditor() {
   // this: a line has to reach its own source and target.
   const nodeBoxes = useMemo(
     () => nodes.map((n) => ({ id: n.id, rect: nodeRect(n) })),
-    [nodes],
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- exitsKey: Call nodes grow with their subflow's exits
+    [nodes, exitsKey],
   );
 
   const canvasSize = useMemo(() => {
@@ -1121,7 +1228,8 @@ export default function BotEditor() {
       h = Math.max(h, n.y + nodeHeight(n) + CANVAS_PAD);
     }
     return { w, h };
-  }, [nodes]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- exitsKey: Call nodes grow with their subflow's exits
+  }, [nodes, exitsKey]);
 
   if (isLoading) return <PageLoader />;
 
@@ -1153,23 +1261,34 @@ export default function BotEditor() {
               <SlidersHorizontal className="h-4 w-4 mr-1" /> {t('pages.botEditor.templateConfig')}
             </Button>
           )}
+          {!isSubflow && (<>
           <Button
             variant={showExecutions ? 'secondary' : 'outline'}
             size="sm"
             className="h-8"
-            onClick={() => { setShowExecutions((v) => !v); setShowTest(false); }}
+            onClick={() => { setShowExecutions((v) => !v); setShowTest(false); setShowVersions(false); }}
             aria-pressed={showExecutions}
           >
             <History className="h-4 w-4 mr-1" /> {t('pages.botEditor.executions.button')}
           </Button>
+          </>)}
           <Button
             variant={showTest ? 'secondary' : 'outline'}
             size="sm"
             className="h-8"
-            onClick={() => { setShowTest((v) => !v); setShowExecutions(false); }}
+            onClick={() => { setShowTest((v) => !v); setShowExecutions(false); setShowVersions(false); }}
             aria-pressed={showTest}
           >
             <FlaskConical className="h-4 w-4 mr-1" /> {t('pages.botEditor.test.button')}
+          </Button>
+          <Button
+            variant={showVersions ? 'secondary' : 'outline'}
+            size="sm"
+            className="h-8"
+            onClick={() => { setShowVersions((v) => !v); setShowExecutions(false); setShowTest(false); }}
+            aria-pressed={showVersions}
+          >
+            <GitCompare className="h-4 w-4 mr-1" /> {t('pages.botEditor.versions.button')}
           </Button>
           <Button
             variant="ghost"
@@ -1188,6 +1307,18 @@ export default function BotEditor() {
           </Button>
         </div>
       </div>
+
+      {isSubflow && (
+        <div className="mb-2 flex flex-wrap items-center gap-2 rounded-md border border-sky-500/30 bg-sky-500/10 px-3 py-2 text-xs text-sky-300">
+          <Workflow className="h-3.5 w-3.5 shrink-0" aria-hidden />
+          <span className="font-medium">{t('pages.botEditor.subflow.strip', { version: bot?.version ?? 1 })}</span>
+          <span className="text-muted-foreground">
+            {bot?.calledBy?.length
+              ? t('pages.botEditor.subflow.calledBy', { names: bot.calledBy.map((c: any) => c.name).join(', ') })
+              : t('pages.botEditor.subflow.calledByNone')}
+          </span>
+        </div>
+      )}
 
       {(!hasSsh || !hasWebQuery) && (
         <div className="mb-2 space-y-1 rounded-md border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-xs text-amber-500">
@@ -1211,13 +1342,14 @@ export default function BotEditor() {
                     {cat.nodes.map((node) => {
                       // Event and command triggers are fed by the SSH session; without a login on the connection they never fire.
                       const needsSsh = node.type === 'trigger_event' || node.type === 'trigger_command';
-                      const unavailable = needsSsh && !hasSsh;
+                      const secondStart = node.type === 'subflow_start' && nodes.some((n) => n.type === 'subflow_start');
+                      const unavailable = (needsSsh && !hasSsh) || secondStart;
                       return (
                       <button
                         key={node.type}
                         className={cn('w-full flex items-center gap-2 rounded-md px-2.5 py-1.5 text-xs border transition-colors hover:opacity-80', node.color, unavailable && 'opacity-40 cursor-not-allowed hover:opacity-40')}
                         disabled={unavailable}
-                        title={unavailable ? t('pages.botEditor.needsSshHint') : undefined}
+                        title={secondStart ? t('pages.botEditor.subflow.oneStart') : unavailable ? t('pages.botEditor.needsSshHint') : undefined}
                         onClick={() => addNode(node.type, node.label)}
                       >
                         <node.icon className="h-3.5 w-3.5 shrink-0" />
@@ -1459,8 +1591,8 @@ export default function BotEditor() {
                 {/* Output handle(s) - right side */}
                 {outputs.map((port, i) => {
                   const pos = getOutputHandlePos(node, i, outputs.length);
-                  const isTrue = port === 'true';
-                  const isFalse = port === 'false';
+                  const isTrue = port === 'true' || port === 'approved';
+                  const isFalse = port === 'false' || port === 'rejected';
                   const isError = port === 'error';
                   return (
                     <div
@@ -1488,7 +1620,7 @@ export default function BotEditor() {
                           'text-[8px] font-mono-data ml-1 select-none pointer-events-none',
                           isTrue ? 'text-green-400' : isFalse ? 'text-red-400' : isError ? 'text-orange-400' : 'text-muted-foreground',
                         )}>
-                          {port}
+                          {meta.portLabels?.[port] ?? port}
                         </span>
                       )}
                     </div>
@@ -2033,6 +2165,7 @@ export default function BotEditor() {
                         <Label className="text-[10px] text-muted-foreground">{t('pages.botEditor.config.shared.storeAsTempLabel')}</Label>
                         <Input className="h-7 text-xs mt-1 font-mono-data" placeholder="response" value={selectedNodeData.config.storeAs || ''} onChange={(e) => setNodes((prev) => prev.map((n) => n.id === selectedNode ? { ...n, config: { ...n.config, storeAs: e.target.value } } : n))} />
                       </div>
+                      <p className="text-[9px] text-muted-foreground/60">{t('pages.botEditor.config.shared.secretHint', { example: '{{secret.name}}', interpolation: { escapeValue: false } })}</p>
                     </div>
                   )}
 
@@ -2077,7 +2210,19 @@ export default function BotEditor() {
                         <Label className="text-[10px] text-muted-foreground">{t('pages.botEditor.config.shared.storeAsTempLabel')}</Label>
                         <Input className="h-7 text-xs mt-1 font-mono-data" placeholder="apiResult" value={selectedNodeData.config.storeAs || ''} onChange={(e) => setNodes((prev) => prev.map((n) => n.id === selectedNode ? { ...n, config: { ...n.config, storeAs: e.target.value } } : n))} />
                       </div>
+                      <p className="text-[9px] text-muted-foreground/60">{t('pages.botEditor.config.shared.secretHint', { example: '{{secret.name}}', interpolation: { escapeValue: false } })}</p>
                     </div>
+                  )}
+
+                  {(selectedNodeData.type === 'action_httpRequest' || selectedNodeData.type === 'action_webhook') && (
+                    <TestResponseFields
+                      value={selectedNodeData.testResponse}
+                      onChange={(v) => setNodes((prev) => prev.map((n) => {
+                        if (n.id !== selectedNode) return n;
+                        const { testResponse: _old, ...rest } = n;
+                        return v ? { ...rest, testResponse: v } : rest;
+                      }))}
+                    />
                   )}
 
                   {selectedNodeData.type === 'action_afkMover' && (
@@ -2457,6 +2602,152 @@ export default function BotEditor() {
                           </div>
                         </div>
                         <p className="text-[9px] text-muted-foreground">{t('pages.botEditor.config.rateLimit.hint')}</p>
+                      </div>
+                    );
+                  })()}
+
+                  {selectedNodeData.type === 'subflow_start' && (() => {
+                    const params: { name: string; type: string }[] = Array.isArray(selectedNodeData.config.params) ? selectedNodeData.config.params : [];
+                    const setParams = (next: { name: string; type: string }[]) => setNodes((prev) => prev.map((n) => n.id === selectedNode ? { ...n, config: { ...n.config, params: next } } : n));
+                    return (
+                      <div className="space-y-2">
+                        <Label className="text-[10px] text-muted-foreground">{t('pages.botEditor.config.subflow.paramsLabel')}</Label>
+                        {params.map((p, i) => (
+                          <div key={i} className="flex items-center gap-1">
+                            <Input className="h-7 text-xs font-mono-data flex-1 min-w-0" placeholder="clid" aria-label={t('pages.botEditor.config.subflow.paramName')} value={p.name}
+                              onChange={(e) => setParams(params.map((q, j) => (j === i ? { ...q, name: e.target.value.replace(/[^A-Za-z0-9_]/g, '') } : q)))} />
+                            <Select value={p.type || 'text'} onValueChange={(v) => setParams(params.map((q, j) => (j === i ? { ...q, type: v } : q)))}>
+                              <SelectTrigger className="h-7 text-xs w-24" aria-label={t('pages.botEditor.config.subflow.paramType')}><SelectValue /></SelectTrigger>
+                              <SelectContent>{VARIABLE_TYPES.map((vt) => <SelectItem key={vt} value={vt}>{t(`components.variableTypes.${vt}`)}</SelectItem>)}</SelectContent>
+                            </Select>
+                            <Button type="button" variant="ghost" size="icon" className="h-7 w-7 shrink-0" aria-label={t('pages.botEditor.config.subflow.removeParam')} onClick={() => setParams(params.filter((_, j) => j !== i))}>
+                              <Trash2 className="h-3 w-3" />
+                            </Button>
+                          </div>
+                        ))}
+                        <Button type="button" variant="outline" size="sm" className="h-7 text-xs" onClick={() => setParams([...params, { name: '', type: 'text' }])}>
+                          <Plus className="h-3 w-3 mr-1" />{t('pages.botEditor.config.subflow.addParam')}
+                        </Button>
+                        <p className="text-[9px] text-muted-foreground">{t('pages.botEditor.config.subflow.startHint')}</p>
+                      </div>
+                    );
+                  })()}
+
+                  {selectedNodeData.type === 'subflow_exit' && (() => {
+                    const values: { name: string; value: string }[] = Array.isArray(selectedNodeData.config.values) ? selectedNodeData.config.values : [];
+                    const setCfg = (key: string, value: unknown) => setNodes((prev) => prev.map((n) => n.id === selectedNode ? { ...n, config: { ...n.config, [key]: value } } : n));
+                    return (
+                      <div className="space-y-2">
+                        <div>
+                          <Label className="text-[10px] text-muted-foreground">{t('pages.botEditor.config.subflow.exitName')}</Label>
+                          <Input className="h-7 text-xs mt-1" placeholder={t('pages.botEditor.config.subflow.defaultExit')} value={selectedNodeData.config.name ?? ''} onChange={(e) => setCfg('name', e.target.value)} />
+                        </div>
+                        <Label className="text-[10px] text-muted-foreground">{t('pages.botEditor.config.subflow.valuesLabel')}</Label>
+                        {values.map((v, i) => (
+                          <div key={i} className="flex items-center gap-1">
+                            <Input className="h-7 text-xs font-mono-data w-20 shrink-0" placeholder="reason" aria-label={t('pages.botEditor.config.subflow.valueName')} value={v.name}
+                              onChange={(e) => setCfg('values', values.map((q, j) => (j === i ? { ...q, name: e.target.value.replace(/[^A-Za-z0-9_]/g, '') } : q)))} />
+                            <Input className="h-7 text-xs font-mono-data flex-1 min-w-0" placeholder="{{event.clid}}" aria-label={t('pages.botEditor.config.subflow.valueValue')} value={v.value}
+                              onChange={(e) => setCfg('values', values.map((q, j) => (j === i ? { ...q, value: e.target.value } : q)))} />
+                            <Button type="button" variant="ghost" size="icon" className="h-7 w-7 shrink-0" aria-label={t('pages.botEditor.config.subflow.removeValue')} onClick={() => setCfg('values', values.filter((_, j) => j !== i))}>
+                              <Trash2 className="h-3 w-3" />
+                            </Button>
+                          </div>
+                        ))}
+                        <Button type="button" variant="outline" size="sm" className="h-7 text-xs" onClick={() => setCfg('values', [...values, { name: '', value: '' }])}>
+                          <Plus className="h-3 w-3 mr-1" />{t('pages.botEditor.config.subflow.addValue')}
+                        </Button>
+                        <p className="text-[9px] text-muted-foreground">{t('pages.botEditor.config.subflow.exitHint')}</p>
+                      </div>
+                    );
+                  })()}
+
+                  {selectedNodeData.type === 'subflow_call' && (() => {
+                    const cfg = selectedNodeData.config;
+                    const setCfg = (key: string, value: unknown) => setNodes((prev) => prev.map((n) => n.id === selectedNode ? { ...n, config: { ...n.config, [key]: value } } : n));
+                    const chosen = Number(cfg.subflowId) || 0;
+                    const params = subflowParams.get(chosen) ?? [];
+                    const values: Record<string, string> = cfg.params && typeof cfg.params === 'object' ? cfg.params : {};
+                    // Another subflow: the old one's exits are gone, and so are the connections leaving them.
+                    const choose = (v: string) => {
+                      const keep = new Set(['error']);
+                      setEdges((prev) => prev.filter((e) => e.source !== selectedNode || keep.has(e.sourcePort)));
+                      setCfg('subflowId', Number(v));
+                    };
+                    return (
+                      <div className="space-y-2">
+                        <div>
+                          <Label className="text-[10px] text-muted-foreground">{t('pages.botEditor.config.subflow.subflowLabel')}</Label>
+                          <Select value={chosen ? String(chosen) : ''} onValueChange={choose}>
+                            <SelectTrigger className="h-7 text-xs mt-1"><SelectValue placeholder={t('pages.botEditor.config.subflow.choose')} /></SelectTrigger>
+                            <SelectContent>
+                              {subflows.map((sf: any) => <SelectItem key={sf.id} value={String(sf.id)}>{sf.name} · v{sf.version ?? 1}</SelectItem>)}
+                            </SelectContent>
+                          </Select>
+                          {subflows.length === 0 && <p className="text-[9px] text-muted-foreground mt-1">{t('pages.botEditor.config.subflow.noneYet')}</p>}
+                        </div>
+                        {params.map((p) => (
+                          <div key={p.name}>
+                            <Label className="text-[10px] text-muted-foreground">{p.name} <span className="opacity-60">({t(`components.variableTypes.${p.type || 'text'}`)})</span></Label>
+                            <Input className="h-7 text-xs mt-1 font-mono-data" placeholder="{{event.clid}}" value={values[p.name] ?? ''} onChange={(e) => setCfg('params', { ...values, [p.name]: e.target.value })} />
+                          </div>
+                        ))}
+                        <div>
+                          <Label className="text-[10px] text-muted-foreground">{t('pages.botEditor.config.subflow.storeAs')}</Label>
+                          <Input className="h-7 text-xs mt-1 font-mono-data" placeholder="subflow" value={cfg.storeAs ?? ''} onChange={(e) => setCfg('storeAs', e.target.value.replace(/[^A-Za-z0-9_]/g, ''))} />
+                        </div>
+                        <div>
+                          <Label className="text-[10px] text-muted-foreground">{t('pages.botEditor.config.subflow.timeout')}</Label>
+                          <Input type="number" min={1} max={SUBFLOW_MAX_TIMEOUT_SECONDS} className="h-7 text-xs mt-1 font-mono-data" placeholder={String(SUBFLOW_DEFAULT_TIMEOUT_SECONDS)} value={cfg.timeoutSeconds ?? ''} onChange={(e) => setCfg('timeoutSeconds', e.target.value)} />
+                        </div>
+                        <p className="text-[9px] text-muted-foreground">{t('pages.botEditor.config.subflow.callHint', { storeAs: cfg.storeAs || 'subflow' })}</p>
+                      </div>
+                    );
+                  })()}
+
+                  {selectedNodeData.type === 'approval' && (() => {
+                    const setCfg = (key: string, value: unknown) => setNodes((prev) => prev.map((n) => n.id === selectedNode ? { ...n, config: { ...n.config, [key]: value } } : n));
+                    const cfg = selectedNodeData.config;
+                    const roles = String(cfg.approverRoles ?? '').split(',').map((r) => r.trim()).filter(Boolean);
+                    const toggleRole = (role: string) => setCfg('approverRoles', (roles.includes(role) ? roles.filter((r) => r !== role) : [...roles, role]).join(','));
+                    return (
+                      <div className="space-y-2">
+                        <div>
+                          <Label className="text-[10px] text-muted-foreground">{t('pages.botEditor.config.approval.textLabel')}</Label>
+                          <Textarea className="text-xs mt-1 min-h-14" placeholder={t('pages.botEditor.config.approval.textPlaceholder')} value={cfg.text || ''} onChange={(e) => setCfg('text', e.target.value)} />
+                        </div>
+                        <div>
+                          <Label className="text-[10px] text-muted-foreground">{t('pages.botEditor.config.approval.timeoutLabel')}</Label>
+                          <Input type="number" min={APPROVAL_MIN_MINUTES} max={APPROVAL_MAX_MINUTES} className="h-7 text-xs mt-1 font-mono-data" placeholder={String(APPROVAL_DEFAULT_MINUTES)} value={cfg.timeoutMinutes ?? ''} onChange={(e) => setCfg('timeoutMinutes', e.target.value)} />
+                          <p className="text-[9px] text-muted-foreground mt-1">{t('pages.botEditor.config.approval.timeoutHint', { min: APPROVAL_MIN_MINUTES, max: APPROVAL_MAX_MINUTES })}</p>
+                        </div>
+                        <div>
+                          <Label className="text-[10px] text-muted-foreground">{t('pages.botEditor.config.approval.rolesLabel')}</Label>
+                          <div className="mt-1 flex flex-wrap gap-1">
+                            {EDITABLE_ROLES.map((role) => (
+                              <Button key={role} type="button" size="sm" variant={roles.includes(role) ? 'default' : 'outline'} className="h-6 px-2 text-[10px]" aria-pressed={roles.includes(role)} onClick={() => toggleRole(role)}>
+                                {roleLabel(t, role)}
+                              </Button>
+                            ))}
+                          </div>
+                          <p className="text-[9px] text-muted-foreground mt-1">{t('pages.botEditor.config.approval.rolesHint')}</p>
+                        </div>
+                        <div>
+                          <Label className="text-[10px] text-muted-foreground">{t('pages.botEditor.config.approval.notifyGroupsLabel')}</Label>
+                          <Input className="h-7 text-xs mt-1 font-mono-data" placeholder="6, 9" value={cfg.notifyGroupIds || ''} onChange={(e) => setCfg('notifyGroupIds', e.target.value)} />
+                          <p className="text-[9px] text-muted-foreground mt-1">{t('pages.botEditor.config.approval.notifyGroupsHint')}</p>
+                        </div>
+                        <div>
+                          <Label className="text-[10px] text-muted-foreground">{t('pages.botEditor.config.approval.notifyModeLabel')}</Label>
+                          <Select value={cfg.notifyMode === 'poke' ? 'poke' : 'message'} onValueChange={(v) => setCfg('notifyMode', v)}>
+                            <SelectTrigger className="h-7 text-xs mt-1"><SelectValue /></SelectTrigger>
+                            <SelectContent>
+                              <SelectItem value="message">{t('pages.botEditor.config.approval.notifyMessage')}</SelectItem>
+                              <SelectItem value="poke">{t('pages.botEditor.config.approval.notifyPoke')}</SelectItem>
+                            </SelectContent>
+                          </Select>
+                        </div>
+                        <p className="text-[9px] text-muted-foreground">{t('pages.botEditor.config.approval.hint')}</p>
                       </div>
                     );
                   })()}
@@ -2934,6 +3225,9 @@ export default function BotEditor() {
 
         {showExecutions && botId && (
           <ExecutionsPanel key={botId} botId={parseInt(botId)} onClose={() => setShowExecutions(false)} />
+        )}
+        {showVersions && botId && (
+          <VersionsPanel key={botId} botId={parseInt(botId)} onClose={() => setShowVersions(false)} />
         )}
         {showTest && botId && (
           <TestPanel

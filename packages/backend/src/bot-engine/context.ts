@@ -96,15 +96,27 @@ function getTimeValues(timezone?: string): Record<string, string | number> {
 
 export class ExecutionContext {
   private tempVars: Map<string, any> = new Map();
+  /** Secret values this run has sent: never written to its log, wherever they turn up (an echoed response, an error). */
+  secretValues = new Set<string>();
   private exprParser: Parser;
   /** Channels this execution created while its query client got moved in; see FlowRunner.executeChannelCreate. */
-  readonly createdChannels: { cid: string; home: string; clid: string }[] = [];
+  createdChannels: { cid: string; home: string; clid: string }[] = [];
   /** Set while this execution holds its server's channel-creation lock. */
   releaseChannelLock?: () => void;
   /** Nodes visited so far, against FlowRunner's MAX_NODE_VISITS; carried over a restart. */
   nodeVisits = 0;
   /** When the execution started (its row's startedAt, also after a restart), against FlowRunner.maxRuntimeMs. */
   startedAt = Date.now();
+  /** Time spent waiting for Approval decisions (#49): not counted against maxRuntimeMs; carried over a restart. */
+  pausedMs = 0;
+  /** 0 in the flow the execution belongs to; 1 .. SUBFLOW_MAX_DEPTH inside the subflows it called (#41). */
+  depth = 0;
+  /** The flow the execution belongs to; a subflow's nodes run under it (it switched off -> the execution is cancelled). */
+  rootFlowId: number;
+  /** Inside a subflow: when its Call node's time limit ends (ms), checked before each node. */
+  deadline?: number;
+  /** Inside a subflow: its name (for a test's steps and variables). */
+  subflowName?: string;
 
   constructor(
     private prisma: PrismaClient,
@@ -118,6 +130,7 @@ export class ExecutionContext {
     /** Set for a flow test: nothing is written, what the run does is recorded here instead. */
     public readonly trace?: FlowTestTrace,
   ) {
+    this.rootFlowId = flowId;
     this.exprParser = new Parser();
     // Register custom functions for expression evaluation
     this.exprParser.functions.contains = (str: string, substr: string) => String(str).includes(String(substr)) ? 1 : 0;
@@ -259,9 +272,17 @@ export class ExecutionContext {
   }
 
   /** The stored variable (a test's own writes first), or null when there is none yet. */
+  /**
+   * A test's name for a variable, as its report shows it: a global one as "global.<name>", one of a called
+   * subflow as "<subflow> › <name>", so the subflow's variables never mix with the tested flow's.
+   */
+  private traceKey(name: string, scope: VariableScope): string {
+    return scope === 'global' ? `global.${name}` : this.subflowName ? `${this.subflowName} › ${name}` : name;
+  }
+
   private async readVariable(name: string, scope: VariableScope): Promise<{ value: string; type: VariableType } | null> {
-    // A test keeps its writes in the trace; a global one under "global.<name>", as the report shows it.
-    const key = scope === 'global' ? `global.${name}` : name;
+    // A test keeps its writes in the trace (see traceKey).
+    const key = this.traceKey(name, scope);
     const written = this.trace?.vars.get(key);
     if (written !== undefined) return { value: written, type: this.trace!.varTypes.get(key) ?? 'text' };
     const record = scope === 'global'
@@ -294,7 +315,7 @@ export class ExecutionContext {
       const type = scope === 'global' ? (row?.type ?? nodeType ?? 'text') : (nodeType ?? row?.type ?? 'text');
       const next = change(row?.value ?? '', type);
       if (this.trace) {
-        this.trace.setVariable(scope === 'global' ? `global.${name}` : name, row?.value ?? '', next, type);
+        this.trace.setVariable(this.traceKey(name, scope), row?.value ?? '', next, type);
         return next;
       }
       if (scope === 'global') {
@@ -337,6 +358,30 @@ export class ExecutionContext {
     }, scope, nodeType);
   }
 
+  /**
+   * The context a called subflow runs in: its own flow (var.*), its parameters as event.*, a fresh temp.*; the
+   * same execution (row, log, trace, start time, secrets, created channels). The caller takes back the node
+   * count and the channel lock with adoptFromSubflow.
+   */
+  forSubflow(subflowId: number, name: string, params: Record<string, string>, deadline: number): ExecutionContext {
+    const child = new ExecutionContext(this.prisma, subflowId, this.executionId, this.configId, this.sid, 'subflow', params, this.timezone, this.trace);
+    child.subflowName = name;
+    child.depth = this.depth + 1;
+    child.rootFlowId = this.rootFlowId;
+    child.deadline = Math.min(deadline, this.deadline ?? Infinity);
+    child.startedAt = this.startedAt;
+    child.nodeVisits = this.nodeVisits;
+    child.secretValues = this.secretValues;
+    child.createdChannels = this.createdChannels;
+    child.releaseChannelLock = this.releaseChannelLock;
+    return child;
+  }
+
+  adoptFromSubflow(child: ExecutionContext): void {
+    this.nodeVisits = child.nodeVisits;
+    this.releaseChannelLock = child.releaseChannelLock;
+  }
+
   setTemp(name: string, value: any): void {
     this.tempVars.set(name, value);
     this.trace?.tempSet(name);
@@ -354,12 +399,13 @@ export class ExecutionContext {
   saveState(): string {
     // undefined would come back as null; left out, it stays undefined.
     const temp = [...this.tempVars].filter(([, value]) => value !== undefined);
-    return JSON.stringify({ temp, nodeVisits: this.nodeVisits, timezone: this.timezone });
+    return JSON.stringify({ temp, nodeVisits: this.nodeVisits, timezone: this.timezone, pausedMs: this.pausedMs });
   }
 
-  restoreState(state: { temp?: [string, any][]; nodeVisits?: number }): void {
+  restoreState(state: { temp?: [string, any][]; nodeVisits?: number; pausedMs?: number }): void {
     this.tempVars = new Map(state.temp ?? []);
     this.nodeVisits = state.nodeVisits ?? 0;
+    this.pausedMs = state.pausedMs ?? 0;
   }
 
   private async buildExpressionScope(withGlobals: boolean): Promise<Record<string, any>> {

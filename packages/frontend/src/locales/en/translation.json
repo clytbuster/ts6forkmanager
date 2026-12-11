@@ -152,7 +152,8 @@
       "musicRequestHistory": "Music Request History",
       "botFlows": "Bot Flows",
       "musicBots": "Music Bots",
-      "rankSystem": "Rank System"
+      "rankSystem": "Rank System",
+      "flowApprovals": "Approvals"
     }
   },
   "layout": {},
@@ -396,7 +397,7 @@
         "edit": "Edit {{name}}",
         "delete": "Delete {{name}}",
         "nameRule": "Letters, digits, _ and - (at most 100). Cannot be changed later.",
-        "noSecrets": "Plain text, visible to everyone who may edit bot flows. No passwords or tokens.",
+        "noSecrets": "Plain text, visible to everyone who may edit bot flows. No passwords or tokens: those belong on the Secrets card.",
         "saved": "Global variable saved",
         "deleted": "Global variable deleted",
         "saveFailed": "Could not save the global variable",
@@ -405,6 +406,35 @@
         "dynamicHint": "These flows build a global variable name at run time, so \"Used by\" cannot list them: {{flows}}",
         "typeHint": "Every write is checked against it: Number, Yes/No (true/false, yes/no, 1/0), List (JSON list like [\"a\",\"b\"]) or JSON. Changing it checks the current value.",
         "invalidValue": "This value does not fit the type {{type}}."
+      },
+      "secrets": {
+        "title": "Secrets (virtual server {{sid}})",
+        "description": "API keys, tokens and webhook addresses that HTTP Request and Webhook nodes send, written as {{example}} in the address, headers or body. A value is stored encrypted, never shown again, never written to logs or exports, and only sent to the hosts set for it.",
+        "add": "New secret",
+        "empty": "No secrets yet.",
+        "name": "Name",
+        "value": "Value",
+        "newValue": "New value (optional)",
+        "keepValue": "Leave empty to keep the stored value. It cannot be shown.",
+        "neverShown": "Shown only while you type it. After saving nobody can read it here again, only replace it.",
+        "hosts": "Allowed hosts",
+        "hostsHint": "Comma-separated, for example discord.com, api.example.com. A host also covers its subdomains; a request to any other host does not get the secret.",
+        "badHost": "\"{{host}}\" is not a host name.",
+        "note": "Note (optional)",
+        "usedBy": "Used by",
+        "unused": "no flow",
+        "changed": "Changed",
+        "edit": "Edit {{name}}",
+        "delete": "Delete {{name}}",
+        "nameRule": "Letters, digits, _ and - (at most 100). Cannot be changed later, flows refer to it.",
+        "deleteConfirm": "The value is gone for good.",
+        "deleteUsed": "Still used by: {{flows}}. Their HTTP nodes fail from now on, and they cannot be switched on again until a secret with this name exists.",
+        "saved": "Secret saved",
+        "deleted": "Secret deleted",
+        "saveFailed": "Could not save the secret",
+        "unreadable": "Cannot be decrypted with the current key: set its value again.",
+        "fieldNotAllowed": "A secret ({{example}}) may only stand in the address, headers or body of an HTTP Request or Webhook node. Found in: {{places}}",
+        "missing": "The flow uses secrets this virtual server does not have: {{names}}. Create them on the Secrets card on the Bot Flows page first."
       },
       "selectServerFirst": "Please select a server first",
       "querySecretHint": "Webhook calls with the secret in the address instead of the X-Webhook-Secret header, last on {{date}}. Details in the editor at the webhook trigger.",
@@ -468,8 +498,20 @@
         "restoreDefaults": "Restore defaults",
         "unsaved": "Unsaved changes",
         "recordingPollLabel": "Recording check (seconds)",
-        "recordingPollHint": "How often the recording triggers read the client list: one request per virtual server with such a flow. {{min}}-{{max}} s."
+        "recordingPollHint": "How often the recording triggers read the client list: one request per virtual server with such a flow. {{min}}-{{max}} s.",
+        "versionsKeptLabel": "Versions kept per flow",
+        "versionsKeptHint": "Older versions of a flow are deleted on its next save; lowering this deletes them for all flows at once. {{min}}-{{max}}."
       },
+      "kindLabel": "Type",
+      "kindFlow": "Flow (runs on its triggers)",
+      "kindSubflow": "Subflow (called by other flows)",
+      "subflowHint": "A subflow has no trigger and is never switched on: flows of the same virtual server call it with the Call Subflow node.",
+      "subflowBadge": "Subflow v{{version}}",
+      "subflowInUse": "Not deleted: the subflow is still called by {{names}}.",
+      "approveSubflow": "Approve",
+      "subflowApproved": "Subflow approved",
+      "subflowApprovalHint": "Imported subflow: flows can call it only after an admin approved it.",
+      "subflowNotApproved": "Not switched on: an admin has to approve these imported subflows first: {{names}}",
       "querySecret_other": "{{count}} calls with ?secret=",
       "querySecret_one": "{{count}} call with ?secret=",
       "dropped_one": "{{count}} trigger dropped (24 h)",
@@ -902,7 +944,7 @@
         "savesCurrent": "The current state is saved first, as a \"Before restore\" backup, so the step can be undone.",
         "signsOut": "Everybody is signed out, you too. Devices remembered for two-factor sign-in are forgotten.",
         "restarts": "The backend restarts for this and is unreachable for about a minute.",
-        "acceptKey": "The running key cannot read values in this backup. I know that the affected API keys and SSH passwords then have to be entered again, the affected music bots are not loaded, and users with two-factor sign-in need a recovery code.",
+        "acceptKey": "The running key cannot read values in this backup. I know that the affected API keys and SSH passwords then have to be entered again, secrets of bot flows have to be set again, the affected music bots are not loaded, and users with two-factor sign-in need a recovery code.",
         "understood": "I understand that the current database will be replaced.",
         "noHistory": "Backups from before versioned migrations cannot be restored here. The wiki (Troubleshooting) describes the way by hand.",
         "confirm": "Restore and restart",
@@ -2272,7 +2314,8 @@
         "debug": "Debug",
         "restart": "Restart",
         "sso": "SSO",
-        "updateStatus": "Update Status"
+        "updateStatus": "Update Status",
+        "telegram": "Telegram"
       },
       "account": {
         "passwordMinLength": "New password must be at least 6 characters",
@@ -2313,6 +2356,52 @@
         "twoFaDisabledToast": "2FA disabled",
         "disableFailed": "Failed to disable 2FA",
         "disableAction": "Disable"
+      },
+      "telegramLink": {
+        "title": "Telegram",
+        "linked": "Linked",
+        "notLinked": "Not linked",
+        "linkedTo": "Linked to {{name}}. The bot acts with your role and your server access.",
+        "description": "Link your Telegram account to control the server through {{bot}} in a private chat. Create a code and send it to the bot.",
+        "createCode": "Create code",
+        "codeHint": "Send {{command}} to the bot. Valid once, until {{time}}.",
+        "openTelegram": "Open in Telegram",
+        "codeFailed": "No code could be created",
+        "unlink": "Unlink",
+        "unlinked": "Telegram account unlinked",
+        "unlinkFailed": "Unlinking failed",
+        "privacy": "What you do through the bot (nicknames, channels, messages) also goes to Telegram."
+      },
+      "telegram": {
+        "title": "Telegram bot",
+        "description": "A small remote control in a private Telegram chat. Users link their own Telegram account under Settings -> Account, and the bot then acts with exactly their role and server access. Off by default.",
+        "runningAs": "Running as {{name}}.",
+        "state": {
+          "off": "Off",
+          "starting": "Starting",
+          "running": "Running",
+          "error": "Error"
+        },
+        "enabled": "Bot switched on",
+        "token": "Bot token",
+        "tokenSet": "stored",
+        "tokenMissing": "not set",
+        "tokenPlaceholder": "Token from BotFather (123456789:ABC...)",
+        "tokenReplacePlaceholder": "Leave empty to keep the stored token",
+        "tokenHint": "Create a bot with @BotFather in Telegram and paste its token here. It is stored encrypted and never shown again.",
+        "apiBaseUrl": "Bot API address",
+        "apiBaseUrlHint": "Leave empty for Telegram's own server. Only change it if you run your own Bot API server.",
+        "privacy": "When the bot is used, nicknames, channel names and message texts go to Telegram and stay in the chat history there.",
+        "removeToken": "Remove token",
+        "tokenRemoved": "Token removed, bot switched off",
+        "saved": "Telegram settings saved",
+        "saveFailed": "Saving failed",
+        "loadFailed": "The Telegram settings could not be loaded.",
+        "linksTitle": "Linked Telegram accounts",
+        "noLinks": "No user has linked a Telegram account yet.",
+        "removeLink": "Remove link",
+        "removeLinkConfirm": "{{user}} can no longer use the bot until they link their Telegram account again.",
+        "linkRemoved": "Link removed"
       },
       "connections": {
         "manageDescription": "Manage TeamSpeak server connections",
@@ -2523,7 +2612,10 @@
             "vserver_edit": "Virtual server settings, server message",
             "music_manage": "Music bots",
             "bots_manage": "Bot flows",
-            "ranks_manage": "Rank system"
+            "secrets_manage": "Secrets for bot flows",
+            "ranks_manage": "Rank system",
+            "telegram_use": "Use the Telegram bot",
+            "bots_approve": "Approve flow actions"
           }
         },
         "editUserTitle": "Edit User"
@@ -3799,12 +3891,14 @@
         "summary": "Steps: {{steps}} · changes not made: {{writes}} · empty placeholders: {{empty}} · reads: {{reads}}",
         "steps": "Steps",
         "stepTitle": "Go to node {{label}}",
+        "inSubflow": "Subflow: {{name}}",
         "iteration": "loop #{{n}}",
         "branch": {
           "true": "true",
           "false": "false",
           "error": "error branch",
           "case": "case {{n}}",
+          "exit": "exit {{name}}",
           "else": "else"
         },
         "conditionError": "Expression failed (counts as false): {{error}}",
@@ -3818,14 +3912,21 @@
           "voice": "Would tell a music bot: {{action}}",
           "variable": "Variable {{name}}: \"{{from}}\" → \"{{to}}\"",
           "delay": "Would wait {{seconds}} s (the test does not wait)",
-          "rankTime": "Would give {{hours}} h rank time to database ID {{cldbid}}"
+          "rankTime": "Would give {{hours}} h rank time to database ID {{cldbid}}",
+          "mock": {
+            "success": "Test response: {{status}}",
+            "httpError": "Test response: error status {{status}}",
+            "timeout": "Test response: timeout",
+            "networkError": "Test response: no connection"
+          }
         },
         "note": {
           "animationManagedByEngine": "Animated Channel runs on its own timer once the flow is on; the test does not start it.",
           "rankCheckCapped": "The test checked only the first 20 clients.",
           "responseUnknown": "The answer is unknown (not sent); its placeholder stays empty.",
           "debounceNotWaited": "A real run would wait here for the quiet time and go on only if no other run with the same key came meanwhile; the test goes on at once with temp.debounceCount = 1.",
-          "retryNotRun": "This error is one a real run would try again (Retry setting); the test does not wait or retry."
+          "retryNotRun": "This error is one a real run would try again (Retry setting); the test does not wait or retry.",
+          "approvalSimulated": "A real run would stop here and wait for someone to approve or reject in the web interface (Bot Flows → Approvals). The test goes on as if it had been approved."
         },
         "commands": {
           "clientkick": "kick",
@@ -3884,13 +3985,38 @@
           "failed": "Failed",
           "dropped": "Dropped",
           "interrupted": "Interrupted",
-          "cancelled": "Cancelled"
+          "cancelled": "Cancelled",
+          "awaiting_approval": "Awaiting approval"
         },
         "waitingUntil": "until {{time}}",
         "droppedRow_one": "{{count}} {{trigger}} trigger dropped",
         "droppedRow_other": "{{count}} {{trigger}} triggers dropped",
         "droppedDetail_one": "{{count}} trigger in this minute did not run: the flow was already running its maximum number of concurrent executions.",
         "droppedDetail_other": "{{count}} triggers in this minute did not run: the flow was already running its maximum number of concurrent executions."
+      },
+      "versions": {
+        "button": "Versions",
+        "title": "Version history",
+        "hint": "Every save that changes the flow is kept. Pick one version to compare it with the current one, or two to compare them.",
+        "current": "current",
+        "pickOne": "Pick a version to see what changed since then.",
+        "compareTitle": "Changes from {{from}} to {{to}}",
+        "note": "Note",
+        "addNote": "Add a note",
+        "noteFailed": "The note could not be saved.",
+        "restore": "Restore version #{{id}}",
+        "restoreTitle": "Restore the version from {{when}}?",
+        "restoreDescription": "It is saved as a new version; the newer versions stay. Unsaved changes in the editor are discarded. An imported flow may need an admin approval again, just like after a save.",
+        "restoreConfirm": "Restore",
+        "restored": "Version restored.",
+        "restoreFailed": "The version could not be restored.",
+        "source": {
+          "initial": "State at the update",
+          "create": "Created",
+          "import": "Imported",
+          "save": "Saved",
+          "restore": "Restored from"
+        }
       },
       "nodeLabels": {
         "trigger_event": "TS Event",
@@ -3944,14 +4070,19 @@
         "action_inactiveChannels": "Inactive Channels",
         "action_inactiveClients": "Inactive Clients",
         "action_channelPool": "Channel Pool",
-        "action_rankBonus": "Give Rank Time"
+        "action_rankBonus": "Give Rank Time",
+        "subflow_start": "Subflow Start",
+        "subflow_exit": "Subflow Exit",
+        "subflow_call": "Call Subflow",
+        "approval": "Ask for approval"
       },
       "categories": {
         "triggers": "Triggers",
         "actions": "Actions",
         "voice": "Voice",
         "smartActions": "Smart Actions",
-        "logic": "Logic"
+        "logic": "Logic",
+        "subflows": "Subflows"
       },
       "editFullscreen": "Edit fullscreen",
       "hidePlaceholders": "Hide Placeholders",
@@ -4041,7 +4172,8 @@
           "valueLabel": "Value",
           "useAsHintPrefix": "Use as:",
           "botIdLabel": "Bot ID",
-          "channelPasswordExamplePlaceholder": "secret or {{temp.channelPassword}}"
+          "channelPasswordExamplePlaceholder": "secret or {{temp.channelPassword}}",
+          "secretHint": "Secrets: {{example}} in the address, headers or body; sent only to the hosts the secret allows, never shown in logs."
         },
         "triggerEvent": {
           "eventNameLabel": "Event Name",
@@ -4341,9 +4473,71 @@
           "hoursHint": "For example 0.5 or -1; placeholders allowed.",
           "reasonLabel": "Reason",
           "reasonPlaceholder": "Event participation"
+        },
+        "subflow": {
+          "paramsLabel": "Parameters",
+          "paramName": "Parameter name",
+          "paramType": "Parameter type",
+          "removeParam": "Remove parameter",
+          "addParam": "Add parameter",
+          "startHint": "The caller fills these in. Inside the subflow they are event.<name>, so Kick, Move and Message act on a parameter called clid. A value that does not fit its type ends the call on the caller's error output.",
+          "exitName": "Exit name",
+          "defaultExit": "Done",
+          "valuesLabel": "Return values",
+          "valueName": "Name",
+          "valueValue": "Value",
+          "removeValue": "Remove return value",
+          "addValue": "Add return value",
+          "exitHint": "Ends the subflow. The caller goes on at the output with this name and finds the return values in temp.<store as>.<name>.",
+          "subflowLabel": "Subflow",
+          "choose": "Choose a subflow",
+          "noneYet": "This virtual server has no other subflow yet. Create one under Bot Flows, type Subflow.",
+          "storeAs": "Store results as (temp.*)",
+          "timeout": "Time limit (seconds)",
+          "callHint": "Runs the subflow inside this execution and waits for it. One output per exit; temp.{{storeAs}}.exit holds the exit's name, temp.{{storeAs}}.<name> its return values. The error output (temp.lastError) is taken when the subflow fails, runs past the time limit, is missing or nests more than 5 deep; without it the execution fails."
+        },
+        "testResponse": {
+          "label": "Test response (test mode only)",
+          "kind": {
+            "none": "None (answer stays unknown)",
+            "success": "Success",
+            "httpError": "Error status",
+            "timeout": "Timeout",
+            "networkError": "No connection"
+          },
+          "status": "Status code",
+          "body": "Body (stored like a real answer)",
+          "hint": "What the test pretends the address answered, to try the next nodes and the error output. Saved with the flow; a real run always sends the request, and a template export leaves it out."
+        },
+        "approval": {
+          "out_approved": "approved",
+          "out_rejected": "rejected",
+          "out_expired": "expired",
+          "textLabel": "Text for whoever decides (optional)",
+          "textPlaceholder": "Kick {{event.client_nickname}}? Reason: {{temp.reason}}",
+          "timeoutLabel": "Wait at most (minutes)",
+          "timeoutHint": "{{min}} to {{max}} minutes. Without a decision by then, the flow goes on at \"expired\".",
+          "rolesLabel": "Who may decide (optional)",
+          "rolesHint": "Nothing selected: everyone with the permission \"Approve flow actions\". The admin may always decide. A selected role still needs that permission.",
+          "notifyGroupsLabel": "Tell these server groups (optional)",
+          "notifyGroupsHint": "Server group IDs, separated by commas. Their members who are online get a message when the approval is asked.",
+          "notifyModeLabel": "Tell them by",
+          "notifyMessage": "Private message",
+          "notifyPoke": "Poke (at most 100 characters)",
+          "hint": "Stops the run until someone approves or rejects it under Bot Flows → Approvals, or the time is up. The waiting run survives a backend restart and does not count against the time limit or the concurrent executions. Put the critical action on \"approved\". Only allowed where nothing else of the run still waits: not inside a Loop, not in a subflow, not behind a node with several connections on one output.",
+          "misplaced": "Saved, but these Approval nodes stand where a run cannot wait for a decision (inside a Loop, in a subflow, or behind a node with several connections on one output): {{names}}. Such a run ends with an error there."
         }
       },
       "paletteButton": "Nodes",
+      "subflow": {
+        "callersApprovalRevoked": "Saved. These imported flows use this subflow and are switched off until an admin approves them again: {{names}}",
+        "cycle": "Not saved: subflows would call each other in a circle.",
+        "notFound": "Not saved: a Call Subflow node names a subflow that does not exist on this virtual server.",
+        "strip": "Subflow, version {{version}}",
+        "calledBy": "Called by: {{names}}",
+        "calledByNone": "No flow calls it yet.",
+        "oneStart": "A subflow has exactly one Start node."
+      },
       "nodesCount_one": "{{count}} node",
       "nodesCount_other": "{{count}} nodes",
       "edgesCount_one": "{{count}} edge",
@@ -5212,6 +5406,33 @@
       },
       "members_one": "{{count}} client with counted time",
       "members_other": "{{count}} clients with counted time"
+    },
+    "flowApprovals": {
+      "title": "Approvals",
+      "intro": "Bot flows ask here before a critical action. Approve or reject; without a decision the flow goes on at \"expired\" when the time is up.",
+      "until": "waits until {{time}}",
+      "asked": "Asked {{time}} · trigger: {{trigger}}",
+      "decided": "decided {{time}} by {{by}}",
+      "actions": "What runs when approved",
+      "eventData_one": "Trigger data ({{count}} value)",
+      "eventData_other": "Trigger data ({{count}} values)",
+      "approve": "Approve",
+      "reject": "Reject",
+      "otherRoles": "This flow lets other roles decide this approval.",
+      "noneTitle": "Nothing waiting",
+      "noneDescription": "No flow is waiting for an approval right now.",
+      "recent": "Recently decided",
+      "approvedToast": "Approved - the flow goes on.",
+      "rejectedToast": "Rejected - the flow goes on at \"rejected\".",
+      "gone": "Someone else decided this approval already, or it has expired.",
+      "flowOff": "The flow was switched off meanwhile; its run was cancelled.",
+      "decideFailed": "The decision could not be saved.",
+      "status": {
+        "approved": "Approved",
+        "rejected": "Rejected",
+        "expired": "Expired",
+        "cancelled": "Cancelled"
+      }
     }
   },
   "components": {
@@ -5327,7 +5548,16 @@
         "webquery": "WebQuery command",
         "rank-list": "rank list",
         "support-queue": "support queue"
-      }
+      },
+      "secretMapTitle": "Secrets this template uses",
+      "secretMapHint": "Assign each to a secret of this virtual server. One left unassigned keeps the flow switched off until a secret with that name exists.",
+      "secretNotAssigned": "Not assigned",
+      "secretsUnassigned": "Not assigned yet: {{names}}. The flow can be switched on once these secrets exist on the Secrets card.",
+      "isSubflow": "This file is a subflow.",
+      "subflowsIncluded_one": "Brings along 1 subflow: {{names}}",
+      "subflowsIncluded_other": "Brings along {{count}} subflows: {{names}}",
+      "subflowsImported_one": "Also imported 1 subflow ({{names}}). An admin approves it on the Bot Flows page before the flow can be switched on.",
+      "subflowsImported_other": "Also imported {{count}} subflows ({{names}}). An admin approves each on the Bot Flows page before the flow can be switched on."
     },
     "onlineCountFilter": {
       "title": {

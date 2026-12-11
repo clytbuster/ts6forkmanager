@@ -88,6 +88,9 @@ test('after a restart, waiting executions go on and count against the limit; one
     { id: 2, flowId: 9, status: 'waiting', resumeNodeId: 'n0', resumeAt: new Date(), state: '{}' },
   );
   engine.prisma.botExecution.findMany = async ({ where }: any) => rows.filter((r) => r.status === where.status);
+  // Approvals (#49) are covered in flow-approval-node.test.ts: none here.
+  engine.prisma.botExecution.updateMany = async () => ({ count: 0 });
+  engine.prisma.flowApproval = { findMany: async () => [] };
   const resumed: number[] = [];
   const pending: Array<() => void> = [];
   engine.flowRunner.resume = (_flow: any, row: any) => { resumed.push(row.id); return new Promise<void>((r) => pending.push(r)); };

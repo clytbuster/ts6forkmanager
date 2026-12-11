@@ -5,8 +5,13 @@
 // so the importer knows what to enter again.
 
 export const FLOW_TEMPLATE_FORMAT = 'ts6-flow-template';
-/** Bump when the file layout changes in a way an older manager cannot read. */
-export const FLOW_TEMPLATE_FORMAT_VERSION = 1;
+/**
+ * Bump when the file layout changes in a way an older manager cannot read. 2 added `kind` and
+ * `subflows`; a file that uses neither is still written as 1, so older managers keep reading it.
+ */
+export const FLOW_TEMPLATE_FORMAT_VERSION = 2;
+/** Most subflows one file may carry. */
+export const FLOW_TEMPLATE_MAX_SUBFLOWS = 20;
 export const FLOW_TEMPLATE_MAX_BYTES = 1024 * 1024;
 export const FLOW_TEMPLATE_MAX_NODES = 500;
 export const FLOW_TEMPLATE_MAX_INPUTS = 200;
@@ -16,7 +21,10 @@ export const FLOW_TEMPLATE_INPUT_TYPES: readonly FlowTemplateInputType[] = ['cha
 
 export type FlowTemplateLanguage = 'de' | 'en' | 'fr' | 'pl' | 'pt' | 'zh';
 
-/** A spot in one node's settings; `field` is a dot path into `config` (e.g. `params.cid`, `headers.Authorization`). */
+/**
+ * A spot in one node's settings; `field` is a dot path into `config` (e.g. `params.cid`, `headers.Authorization`).
+ * A node of a subflow in the file is named `<ref>/<node id>` (see templateNodes).
+ */
 export interface FlowTemplateTarget { node: string; field: string }
 
 export interface FlowTemplateInput {
@@ -57,6 +65,17 @@ export interface FlowTemplateEdge {
   waypoints?: { x: number; y: number }[];
 }
 
+/**
+ * A subflow the file's flow calls (directly or through another subflow), imported as a new subflow.
+ * In the file, a Call Subflow node names it by `ref` (`config.subflowId` = "sf1"), never by a server's id.
+ */
+export interface FlowTemplateSubflow {
+  ref: string;
+  name: string;
+  description?: string;
+  flow: { nodes: FlowTemplateNode[]; edges: FlowTemplateEdge[] };
+}
+
 export interface FlowTemplateFile {
   format: typeof FLOW_TEMPLATE_FORMAT;
   formatVersion: number;
@@ -75,6 +94,10 @@ export interface FlowTemplateFile {
   /** Emptied on export, to be entered again after import. */
   secrets: FlowTemplateTarget[];
   flow: { nodes: FlowTemplateNode[]; edges: FlowTemplateEdge[] };
+  /** 'subflow': `flow` itself is a subflow (format 2). */
+  kind?: 'subflow';
+  /** The subflows `flow` uses (format 2). */
+  subflows?: FlowTemplateSubflow[];
 }
 
 /** Where an imported flow came from, kept in its flowData. */
@@ -82,6 +105,8 @@ export interface ImportedTemplateRef {
   id: string;
   version: string;
   name: string;
+  /** Set on a subflow imported along with the template's flow: its ref in the file. */
+  subflow?: string;
 }
 
 /** Something the export could not turn into an input: the value may still point at an object of the old server. */

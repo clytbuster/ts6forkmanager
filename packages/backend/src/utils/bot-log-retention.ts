@@ -15,8 +15,8 @@ export async function pruneBotLogs(prisma: PrismaClient): Promise<number> {
   const cutoff = new Date(Date.now() - retentionDays * DAY_MS);
   let removed = 0;
 
-  // A waiting execution is kept either way: a restart goes on with it (see FlowRunner.resume).
-  const notWaiting = { status: { not: 'waiting' } };
+  // A waiting execution is kept either way: a restart goes on with it (see FlowRunner.resume), as is one awaiting an approval (#49).
+  const notWaiting = { status: { notIn: ['waiting', 'awaiting_approval'] } };
 
   // By age: executions first (cascades their logs), then any logs left behind
   // (executionId null, or already-detached) by their own timestamp.

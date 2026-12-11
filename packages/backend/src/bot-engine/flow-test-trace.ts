@@ -37,10 +37,12 @@ export class FlowTestTrace {
   /** clid -> nickname, from the client lists this test read. */
   private names = new Map<string, string>();
 
-  begin(node: FlowNode): FlowTestStep {
+  /** `within`: the called subflow the node belongs to. */
+  begin(node: FlowNode, within?: { subflow: string; depth: number }): FlowTestStep {
     this.step = {
       nodeId: node.id, nodeType: node.type, label: node.data?.label ?? '',
       ...(this.iteration !== undefined && { iteration: this.iteration }),
+      ...within,
       placeholders: [], effects: [], logs: [],
     };
     this.steps.push(this.step);

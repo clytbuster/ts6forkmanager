@@ -1,8 +1,11 @@
-import type { CustomRoleKey, FlowTemplateFile, FlowTemplateTarget, FlowTemplateUpdate, FlowTemplateWarning, FlowTestReport, UserPermission, UserRole } from '@ts6/common';
+import type { CustomRoleKey, FlowApprovalItem, FlowVersionSummary, FlowTemplateFile, FlowTemplateTarget, FlowTemplateUpdate, FlowTemplateWarning, FlowTestReport, UserPermission, UserRole } from '@ts6/common';
 import api from './client';
 
 export const botsApi = {
   list: () => api.get('/bots').then((r) => r.data),
+  /** Approvals flows ask for (#49): every pending one plus the newest decided ones. */
+  approvals: (): Promise<{ pending: FlowApprovalItem[]; recent: FlowApprovalItem[] }> => api.get('/bots/approvals').then((r) => r.data),
+  decideApproval: (id: number, decision: 'approve' | 'reject') => api.post(`/bots/approvals/${id}/decide`, { decision }).then((r) => r.data),
   get: (id: number) => api.get(`/bots/${id}`).then((r) => r.data),
   create: (data: any) => api.post('/bots', data).then((r) => r.data),
   update: (id: number, data: any) => api.put(`/bots/${id}`, data).then((r) => r.data),
@@ -10,14 +13,23 @@ export const botsApi = {
   /** confirmDeletes: the admin confirmed a flow that really deletes (409 CONFIRM_DELETES otherwise). */
   enable: (id: number, confirmDeletes?: boolean) => api.post(`/bots/${id}/enable`, confirmDeletes ? { confirmDeletes } : {}).then((r) => r.data),
   disable: (id: number) => api.post(`/bots/${id}/disable`).then((r) => r.data),
+  /** Admin: approves an imported subflow (a flow is approved by switching it on). */
+  approve: (id: number) => api.post(`/bots/${id}/approve`).then((r) => r.data),
   exportTemplate: (id: number): Promise<{ template: FlowTemplateFile; warnings: FlowTemplateWarning[] }> => api.get(`/bots/${id}/export`).then((r) => r.data),
   previewImport: (data: { file: string; serverConfigId: number; virtualServerId: number }): Promise<{ updates: FlowTemplateUpdate[] }> =>
     api.post('/bots/import/preview', data).then((r) => r.data),
-  importTemplate: (data: { file: string; serverConfigId: number; virtualServerId: number; values?: Record<string, string>; name?: string }): Promise<{ id: number; name: string; secrets: FlowTemplateTarget[]; warnings: FlowTemplateWarning[] }> =>
+  importTemplate: (data: { file: string; serverConfigId: number; virtualServerId: number; values?: Record<string, string>; secretMap?: Record<string, string>; name?: string }): Promise<{ id: number; name: string; subflows: { id: number; name: string }[]; secrets: FlowTemplateTarget[]; missingSecrets: string[]; warnings: FlowTemplateWarning[] }> =>
     api.post('/bots/import', data).then((r) => r.data),
   executions: (id: number) => api.get(`/bots/${id}/executions`).then((r) => r.data),
   executionLogs: (botId: number, execId: number) =>
     api.get(`/bots/${botId}/executions/${execId}/logs`).then((r) => r.data),
+  /** Saved versions of the flow, newest first (#48). */
+  versions: (id: number): Promise<FlowVersionSummary[]> => api.get(`/bots/${id}/versions`).then((r) => r.data),
+  version: (id: number, versionId: number): Promise<FlowVersionSummary & { flowData: unknown }> => api.get(`/bots/${id}/versions/${versionId}`).then((r) => r.data),
+  setVersionNote: (id: number, versionId: number, note: string): Promise<FlowVersionSummary> => api.patch(`/bots/${id}/versions/${versionId}`, { note }).then((r) => r.data),
+  /** Puts an older version back as the newest one (409 CONFIRM_DELETES like a save). */
+  restoreVersion: (id: number, versionId: number, confirmDeletes?: boolean) =>
+    api.post(`/bots/${id}/versions/${versionId}/restore`, confirmDeletes ? { confirmDeletes } : {}).then((r) => r.data),
   /** A test run of the flow (stored, or the editor's unsaved graph as flowData); changes nothing. */
   test: (id: number, body: { flowData?: unknown; triggerNodeId?: string; event?: Record<string, string>; forceBranches?: Record<string, boolean | string> }): Promise<FlowTestReport> =>
     api.post(`/bots/${id}/test`, body).then((r) => r.data),

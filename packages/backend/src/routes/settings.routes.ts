@@ -35,17 +35,18 @@ import {
   type UserHistorySettings,
 } from '../utils/user-history-settings.js';
 import type { UserHistorySampler } from '../ts-client/user-history-sampler.js';
-import { CONSOLE_AUDIT_RETENTION_BOUNDS } from '@ts6/common';
+import { CONSOLE_AUDIT_RETENTION_BOUNDS, FLOW_VERSIONS_KEPT_MAX, FLOW_VERSIONS_KEPT_MIN } from '@ts6/common';
 import { getConsoleSettings, setConsoleSettings } from '../utils/console-settings.js';
 import {
   getBotLogSettings, setBotLogSettings, isValidBotLogRetention, isValidBotLogMaxRows, isValidBotFlowMaxConcurrent,
   BOT_LOG_RETENTION_MIN_DAYS, BOT_LOG_RETENTION_MAX_DAYS, BOT_LOG_MAX_ROWS_MIN, BOT_LOG_MAX_ROWS_MAX, BOT_LOG_DEFAULTS,
   BOT_FLOW_MAX_CONCURRENT_MIN, BOT_FLOW_MAX_CONCURRENT_MAX,
   BOT_FLOW_MAX_RUNTIME_MIN, BOT_FLOW_MAX_RUNTIME_MAX, isValidBotFlowMaxRuntime,
-  BOT_FLOW_RECORDING_POLL_MIN, BOT_FLOW_RECORDING_POLL_MAX, isValidRecordingPoll,
+  BOT_FLOW_RECORDING_POLL_MIN, BOT_FLOW_RECORDING_POLL_MAX, isValidRecordingPoll, isValidFlowVersionsKept,
   type BotLogSettings,
 } from '../utils/bot-log-settings.js';
 import { pruneBotLogs, botLogStats } from '../utils/bot-log-retention.js';
+import { pruneAllFlowVersions } from '../utils/flow-versions.js';
 import {
   webhookSettings, saveWebhookSettings, isValidWebhookSetting, WEBHOOK_DEFAULTS, WEBHOOK_BOUNDS, WEBHOOK_LIMITS, type WebhookSettings,
 } from '../utils/webhook-settings.js';
@@ -662,6 +663,8 @@ const botLogSettingsResponse = async (prisma: any, settings: BotLogSettings) => 
     maxRuntimeMax: BOT_FLOW_MAX_RUNTIME_MAX,
     recordingPollMin: BOT_FLOW_RECORDING_POLL_MIN,
     recordingPollMax: BOT_FLOW_RECORDING_POLL_MAX,
+    flowVersionsKeptMin: FLOW_VERSIONS_KEPT_MIN,
+    flowVersionsKeptMax: FLOW_VERSIONS_KEPT_MAX,
   },
   ...(await botLogStats(prisma)),
 });
@@ -683,6 +686,10 @@ settingsRoutes.put('/bot-logs', requireAdmin, async (req: Request, res: Response
     const current = await getBotLogSettings(prisma);
     const maxRuntimeMinutes = req.body?.maxRuntimeMinutes ?? current.maxRuntimeMinutes;
     const recordingPollSeconds = req.body?.recordingPollSeconds ?? current.recordingPollSeconds;
+    const flowVersionsKept = req.body?.flowVersionsKept ?? current.flowVersionsKept;
+    if (!isValidFlowVersionsKept(flowVersionsKept)) {
+      throw new AppError(400, `flowVersionsKept must be a whole number between ${FLOW_VERSIONS_KEPT_MIN} and ${FLOW_VERSIONS_KEPT_MAX}`);
+    }
     if (!isValidRecordingPoll(recordingPollSeconds)) {
       throw new AppError(400, `recordingPollSeconds must be a whole number between ${BOT_FLOW_RECORDING_POLL_MIN} and ${BOT_FLOW_RECORDING_POLL_MAX}`);
     }
@@ -698,11 +705,12 @@ settingsRoutes.put('/bot-logs', requireAdmin, async (req: Request, res: Response
     if (!isValidBotFlowMaxConcurrent(maxConcurrentPerFlow)) {
       throw new AppError(400, `maxConcurrentPerFlow must be a whole number between ${BOT_FLOW_MAX_CONCURRENT_MIN} and ${BOT_FLOW_MAX_CONCURRENT_MAX}`);
     }
-    const saved = await setBotLogSettings(prisma, { retentionDays, maxRows, maxConcurrentPerFlow, maxRuntimeMinutes, recordingPollSeconds });
+    const saved = await setBotLogSettings(prisma, { retentionDays, maxRows, maxConcurrentPerFlow, maxRuntimeMinutes, recordingPollSeconds, flowVersionsKept });
     req.app.locals.botEngine?.setMaxConcurrentPerFlow(saved.maxConcurrentPerFlow);
     req.app.locals.botEngine?.setMaxRuntimeMinutes(saved.maxRuntimeMinutes);
     req.app.locals.botEngine?.setRecordingPollSeconds(saved.recordingPollSeconds);
     await pruneBotLogs(prisma);
+    await pruneAllFlowVersions(prisma, saved.flowVersionsKept);
     console.log(`[Settings] Bot logs kept ${saved.retentionDays} day(s), capped at ${saved.maxRows} rows per table; ${saved.maxConcurrentPerFlow} concurrent executions per flow, each at most ${saved.maxRuntimeMinutes || 'unlimited'} min; recording triggers read every ${saved.recordingPollSeconds} s`);
     res.json(await botLogSettingsResponse(prisma, saved));
   } catch (err) { next(err); }

@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router';
 import { useTranslation } from 'react-i18next';
-import { useBots, useCreateBot, useToggleBot } from '@/hooks/use-bots';
+import { useBots, useCreateBot, useToggleBot, useFlowApprovals } from '@/hooks/use-bots';
 import { useServerStore } from '@/stores/server.store';
 import { botsApi } from '@/api/bots.api';
 import { PageLoader } from '@/components/shared/LoadingSpinner';
@@ -13,13 +13,15 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Switch } from '@/components/ui/switch';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { Badge } from '@/components/ui/badge';
-import { Bot, Plus, Pencil, Trash2, Play, Clock, AlertTriangle, LayoutTemplate, Download, FileUp, ShieldAlert, ShieldCheck } from 'lucide-react';
+import { Bot, Plus, Pencil, Trash2, Play, Clock, AlertTriangle, LayoutTemplate, Download, FileUp, ShieldAlert, ShieldCheck, Workflow, ClipboardCheck } from 'lucide-react';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { ConfirmDialog } from '@/components/shared/ConfirmDialog';
 import { TemplateGallery } from '@/components/bots/TemplateGallery';
 import { ExportTemplateDialog, ImportTemplateDialog } from '@/components/bots/FlowTemplateDialogs';
 import { BotLogSettingsCard } from '@/components/bots/BotLogSettingsCard';
 import { WebhookSettingsCard } from '@/components/bots/WebhookSettingsCard';
 import { GlobalVariablesCard } from '@/components/bots/GlobalVariablesCard';
+import { BotSecretsCard, secretErrorMessage } from '@/components/bots/BotSecretsCard';
 import { useAuthStore } from '@/stores/auth.store';
 import { toast } from 'sonner';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
@@ -31,6 +33,9 @@ export default function BotList() {
   const qc = useQueryClient();
   const { selectedConfigId, selectedSid } = useServerStore();
   const isAdmin = useAuthStore((s) => s.user?.role === 'admin');
+  const maySecrets = useAuthStore((s) => s.can('secrets.manage'));
+  const mayApprove = useAuthStore((s) => s.can('bots.approve'));
+  const pendingApprovals = useFlowApprovals(mayApprove).data?.pending.length ?? 0;
   const { data, isLoading } = useBots();
   const createBot = useCreateBot();
   const toggleBot = useToggleBot();
@@ -43,8 +48,14 @@ export default function BotList() {
   const [showImport, setShowImport] = useState(false);
   const [newName, setNewName] = useState('');
   const [newDesc, setNewDesc] = useState('');
+  const [newKind, setNewKind] = useState<'flow' | 'subflow'>('flow');
 
   const [confirmDeletesId, setConfirmDeletesId] = useState<number | null>(null);
+  const approveSubflow = useMutation({
+    mutationFn: (id: number) => botsApi.approve(id),
+    onSuccess: () => { qc.invalidateQueries({ queryKey: ['bots'] }); toast.success(t('pages.botList.subflowApproved')); },
+    onError: (err: any) => toast.error(err?.response?.data?.error ?? t('components.bulkResult.unknownError')),
+  });
 
   const bots = Array.isArray(data) ? data : [];
 
@@ -54,7 +65,8 @@ export default function BotList() {
       const code = err?.response?.data?.code;
       // A flow that really deletes (dry run off) is switched on only after one more confirmation.
       if (code === 'CONFIRM_DELETES') return setConfirmDeletesId(id);
-      toast.error(code === 'APPROVAL_REQUIRED' ? t('pages.botList.approvalRequired') : err?.response?.data?.error ?? t('components.bulkResult.unknownError'));
+      if (code === 'SUBFLOW_NOT_APPROVED') return void toast.error(t('pages.botList.subflowNotApproved', { names: err.response.data.details }));
+      toast.error(code === 'APPROVAL_REQUIRED' ? t('pages.botList.approvalRequired') : secretErrorMessage(t, err) ?? err?.response?.data?.error ?? t('components.bulkResult.unknownError'));
     },
   });
 
@@ -65,8 +77,18 @@ export default function BotList() {
       toast.error(t('pages.botList.selectServerFirst'));
       return;
     }
-    createBot.mutate({ name: newName, description: newDesc, serverConfigId: selectedConfigId, virtualServerId: selectedSid || 1, flowData: { nodes: [], edges: [] } }, {
-      onSuccess: (bot: any) => { toast.success(t('pages.botList.created')); setShowCreate(false); setNewName(''); setNewDesc(''); navigate(`/bots/${bot.id}`); },
+    // A new subflow starts with its Start node and one exit, so it can be called right away.
+    const flowData = newKind === 'subflow'
+      ? {
+        nodes: [
+          { id: 'start', type: 'subflow_start', label: t('pages.botEditor.nodeLabels.subflow_start'), config: { params: [] }, x: 80, y: 120 },
+          { id: 'exit_done', type: 'subflow_exit', label: t('pages.botEditor.config.subflow.defaultExit'), config: { name: t('pages.botEditor.config.subflow.defaultExit'), values: [] }, x: 380, y: 120 },
+        ],
+        edges: [{ id: 'e_start_done', source: 'start', sourcePort: 'out', target: 'exit_done', targetPort: 'in' }],
+      }
+      : { nodes: [], edges: [] };
+    createBot.mutate({ name: newName, description: newDesc, kind: newKind, serverConfigId: selectedConfigId, virtualServerId: selectedSid || 1, flowData }, {
+      onSuccess: (bot: any) => { toast.success(t('pages.botList.created')); setShowCreate(false); setNewName(''); setNewDesc(''); setNewKind('flow'); navigate(`/bots/${bot.id}`); },
       onError: () => toast.error(t('pages.botList.createFailed')),
     });
   };
@@ -76,6 +98,12 @@ export default function BotList() {
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h1 className="text-xl font-semibold">{t('nav.items.botFlows')}</h1>
         <div className="flex flex-wrap items-center gap-2">
+          {mayApprove && (
+            <Button variant="outline" size="sm" onClick={() => navigate('/bots/approvals')}>
+              <ClipboardCheck className="h-4 w-4 mr-1" /> {t('nav.items.flowApprovals')}
+              {pendingApprovals > 0 && <Badge variant="warning" className="ml-1.5 px-1.5">{pendingApprovals}</Badge>}
+            </Button>
+          )}
           {isAdmin && <Button variant="outline" size="sm" onClick={() => setShowImport(true)}><FileUp className="h-4 w-4 mr-1" /> {t('components.flowTemplates.import')}</Button>}
           <Button variant="outline" size="sm" onClick={() => setShowTemplates(true)}><LayoutTemplate className="h-4 w-4 mr-1" /> {t('pages.botList.fromTemplate')}</Button>
           <Button size="sm" onClick={() => setShowCreate(true)}><Plus className="h-4 w-4 mr-1" /> {t('pages.botList.newBot')}</Button>
@@ -92,10 +120,13 @@ export default function BotList() {
                 <div className="flex items-center justify-between">
                   <CardTitle className="text-sm font-medium truncate">{bot.name}</CardTitle>
                   <div className="flex items-center gap-2">
-                    <Switch
-                      checked={bot.enabled}
-                      onCheckedChange={(enabled) => toggle(bot.id, enabled)}
-                    />
+                    {/* A subflow is never switched on: it runs when a flow calls it. */}
+                    {bot.kind !== 'subflow' && (
+                      <Switch
+                        checked={bot.enabled}
+                        onCheckedChange={(enabled) => toggle(bot.id, enabled)}
+                      />
+                    )}
                   </div>
                 </div>
               </CardHeader>
@@ -103,9 +134,15 @@ export default function BotList() {
                 <p className="text-xs text-muted-foreground line-clamp-2">{bot.description || t('pages.botList.noDescription')}</p>
 
                 <div className="flex items-center gap-2 flex-wrap">
-                  <Badge variant={bot.enabled ? 'success' : 'secondary'} className="text-[10px]">
-                    {bot.enabled ? t('common.active') : t('common.inactive')}
-                  </Badge>
+                  {bot.kind === 'subflow' ? (
+                    <Badge variant="outline" className="text-[10px] gap-1 border-sky-500/40 text-sky-400" title={t('pages.botList.subflowHint')}>
+                      <Workflow className="h-3 w-3" aria-hidden /> {t('pages.botList.subflowBadge', { version: bot.version })}
+                    </Badge>
+                  ) : (
+                    <Badge variant={bot.enabled ? 'success' : 'secondary'} className="text-[10px]">
+                      {bot.enabled ? t('common.active') : t('common.inactive')}
+                    </Badge>
+                  )}
                   {bot.droppedLast24h > 0 && (
                     <Badge variant="warning" className="text-[10px] gap-1" title={t('pages.botList.droppedHint')}>
                       <AlertTriangle className="h-3 w-3" /> {t('pages.botList.dropped', { count: bot.droppedLast24h })}
@@ -124,9 +161,14 @@ export default function BotList() {
                     <Badge variant="outline" className="text-[10px]">{t('pages.botList.serverHash', { id: bot.serverConfigId })}</Badge>
                   )}
                   {bot.imported && !bot.approvedAt && (
-                    <Badge variant="warning" className="text-[10px] gap-1" title={t('pages.botList.approvalPendingHint')}>
+                    <Badge variant="warning" className="text-[10px] gap-1" title={t(bot.kind === 'subflow' ? 'pages.botList.subflowApprovalHint' : 'pages.botList.approvalPendingHint')}>
                       <ShieldAlert className="h-3 w-3" aria-hidden /> {t('pages.botList.approvalPending')}
                     </Badge>
+                  )}
+                  {bot.imported && !bot.approvedAt && bot.kind === 'subflow' && isAdmin && (
+                    <Button variant="outline" size="sm" className="h-6 px-2 text-[10px]" onClick={() => approveSubflow.mutate(bot.id)} disabled={approveSubflow.isPending}>
+                      <ShieldCheck className="mr-1 h-3 w-3" aria-hidden /> {t('pages.botList.approveSubflow')}
+                    </Button>
                   )}
                 </div>
                 {bot.imported && bot.approvedAt && (
@@ -162,6 +204,7 @@ export default function BotList() {
       )}
 
       {selectedConfigId && <GlobalVariablesCard configId={selectedConfigId} sid={selectedSid || 1} />}
+      {selectedConfigId && maySecrets && <BotSecretsCard configId={selectedConfigId} sid={selectedSid || 1} />}
       {isAdmin && <BotLogSettingsCard />}
       {isAdmin && <WebhookSettingsCard />}
 
@@ -172,6 +215,17 @@ export default function BotList() {
           <div className="space-y-3">
             <div><Label className="text-xs">{t('common.name')}</Label><Input value={newName} onChange={(e) => setNewName(e.target.value)} placeholder={t('pages.botList.namePlaceholder')} /></div>
             <div><Label className="text-xs">{t('common.description')}</Label><Input value={newDesc} onChange={(e) => setNewDesc(e.target.value)} placeholder={t('pages.botList.descriptionPlaceholder')} /></div>
+            <div>
+              <Label className="text-xs">{t('pages.botList.kindLabel')}</Label>
+              <Select value={newKind} onValueChange={(v) => setNewKind(v === 'subflow' ? 'subflow' : 'flow')}>
+                <SelectTrigger className="mt-1"><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="flow">{t('pages.botList.kindFlow')}</SelectItem>
+                  <SelectItem value="subflow">{t('pages.botList.kindSubflow')}</SelectItem>
+                </SelectContent>
+              </Select>
+              {newKind === 'subflow' && <p className="mt-1 text-[11px] text-muted-foreground">{t('pages.botList.subflowHint')}</p>}
+            </div>
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setShowCreate(false)}>{t('common.cancel')}</Button>
@@ -223,7 +277,11 @@ export default function BotList() {
         title={t('pages.botList.deleteTitle')}
         description={t('pages.botList.deleteDescription')}
         onConfirm={() => {
-          if (deleteId) deleteBot.mutate(deleteId, { onSuccess: () => { toast.success(t('pages.botList.deleted')); setDeleteId(null); } });
+          if (deleteId) deleteBot.mutate(deleteId, {
+            onSuccess: () => { toast.success(t('pages.botList.deleted')); setDeleteId(null); },
+            // A subflow other flows still call is not deleted; the answer names them.
+            onError: (err: any) => { toast.error(err?.response?.data?.code === 'SUBFLOW_IN_USE' ? t('pages.botList.subflowInUse', { names: err.response.data.error.match(/'[^']+'/g)?.join(', ') ?? '' }) : t('components.bulkResult.unknownError')); setDeleteId(null); },
+          });
         }}
         destructive
       />

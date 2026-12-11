@@ -384,6 +384,59 @@
       "createAdminAccount": "Utwórz konto administratora"
     },
     "botList": {
+      "globalVariables": {
+        "title": "Zmienne globalne (serwer wirtualny {{sid}})",
+        "description": "Współdzielone przez każdy przepływ tego serwera wirtualnego: odczytaj je za pomocą {{example}}, a zapisuj za pomocą węzła Zmienna z zakresem ustawionym na „Globalny”. Przepływ tworzy zmienną przy pierwszym zapisie. Nie umieszczaj tutaj haseł ani tokenów: każdy operator bota może je zobaczyć.",
+        "add": "Nowa zmienna",
+        "empty": "Brak zmiennych globalnych.",
+        "name": "Nazwa",
+        "value": "Wartość",
+        "usedBy": "Używana przez",
+        "changed": "Zmieniono",
+        "note": "Notatka (opcjonalnie)",
+        "unused": "brak przepływu",
+        "edit": "Edytuj {{name}}",
+        "delete": "Usuń {{name}}",
+        "nameRule": "Litery, cyfry, _ oraz - (maksymalnie 100). Nie można zmienić później.",
+        "noSecrets": "Zwykły tekst, widoczny dla każdego, kto może edytować przepływy botów. Nie umieszczaj tutaj haseł ani tokenów: ich miejsce jest na karcie Sekrety.",
+        "saved": "Zapisano zmienną globalną",
+        "deleted": "Usunięto zmienną globalną",
+        "saveFailed": "Nie udało się zapisać zmiennej globalnej",
+        "deleteConfirm": "Wartość została usunięta. Przepływ, który zapisze ją ponownie, utworzy ją na nowo.",
+        "deleteUsed": "Nadal używana przez: {{flows}}. Odczytują one pustą wartość, dopóki jeden z nich nie zapisze jej ponownie.",
+        "dynamicHint": "Te przepływy tworzą nazwę zmiennej globalnej w trakcie działania, więc sekcja „Używana przez” nie może ich wyświetlić: {{flows}}",
+        "typeHint": "Każdy zapis jest sprawdzany pod kątem zgodności z tym typem: Liczba, Tak/Nie (true/false, yes/no, 1/0), Lista (lista JSON, np. [\"a\",\"b\"]) lub JSON. Zmiana typu powoduje sprawdzenie obecnej wartości.",
+        "invalidValue": "Ta wartość nie jest zgodna z typem {{type}}."
+      },
+      "secrets": {
+        "title": "Tajne klucze (serwer wirtualny {{sid}})",
+        "description": "Klucze API, tokeny oraz adresy webhooków wysyłane przez węzły Żądanie HTTP i Webhook, zapisywane w adresie, nagłówkach lub treści jako {{example}}. Wartość jest przechowywana w postaci zaszyfrowanej, nigdy nie jest ponownie wyświetlana, nie trafia do logów ani eksportów i jest wysyłana wyłącznie do ustawionych dla niej hostów.",
+        "add": "Nowy tajny klucz",
+        "empty": "Brak tajnych kluczy.",
+        "name": "Nazwa",
+        "value": "Wartość",
+        "newValue": "Nowa wartość (opcjonalnie)",
+        "keepValue": "Pozostaw puste, aby zachować zapisaną wartość. Nie można jej wyświetlić.",
+        "neverShown": "Widoczne tylko podczas wpisywania. Po zapisaniu nikt nie może tego ponownie tutaj odczytać, a jedynie zastąpić.",
+        "hosts": "Dozwolone hosty",
+        "hostsHint": "Rozdzielone przecinkami, na przykład discord.com, api.example.com. Host obejmuje również swoje subdomeny; żądanie wysłane do jakiegokolwiek innego hosta nie otrzyma tajnego klucza.",
+        "badHost": "„{{host}}” nie jest prawidłową nazwą hosta.",
+        "note": "Notatka (opcjonalnie)",
+        "usedBy": "Używany przez",
+        "unused": "brak przepływu",
+        "changed": "Zmieniono",
+        "edit": "Edytuj {{name}}",
+        "delete": "Usuń {{name}}",
+        "nameRule": "Litery, cyfry, _ oraz - (maksymalnie 100). Nie można zmienić później; przepływy odwołują się do tej nazwy.",
+        "deleteConfirm": "Wartość została trwale usunięta.",
+        "deleteUsed": "Nadal używany przez: {{flows}}. Ich węzły HTTP będą od teraz zgłaszać błąd i nie będzie można ich ponownie włączyć, dopóki nie powstanie tajny klucz o tej nazwie.",
+        "saved": "Zapisano tajny klucz",
+        "deleted": "Usunięto tajny klucz",
+        "saveFailed": "Nie udało się zapisać tajnego klucza",
+        "unreadable": "Nie można odszyfrować za pomocą bieżącego klucza: ustaw jego wartość ponownie.",
+        "fieldNotAllowed": "Tajny klucz ({{example}}) może znajdować się wyłącznie w adresie, nagłówkach lub treści węzła Żądanie HTTP lub Webhook. Znaleziono w: {{places}}",
+        "missing": "Przepływ używa tajnych kluczy, których ten serwer wirtualny nie posiada: {{names}}. Utwórz je najpierw na karcie Tajne klucze na stronie Przepływy botów."
+      },
       "selectServerFirst": "Wybierz najpierw serwer",
       "querySecretHint": "Wywołania webhooków z sekretem w adresie zamiast nagłówka X-Webhook-Secret, ostatnie dnia {{date}}. Szczegóły w edytorze przy wyzwalaczu webhooka.",
       "created": "Bot utworzony",
@@ -448,6 +501,12 @@
         "recordingPollLabel": "Kontrola nagrania (w sekundach)",
         "recordingPollHint": "Jak często wyzwalacze nagrywania sprawdzają listę klientów: jedno zapytanie na serwer wirtualny z takim przepływem. {{min}}-{{max}} s."
       },
+      "kindLabel": "",
+      "kindFlow": "",
+      "kindSubflow": "",
+      "subflowHint": "",
+      "subflowBadge": "",
+      "subflowInUse": "",
       "querySecret_few": "{{count}} wywołania z ?secret=",
       "querySecret_many": "{{count}} wywołań z ?secret=",
       "querySecret_other": "{{count}} wywołań z ?secret=",
@@ -898,7 +957,7 @@
         "savesCurrent": "Obecny stan jest najpierw zapisywany jako kopia zapasowa „Przed przywróceniem”, dzięki czemu ten krok można cofnąć.",
         "signsOut": "Wszyscy użytkownicy zostaną wylogowani, w tym Ty. Urządzenia zapamiętane do logowania dwuskładnikowego zostaną usunięte.",
         "restarts": "W tym celu backend uruchomi się ponownie i będzie nieosiągalny przez około minutę.",
-        "acceptKey": "Aktywny klucz nie może odczytać wartości w tej kopii zapasowej. Rozumiem, że powiązane klucze API i hasła SSH trzeba będzie wprowadzić ponownie, powiązane boty muzyczne nie zostaną załadowane, a użytkownicy z logowaniem dwuskładnikowym będą potrzebować kodu odzyskiwania.",
+        "acceptKey": "Aktywny klucz nie może odczytać wartości w tej kopii zapasowej. Rozumiem, że powiązane klucze API i hasła SSH trzeba będzie wprowadzić ponownie, tajne klucze przepływów botów trzeba będzie ustawić ponownie, powiązane boty muzyczne nie zostaną załadowane, a użytkownicy z logowaniem dwuskładnikowym będą potrzebować kodu odzyskiwania.",
         "understood": "Rozumiem, że obecna baza danych zostanie zastąpiona.",
         "noHistory": "Kopii zapasowych sprzed wersji z migracjami nie można tutaj przywrócić. Dokumentacja wiki (Troubleshooting) opisuje sposób ręcznego przywracania.",
         "confirm": "Przywróć i uruchom ponownie",
@@ -2354,7 +2413,8 @@
         "debug": "Debugowanie",
         "restart": "Uruchom ponownie",
         "sso": "SSO",
-        "updateStatus": "Status aktualizacji"
+        "updateStatus": "Status aktualizacji",
+        "telegram": "Telegram"
       },
       "account": {
         "passwordMinLength": "Nowe hasło musi składać się z co najmniej 6 znaków",
@@ -2395,6 +2455,52 @@
         "twoFaDisabledToast": "Wyłączono 2FA",
         "disableFailed": "Nie udało się wyłączyć 2FA",
         "disableAction": "Wyłącz"
+      },
+      "telegramLink": {
+        "title": "Telegram",
+        "linked": "Powiązano",
+        "notLinked": "Nie powiązano",
+        "linkedTo": "Powiązano z {{name}}. Bot działa z Twoją rolą oraz Twoim dostępem do serwera.",
+        "description": "Powiąż swoje konto Telegram, aby sterować serwerem przez bota {{bot}} na prywatnym czacie. Wygeneruj kod i wyślij go do bota.",
+        "createCode": "Wygeneruj kod",
+        "codeHint": "Wyślij {{command}} do bota. Ważne jednorazowo, do {{time}}.",
+        "openTelegram": "Otwórz w Telegramie",
+        "codeFailed": "Nie udało się wygenerować kodu",
+        "unlink": "Odłącz",
+        "unlinked": "Odłączono konto Telegram",
+        "unlinkFailed": "Nie udało się odłączyć konta",
+        "privacy": "To, co robisz za pośrednictwem bota (nicki, kanały, wiadomości), trafia również do Telegrama."
+      },
+      "telegram": {
+        "title": "Bot Telegram",
+        "description": "Proste zdalne sterowanie w prywatnym czacie w Telegramie. Użytkownicy powiązują swoje konto Telegram w sekcji Ustawienia -> Konto, a bot działa wtedy dokładnie z ich rolą oraz dostępem do serwera. Domyślnie wyłączone.",
+        "runningAs": "Działa jako {{name}}.",
+        "state": {
+          "off": "Wyłączony",
+          "starting": "Uruchamianie",
+          "running": "Działa",
+          "error": "Błąd"
+        },
+        "enabled": "Bot włączony",
+        "token": "Token bota",
+        "tokenSet": "zapisany",
+        "tokenMissing": "nie ustawiono",
+        "tokenPlaceholder": "Token z BotFather (123456789:ABC...)",
+        "tokenReplacePlaceholder": "Pozostaw puste, aby zachować zapisany token",
+        "tokenHint": "Utwórz bota za pomocą @BotFather w Telegramie i wklej tutaj jego token. Jest on przechowywany w postaci zaszyfrowanej i nigdy nie jest ponownie wyświetlany.",
+        "apiBaseUrl": "Adres Bot API",
+        "apiBaseUrlHint": "Pozostaw puste, aby użyć oficjalnego serwera Telegrama. Zmień tylko wtedy, gdy uruchamiasz własny serwer Bot API.",
+        "privacy": "Gdy bot jest używany, nicki, nazwy kanałów oraz treści wiadomości trafiają do Telegrama i pozostają tam w historii czatu.",
+        "removeToken": "Usuń token",
+        "tokenRemoved": "Usunięto token, bot został wyłączony",
+        "saved": "Zapisano ustawienia Telegrama",
+        "saveFailed": "Zapisywanie nie powiodło się",
+        "loadFailed": "Nie udało się wczytać ustawień Telegrama.",
+        "linksTitle": "Powiązane konta Telegram",
+        "noLinks": "Żaden użytkownik nie powiązał jeszcze konta Telegram.",
+        "removeLink": "Usuń powiązanie",
+        "removeLinkConfirm": "Użytkownik {{user}} nie może już korzystać z bota, dopóki ponownie nie powiąże swojego konta Telegram.",
+        "linkRemoved": "Usunięto powiązanie"
       },
       "connections": {
         "manageDescription": "Zarządzaj połączeniami z serwerami TeamSpeak",
@@ -2605,7 +2711,9 @@
             "vserver_edit": "Ustawienia serwera wirtualnego, wiadomość serwera",
             "music_manage": "Boty muzyczne",
             "bots_manage": "Przepływy botów",
-            "ranks_manage": "System rang"
+            "secrets_manage": "Tajne klucze dla przepływów botów",
+            "ranks_manage": "System rang",
+            "telegram_use": "Korzystaj z bota Telegram"
           }
         },
         "editUserTitle": "Edytuj użytkownika"
@@ -3993,7 +4101,9 @@
         "branch": {
           "true": "prawda",
           "false": "fałsz",
-          "error": "gałąź błędu"
+          "error": "gałąź błędu",
+          "case": "przypadek {{n}}",
+          "else": "w przeciwnym razie"
         },
         "conditionError": "Błąd wyrażenia (liczone jako fałsz): {{error}}",
         "actionError": "Niepowodzenie: {{error}}",
@@ -4011,7 +4121,9 @@
         "note": {
           "animationManagedByEngine": "Kanał animowany działa według własnego harmonogramu po uruchomieniu przepływu; test nie powoduje jego uruchomienia.",
           "rankCheckCapped": "Test sprawdził tylko 20 pierwszych klientów.",
-          "responseUnknown": "Odpowiedź jest nieznana (nie została wysłana); jej symbol zastępczy pozostaje pusty."
+          "responseUnknown": "Odpowiedź jest nieznana (nie została wysłana); jej symbol zastępczy pozostaje pusty.",
+          "debounceNotWaited": "Rzeczywiste uruchomienie poczekałoby tutaj przez czas wyciszenia i ruszyło dalej tylko wtedy, gdy w międzyczasie nie pojawi się żadne inne uruchomienie z tym samym kluczem; test przechodzi dalej od razu z wartością temp.debounceCount = 1.",
+          "retryNotRun": "Ten błąd kwalifikuje się do ponowienia w rzeczywistym uruchomieniu (ustawienie Ponów); test nie czeka ani nie ponawia próby."
         },
         "commands": {
           "clientkick": "wyrzuć",
@@ -4041,6 +4153,8 @@
         "forced": "wymuszony",
         "forceTrue": "Testuj jako prawda",
         "forceFalse": "Testuj jako fałsz",
+        "forceCase": "Testuj jako przypadek {{n}}",
+        "forceElse": "Testuj jako else",
         "forceClear": "Pozwól zdecydować wyrażeniu",
         "forcedReset": "Resetuj wszystkie",
         "animations": "Animowane kanały",
@@ -4122,7 +4236,9 @@
         "action_supportEnqueue": "Umieść w kolejce wsparcia",
         "action_animatedChannel": "Animowany kanał",
         "condition": "Warunek",
+        "switch": "Przełącznik",
         "rateLimit": "Limit częstotliwości",
+        "debounce": "Opóźnienie (Debounce)",
         "loop": "Pętla",
         "delay": "Opóźnienie",
         "variable": "Ustaw zmienną",
@@ -4136,14 +4252,18 @@
         "action_inactiveChannels": "Nieaktywne kanały",
         "action_inactiveClients": "Nieaktywni klienci",
         "action_channelPool": "Pula kanałów",
-        "action_rankBonus": "Nadaj czas rangi"
+        "action_rankBonus": "Nadaj czas rangi",
+        "subflow_start": "",
+        "subflow_exit": "",
+        "subflow_call": ""
       },
       "categories": {
         "triggers": "Wyzwalacze",
         "actions": "Akcje",
         "voice": "Głos",
         "smartActions": "Inteligentne akcje",
-        "logic": "Logika"
+        "logic": "Logika",
+        "subflows": ""
       },
       "editFullscreen": "Dodaj/usuń z listy",
       "hidePlaceholders": "Ukryj symbole zastępcze",
@@ -4233,7 +4353,8 @@
           "valueLabel": "Wartość",
           "useAsHintPrefix": "Użyj jako:",
           "botIdLabel": "ID bota",
-          "channelPasswordExamplePlaceholder": "hasło lub {{temp.channelPassword}}"
+          "channelPasswordExamplePlaceholder": "hasło lub {{temp.channelPassword}}",
+          "secretHint": "Tajne klucze: {{example}} w adresie, nagłówkach lub treści; wysyłane wyłącznie do hostów, na które zezwala dany tajny klucz, nigdy nie są pokazywane w logach."
         },
         "triggerEvent": {
           "eventNameLabel": "Nazwa zdarzenia",
@@ -4398,12 +4519,30 @@
           "expressionLabel": "Wyrażenie",
           "expressionHint": "Prawda → sygnał wyjściowy zielony, Fałsz → sygnał wyjściowy czerwony"
         },
+        "retry": {
+          "label": "Ponów przy błędach tymczasowych",
+          "off": "Wyłączone (jedna próba)",
+          "attempts": "Maksymalnie {{count}} prób",
+          "hint": "Ponawia akcję tylko po błędzie, który może ustąpić samoistnie: brak połączenia, przekroczenie limitu czasu, zajęty serwer (HTTP 408/429/502/503/504) lub limit floodu poleceń TeamSpeak. Odczekuje kolejno 2 s, 4 s, 8 s i 16 s między próbami. Brak uprawnień, nieistniejący klient lub kanał, ban (3329) oraz błędny parametr powodują natychmiastowe niepowodzenie. Po ostatniej próbie akcja kończy się błędem jak zwykle (przechodzi na wyjście błędu, jeśli jest podłączone; w przeciwnym razie działanie zostaje przerwane); zmienna temp.attempts przechowuje liczbę wykonanych prób. Żądanie, które przekroczyło limit czasu, mogło mimo to dotrzeć do celu. Oczekiwanie nie przetrwa ponownego uruchomienia backendu."
+        },
+        "switch": {
+          "caseLabel": "Przypadek {{n}} (wyrażenie)",
+          "addCase": "Dodaj przypadek",
+          "removeCase": "Usuń przypadek {{n}}",
+          "hint": "Sprawdza przypadki od góry do dołu i kontynuuje na wyjściu pierwszego prawdziwego (case_1, case_2, ...); jeśli żaden nie jest prawdziwy, przechodzi na wyjście else. Wyrażenia działają tak samo jak w węźle Warunek (Condition); wyrażenie zakończone błędem jest traktowane jako fałszywe. Od 2 do 10 przypadków."
+        },
         "rateLimit": {
           "keyLabel": "Liczba na (opcjonalnie)",
           "keyHint": "Zmienna określająca, kogo dotyczy limit, np. {{event.invokeruid}} dla nadawcy wiadomości na czacie lub {{event.clid}}. Puste pole: jeden wspólny licznik dla wszystkich.",
           "limitLabel": "Maksymalnie",
           "windowLabel": "W ciągu (sekund)",
           "hint": "prawda: w granicach limitu (przebieg jest uwzględniany); fałsz: powyżej limitu (nie jest uwzględniany). Maksymalnie 1000 na okno, okna trwające do 86 400 sekund. Liczenie odbywa się w pamięci: ponowne uruchomienie modułu zaplecza resetuje liczniki. Przebieg testowy wykorzystuje bieżące stany liczników, ale nie zwiększa ich wartości."
+        },
+        "debounce": {
+          "keyLabel": "Oddzielnie dla (opcjonalnie)",
+          "keyHint": "Zmienna rozróżniająca, czyje uruchomienia są scalane, np. {{event.clid}} dla każdego klienta. Puste: scalane są wszystkie uruchomienia tego węzła.",
+          "waitLabel": "Czas wyciszenia (sekundy)",
+          "hint": "Przepuszcza serię zdarzeń tylko raz: uruchomienie czeka w tym miejscu; jeśli w międzyczasie nadejdzie kolejne uruchomienie z tym samym kluczem, oczekujące kończy się (ukończone, scalone), a nowe czeka od nowa. Dalej przechodzi tylko ostatnie, z własnymi danymi zdarzenia, po upływie tej liczby sekund bez nowego uruchomienia; zmienna temp.debounceCount określa, ile uruchomień reprezentuje. Od 1 do 300 sekund. Aby zastosować czas odnowienia (reaguj na pierwsze zdarzenie, ignoruj resztę przez chwilę), użyj zamiast tego Limitu szybkości (Rate Limit) z opcją „Maksymalnie 1”. Przechowywane w pamięci: restart backendu przerywa oczekujące uruchomienie. Uruchomienie testowe nie czeka."
         },
         "loop": {
           "arrayVariableLabel": "Zmienna tablicowa",
@@ -4424,7 +4563,13 @@
           "appendOption": "Dopisz",
           "getOption": "Pobierz (wczytaj do temp.*)",
           "variableNameLabel": "Nazwa zmiennej",
-          "valueExpressionLabel": "Wartość (wyrażenie)"
+          "valueExpressionLabel": "Wartość (wyrażenie)",
+          "scopeLabel": "Zakres",
+          "scopeFlow": "Ten przepływ",
+          "scopeGlobal": "Globalny (wszystkie przepływy tego serwera wirtualnego)",
+          "scopeGlobalHint": "Współdzielona przez każdy przepływ na tym serwerze wirtualnym; odczytaj ją za pomocą {{example}}. Tworzona przy pierwszym zapisie; możesz ją podejrzeć i zmienić w sekcji Przepływy botów → Zmienne globalne.",
+          "typeHint": "Wartość niezgodna z wybranym typem zatrzymuje uruchomienie lub przechodzi do wyjścia błędu, jeśli jest ono podłączone. Typ „Tekst” akceptuje dowolną wartość, tak jak dotychczas.",
+          "typeHintGlobal": "Zmienna globalna zachowuje swój dotychczasowy typ (ustawiony na karcie „Zmienne globalne”); ten typ ma zastosowanie wyłącznie wtedy, gdy ten zapis ją tworzy."
         },
         "actionGenerateCode": {
           "lengthLabel": "Długość",
@@ -4482,6 +4627,7 @@
           "listNameLabel": "Nazwa listy",
           "listNameHintPrefix": "Zachowywana po ponownym uruchomieniu. Sprawdź przynależność w innym miejscu za pomocą: contains(var.",
           "listNameHintSuffix": ", ...)",
+          "listNameHintGlobal": "Współdzielona przez każdy przepływ na tym serwerze wirtualnym. Przynależność w innym miejscu sprawdzisz za pomocą: contains(global.{{name}}, ...)",
           "addOption": "Dodaj",
           "removeOption": "Usuń"
         },
@@ -4510,9 +4656,40 @@
           "hoursHint": "Na przykład 0.5 lub -1, zmienne dozwolone.",
           "reasonLabel": "Powód",
           "reasonPlaceholder": "Udział w wydarzeniu"
+        },
+        "subflow": {
+          "paramsLabel": "",
+          "paramName": "",
+          "paramType": "",
+          "removeParam": "",
+          "addParam": "",
+          "startHint": "",
+          "exitName": "",
+          "defaultExit": "",
+          "valuesLabel": "",
+          "valueName": "",
+          "valueValue": "",
+          "removeValue": "",
+          "addValue": "",
+          "exitHint": "",
+          "subflowLabel": "",
+          "choose": "",
+          "noneYet": "",
+          "storeAs": "",
+          "timeout": "",
+          "callHint": ""
         }
       },
       "paletteButton": "Węzły",
+      "subflow": {
+        "callersApprovalRevoked": "",
+        "cycle": "",
+        "notFound": "",
+        "strip": "",
+        "calledBy": "",
+        "calledByNone": "",
+        "oneStart": ""
+      },
       "nodesCount_one": "{{count}} węzeł",
       "nodesCount_few": "{{count}} węzły",
       "nodesCount_many": "{{count}} węzłów",
@@ -5438,6 +5615,14 @@
     }
   },
   "components": {
+    "variableTypes": {
+      "label": "Typ",
+      "text": "Tekst",
+      "number": "Liczba",
+      "boolean": "Tak/Nie",
+      "list": "Lista",
+      "json": "JSON"
+    },
     "live": {
       "openSettings": "Ustawienia → Transmisja strumieniowa",
       "thumbnailAlt": "Podgląd transmisji na żywo",
@@ -5542,7 +5727,12 @@
         "webquery": "polecenie WebQuery",
         "rank-list": "lista rang",
         "support-queue": "kolejka wsparcia"
-      }
+      },
+      "secretMapTitle": "Tajne klucze używane przez ten szablon",
+      "secretMapHint": "Przypisz każdy z nich do tajnego klucza tego serwera wirtualnego. Pozostawienie któregokolwiek bez przypisania utrzyma przepływ wyłączony, dopóki nie powstanie tajny klucz o tej nazwie.",
+      "secretNotAssigned": "Nie przypisano",
+      "secretsUnassigned": "Jeszcze nie przypisano: {{names}}. Przepływ będzie można włączyć, gdy te tajne klucze zostaną utworzone na karcie Tajne klucze.",
+      "exportSubflowsLater": ""
     },
     "onlineCountFilter": {
       "title": {
@@ -5921,6 +6111,10 @@
         "name": {
           "desc": "Odczytaj zmienną według nazwy",
           "example": "Licznik: {{var.visit_count}}"
+        },
+        "global": {
+          "desc": "Odczytaj zmienną globalną współdzieloną przez każdy przepływ tego serwera wirtualnego (węzeł Zmienna z zakresem „Globalny”)",
+          "example": "Licznik połączeń współdzielony przez kilka przepływów: global.joins_today"
         },
         "h1": "Akcje dla zmiennych",
         "actionSet": "<0>Ustaw</0> — Ustaw zmienną na stałą wartość lub szablon",

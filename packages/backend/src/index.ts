@@ -29,6 +29,10 @@ import { loadWebhookSettings } from './utils/webhook-settings.js';
 import { TsLoginJournal } from './ts-client/ts-login-journal.js';
 import { RaidProtectionService } from './utils/raid-protection.js';
 import { RankSystemService } from './utils/rank-system.js';
+import { TelegramBot } from './telegram/bot.js';
+import { TelegramLinkCodes } from './telegram/link-codes.js';
+import { TelegramChat } from './telegram/chat.js';
+import { TelegramActions } from './telegram/actions.js';
 import { GeoIpService } from './utils/geoip.js';
 import { canonicalAddress, clientIpOfUpgrade, IpBanService } from './utils/ip-bans.js';
 import { TsBanLookup } from './utils/ts-ip-ban.js';
@@ -253,6 +257,13 @@ async function main() {
   // The connection journal's TeamSpeak side. Also not awaited: its first pass asks every connection.
   void tsLoginJournal.start();
   await rankSystem.start();
+  // The Telegram bot (issue #506), if switched on. Not awaited beyond reading its settings: it talks to Telegram in its own loop.
+  const telegramCodes = new TelegramLinkCodes();
+  const telegramChat = new TelegramChat(prisma, new TelegramActions(prisma, connectionPool));
+  const telegramBot = new TelegramBot({ prisma, codes: telegramCodes, chat: telegramChat });
+  app.locals.telegramCodes = telegramCodes;
+  app.locals.telegramBot = telegramBot;
+  await telegramBot.start();
 
   server.listen(config.port, () => {
     console.log(`[TS6 WebUI] Backend running on http://localhost:${config.port}`);
@@ -271,6 +282,7 @@ async function main() {
     await tsLoginJournal.destroy();
     await raid.stop();
     await rankSystem.stop();
+    await telegramBot.stop();
     geoIp.destroy();
     await ipBans.destroy();
     await voiceBotManager.stopAll();

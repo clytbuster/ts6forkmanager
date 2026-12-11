@@ -1,4 +1,4 @@
-import { Server, Lock, Palette, Users, UserCog, Film, Video, Globe, Bug, Timer, ShieldCheck, RefreshCw, type LucideIcon } from 'lucide-react';
+import { Server, Lock, Palette, Users, UserCog, Film, Video, Globe, Bug, Timer, ShieldCheck, RefreshCw, Send, type LucideIcon } from 'lucide-react';
 
 export interface SettingsTab {
   /** The `?tab=` value in the address. */
@@ -24,6 +24,7 @@ const SETTINGS_TABS: SettingsTab[] = [
   { value: 'debug', labelKey: 'pages.settings.tabs.debug', icon: Bug, adminOnly: true },
   { value: 'restart', labelKey: 'pages.settings.tabs.restart', icon: Timer, adminOnly: true },
   { value: 'sso', labelKey: 'pages.settings.tabs.sso', icon: ShieldCheck, adminOnly: true },
+  { value: 'telegram', labelKey: 'pages.settings.tabs.telegram', icon: Send, adminOnly: true },
   { value: 'update-status', labelKey: 'pages.settings.tabs.updateStatus', icon: RefreshCw, adminOnly: true },
 ];
 

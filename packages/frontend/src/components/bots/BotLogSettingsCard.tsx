@@ -39,20 +39,21 @@ export function BotLogSettingsCard() {
 
   const active: BotLogSettings = draft ?? {
     retentionDays: data.retentionDays, maxRows: data.maxRows, maxConcurrentPerFlow: data.maxConcurrentPerFlow,
-    maxRuntimeMinutes: data.maxRuntimeMinutes, recordingPollSeconds: data.recordingPollSeconds,
+    maxRuntimeMinutes: data.maxRuntimeMinutes, recordingPollSeconds: data.recordingPollSeconds, flowVersionsKept: data.flowVersionsKept,
   };
-  const { retentionMin, retentionMax, maxRowsMin, maxRowsMax, maxConcurrentMin, maxConcurrentMax, maxRuntimeMin, maxRuntimeMax, recordingPollMin, recordingPollMax } = data.bounds;
+  const { retentionMin, retentionMax, maxRowsMin, maxRowsMax, maxConcurrentMin, maxConcurrentMax, maxRuntimeMin, maxRuntimeMax, recordingPollMin, recordingPollMax, flowVersionsKeptMin, flowVersionsKeptMax } = data.bounds;
   const valid =
     Number.isInteger(active.retentionDays) && active.retentionDays >= retentionMin && active.retentionDays <= retentionMax &&
     Number.isInteger(active.maxRows) && active.maxRows >= maxRowsMin && active.maxRows <= maxRowsMax &&
     Number.isInteger(active.maxConcurrentPerFlow) &&
     active.maxConcurrentPerFlow >= maxConcurrentMin && active.maxConcurrentPerFlow <= maxConcurrentMax &&
     Number.isInteger(active.maxRuntimeMinutes) && active.maxRuntimeMinutes >= maxRuntimeMin && active.maxRuntimeMinutes <= maxRuntimeMax &&
-    Number.isInteger(active.recordingPollSeconds) && active.recordingPollSeconds >= recordingPollMin && active.recordingPollSeconds <= recordingPollMax;
+    Number.isInteger(active.recordingPollSeconds) && active.recordingPollSeconds >= recordingPollMin && active.recordingPollSeconds <= recordingPollMax &&
+    Number.isInteger(active.flowVersionsKept) && active.flowVersionsKept >= flowVersionsKeptMin && active.flowVersionsKept <= flowVersionsKeptMax;
   const matchesDefaults =
     active.retentionDays === data.defaults.retentionDays && active.maxRows === data.defaults.maxRows &&
     active.maxConcurrentPerFlow === data.defaults.maxConcurrentPerFlow && active.maxRuntimeMinutes === data.defaults.maxRuntimeMinutes &&
-    active.recordingPollSeconds === data.defaults.recordingPollSeconds;
+    active.recordingPollSeconds === data.defaults.recordingPollSeconds && active.flowVersionsKept === data.defaults.flowVersionsKept;
 
   return (
     <Card className="card-hero">
@@ -137,6 +138,21 @@ export function BotLogSettingsCard() {
             />
             <p className="text-[11px] text-muted-foreground">
               {t('pages.botList.retention.recordingPollHint', { min: recordingPollMin, max: recordingPollMax })}
+            </p>
+          </div>
+
+          <div className="space-y-2">
+            <Label className="text-xs" htmlFor="bot-flow-versions-kept">{t('pages.botList.retention.versionsKeptLabel')}</Label>
+            <Input
+              id="bot-flow-versions-kept"
+              type="number"
+              min={flowVersionsKeptMin}
+              max={flowVersionsKeptMax}
+              value={active.flowVersionsKept}
+              onChange={(e) => setDraft({ ...active, flowVersionsKept: Number(e.target.value) })}
+            />
+            <p className="text-[11px] text-muted-foreground">
+              {t('pages.botList.retention.versionsKeptHint', { min: flowVersionsKeptMin, max: flowVersionsKeptMax })}
             </p>
           </div>
         </div>

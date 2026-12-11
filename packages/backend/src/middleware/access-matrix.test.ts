@@ -394,6 +394,20 @@ test('a custom role never gains an escalating permission, even when stored with 
   assert.notDeepEqual(differences(await columnOf(102, 'viewer'), yardstick), []);
 });
 
+test('the secrets of bot flows: a custom role never reaches them, a fixed role only once the admin gives it the right', async () => {
+  const routes = ['GET', 'POST'].map((m) => `${m} /api/servers/:configId/vs/:sid/bot-secrets`);
+  await setUpRoles([{ role: 'bot-operator', permissions: [...ROLE_PERMISSIONS['bot-operator'], 'secrets.manage'] }], [{ id: 9, permissions: [...USER_PERMISSIONS] }]);
+  const custom = await columnOf(103, 'custom:9');
+  const given = await columnOf(104, 'bot-operator');
+  for (const r of routes) {
+    assert.equal(custom[r], '403', `${r} reached by a custom role`);
+    assert.notEqual(given[r], '403', `${r} refused although the fixed role has secrets.manage`);
+  }
+  await setUpRoles([], []);
+  const plain = await columnOf(104, 'bot-operator');
+  for (const r of routes) assert.equal(plain[r], '403', `${r} reached by a default bot operator`);
+});
+
 test('a changed fixed role answers like its new permissions, and a reset brings the defaults back', async () => {
   await setUpRoles([{ role: 'viewer', permissions: [...ROLE_PERMISSIONS.moderator] }], []);
   assert.deepEqual(differences(await columnOf(103, 'viewer'), fixedColumn('moderator')), []);

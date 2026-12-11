@@ -13,6 +13,7 @@ import { ScrollArea } from '@/components/ui/scroll-area';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
 import { cn } from '@/lib/utils';
+import { secretErrorMessage } from './BotSecretsCard';
 
 interface EditorNode { id: string; type: string; label: string; config: Record<string, any> }
 
@@ -28,6 +29,8 @@ function eventFields(trigger: EditorNode): TSEventFields | undefined {
 
 /** The sample fields a trigger starts with: the main fields its event carries, plus its own filters. */
 function defaultRows(trigger: EditorNode): Row[] {
+  // A subflow is tested with its parameters as the sample.
+  if (trigger.type === 'subflow_start') return (trigger.config.params ?? []).map((p: { name: string }) => ({ key: p.name, value: '' }));
   const rows: Row[] = (eventFields(trigger)?.main ?? []).map((key) => ({ key, value: key === 'client_type' ? '0' : '' }));
   if (trigger.type === 'trigger_command') {
     const cmd = String(trigger.config.command || '');
@@ -43,7 +46,7 @@ function defaultRows(trigger: EditorNode): Row[] {
   return rows;
 }
 
-const TRIGGER_TYPE: Record<string, string> = { trigger_event: 'event', trigger_command: 'command', trigger_webhook: 'webhook', trigger_cron: 'cron', trigger_support: 'support', trigger_recording: 'recording' };
+const TRIGGER_TYPE: Record<string, string> = { trigger_event: 'event', trigger_command: 'command', trigger_webhook: 'webhook', trigger_cron: 'cron', trigger_support: 'support', trigger_recording: 'recording', subflow_start: 'subflow' };
 
 /** The webhook secret, if a stored run still has it in its query, is never shown. */
 function withoutSecret(queryJson: string): string {
@@ -80,6 +83,9 @@ function EffectLine({ effect, t }: { effect: FlowTestEffect; t: TFunction }) {
           {Object.keys(effect.headers).length > 0 && <p className="break-all font-mono-data text-[10px] text-muted-foreground">{paramText(effect.headers)}</p>}
           {effect.body && <p className="whitespace-pre-wrap break-all font-mono-data text-[10px] text-muted-foreground">{effect.body}</p>}
           {effect.blocked && <p className="text-destructive">{t('pages.botEditor.test.effect.blocked', { reason: effect.blocked })}</p>}
+          {effect.mock && !effect.blocked && (
+            <p className="text-sky-300">{t(`pages.botEditor.test.effect.mock.${effect.mock.kind}`, { status: effect.mock.status })}</p>
+          )}
         </div>
       );
     case 'voice':
@@ -156,7 +162,8 @@ export function TestPanel({ botId, nodes, edges, template, onClose, onPick, onRe
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [trigger?.id]);
 
-  const show = (r: FlowTestReport | null) => { setReport(r); onResult(r); };
+  // The canvas marks the tested flow's own path; a called subflow's steps belong to another graph.
+  const show = (r: FlowTestReport | null) => { setReport(r); onResult(r && { ...r, steps: r.steps.filter((st) => !st.subflow) }); };
 
   const fromLast = useMutation({
     mutationFn: () => botsApi.executions(botId),
@@ -177,7 +184,7 @@ export function TestPanel({ botId, nodes, edges, template, onClose, onPick, onRe
       }
       setNotice(t('pages.botEditor.test.fromLastDone', { id: last.id }));
     },
-    onError: (err: any) => setNotice(t('pages.botEditor.test.failedRequest', { error: err?.response?.data?.error || err.message })),
+    onError: (err: any) => setNotice(t('pages.botEditor.test.failedRequest', { error: secretErrorMessage(t, err) || err?.response?.data?.error || err.message })),
   });
 
   const run = useMutation({
@@ -196,7 +203,7 @@ export function TestPanel({ botId, nodes, edges, template, onClose, onPick, onRe
     onSuccess: show,
     onError: (err: any) => {
       show(null);
-      setNotice(err instanceof SyntaxError ? t('pages.botEditor.test.invalidJson') : t('pages.botEditor.test.failedRequest', { error: err?.response?.data?.error || err.message }));
+      setNotice(err instanceof SyntaxError ? t('pages.botEditor.test.invalidJson') : t('pages.botEditor.test.failedRequest', { error: secretErrorMessage(t, err) || err?.response?.data?.error || err.message }));
     },
   });
 
@@ -253,7 +260,7 @@ export function TestPanel({ botId, nodes, edges, template, onClose, onPick, onRe
               <div className="space-y-1.5">
                 <div className="flex items-center justify-between gap-2">
                   <Label className="text-xs">{t('pages.botEditor.test.sample')}</Label>
-                  {type !== 'cron' && (
+                  {type !== 'cron' && type !== 'subflow' && (
                     <Button type="button" variant="ghost" size="sm" className="h-6 px-1.5 text-[11px]" onClick={() => fromLast.mutate()} disabled={fromLast.isPending}>
                       <History className="mr-1 h-3 w-3" /> {t('pages.botEditor.test.fromLast')}
                     </Button>
@@ -262,7 +269,7 @@ export function TestPanel({ botId, nodes, edges, template, onClose, onPick, onRe
 
                 {type === 'cron' && <p className="text-muted-foreground">{t('pages.botEditor.test.cronNoData')}</p>}
 
-                {(type === 'event' || type === 'command' || type === 'support' || type === 'recording') && (
+                {(type === 'event' || type === 'command' || type === 'support' || type === 'recording' || type === 'subflow') && (
                   <div className="space-y-1">
                     {rows.map((row, i) => (
                       <div key={i} className="flex items-center gap-1">
@@ -410,10 +417,10 @@ function TestReport({ report, nodes, writes, empty, onPick, forced, onForce, bus
               {report.steps.map((s, i) => {
                 const problem = stepProblem(s);
                 return (
-                  <li key={i} className={cn('rounded-md border', problem === 'error' ? 'border-destructive/50' : problem === 'warning' ? 'border-amber-500/50' : 'border-border')}>
+                  <li key={i} style={s.depth ? { marginLeft: s.depth * 12 } : undefined} className={cn('rounded-md border', problem === 'error' ? 'border-destructive/50' : problem === 'warning' ? 'border-amber-500/50' : 'border-border')}>
                     <button
                       type="button"
-                      onClick={() => onPick(s.nodeId)}
+                      onClick={() => { if (!s.subflow) onPick(s.nodeId); }}
                       title={t('pages.botEditor.test.stepTitle', { label: s.label })}
                       className="flex w-full items-center gap-1.5 rounded-md px-2 py-1.5 text-left transition-colors hover:bg-muted/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                     >
@@ -421,20 +428,26 @@ function TestReport({ report, nodes, writes, empty, onPick, forced, onForce, bus
                       {problem === 'error' && <XCircle className="h-3 w-3 shrink-0 text-destructive" aria-hidden />}
                       {problem === 'warning' && <AlertTriangle className="h-3 w-3 shrink-0 text-amber-400" aria-hidden />}
                       <span className="min-w-0 flex-1 truncate font-medium">{s.label || s.nodeId}</span>
+                      {s.subflow && (
+                        <span className={cn(badgeVariants({ variant: 'outline' }), 'max-w-[40%] truncate px-1 py-0 text-[9px]')} title={t('pages.botEditor.test.inSubflow', { name: s.subflow })}>
+                          {t('pages.botEditor.test.inSubflow', { name: s.subflow })}
+                        </span>
+                      )}
                       {s.iteration !== undefined && (
                         <span className={cn(badgeVariants({ variant: 'outline' }), 'px-1 py-0 text-[9px]')}>{t('pages.botEditor.test.iteration', { n: s.iteration + 1 })}</span>
                       )}
                       {s.branch && (
-                        <span className={cn(badgeVariants({ variant: s.branch === 'true' || s.branch.startsWith('case_') ? 'success' : s.branch === 'false' || s.branch === 'else' ? 'secondary' : 'warning' }), 'px-1 py-0 text-[9px]')}>
-                          {s.branch.startsWith('case_') ? t('pages.botEditor.test.branch.case', { n: s.branch.slice(5) }) : t(`pages.botEditor.test.branch.${s.branch}`)}
+                        <span className={cn(badgeVariants({ variant: s.exit !== undefined || s.branch === 'true' || s.branch.startsWith('case_') ? 'success' : s.branch === 'false' || s.branch === 'else' ? 'secondary' : 'warning' }), 'px-1 py-0 text-[9px]')}>
+                          {s.exit !== undefined ? t('pages.botEditor.test.branch.exit', { name: s.exit })
+                            : s.branch.startsWith('case_') ? t('pages.botEditor.test.branch.case', { n: s.branch.slice(5) }) : t(`pages.botEditor.test.branch.${s.branch}`)}
                         </span>
                       )}
                       {s.forced && <span className={cn(badgeVariants({ variant: 'outline' }), 'border-sky-500/50 px-1 py-0 text-[9px] text-sky-300')}>{t('pages.botEditor.test.forced')}</span>}
                     </button>
-                    {(s.nodeType === 'condition' || s.nodeType === 'switch' || s.error || s.placeholders.length > 0 || s.effects.length > 0 || s.logs.some((l) => s.nodeType === 'log' || l.level !== 'info')) && (
+                    {(s.nodeType === 'condition' || s.nodeType === 'switch' || s.error || s.placeholders.length > 0 || s.effects.length > 0 || s.logs.some((l) => s.nodeType === 'log' || s.nodeType === 'subflowExit' || l.level !== 'info')) && (
                       <div className="space-y-1 px-2 pb-1.5">
                         {s.conditionError && <p className="text-[11px] text-destructive">{t('pages.botEditor.test.conditionError', { error: s.conditionError })}</p>}
-                        {s.nodeType === 'condition' && (
+                        {s.nodeType === 'condition' && !s.subflow && (
                           <div className="flex flex-wrap gap-1">
                             {/* A condition inside a loop runs several times; forcing it applies to every run. */}
                             {s.branch !== 'true' && (
@@ -454,7 +467,7 @@ function TestReport({ report, nodes, writes, empty, onPick, forced, onForce, bus
                             )}
                           </div>
                         )}
-                        {s.nodeType === 'switch' && (() => {
+                        {s.nodeType === 'switch' && !s.subflow && (() => {
                           const cases = nodes.find((n) => n.id === s.nodeId)?.config.cases;
                           const count = Array.isArray(cases) && cases.length > 0 ? cases.length : 2;
                           const outputs = [...Array.from({ length: count }, (_, i) => `case_${i + 1}`), 'else'];
@@ -484,7 +497,7 @@ function TestReport({ report, nodes, writes, empty, onPick, forced, onForce, bus
                             {s.effects.map((e, j) => <EffectLine key={j} effect={e} t={t} />)}
                           </div>
                         )}
-                        {s.logs.filter((l) => s.nodeType === 'log' || l.level !== 'info').map((l, j) => (
+                        {s.logs.filter((l) => s.nodeType === 'log' || s.nodeType === 'subflowExit' || l.level !== 'info').map((l, j) => (
                           <p key={j} className={cn('break-words text-[11px]', l.level === 'error' ? 'text-destructive' : l.level === 'warn' ? 'text-amber-400' : '')}>{l.message}</p>
                         ))}
                       </div>

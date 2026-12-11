@@ -3,8 +3,12 @@ import { requirePermission, requireRole } from '../middleware/rbac.js';
 import { AppError } from '../middleware/error-handler.js';
 import { grantCovers, grantOf, type Grant } from '../utils/vs-access.js';
 import { flowLogicKey, withStoredImport } from '../utils/flow-approval.js';
+import { assertSubflowCalls, calledSubflowIds, callersOf, loadCallGraph, reachableSubflows, type CallGraphFlow } from '../utils/subflows.js';
+import { assertSecretFields, assertSecretsExist, missingSecrets } from '../utils/bot-secrets.js';
+import { flowVersionsKept, recordFlowVersion } from '../utils/flow-versions.js';
 import {
-  FLOW_TEST_MAX_FLOW_BYTES, FLOW_TEST_MAX_FORCED, flowToTemplate, flowTemplateUpdate, flowTemplateWarnings, parseFlowTemplate, templateToFlowData,
+  FLOW_VERSION_NOTE_MAX,
+  FLOW_TEST_MAX_FLOW_BYTES, FLOW_TEST_MAX_FORCED, flowToTemplate, renameFlowSecrets, SECRET_NAME_PATTERN, flowTemplateUpdate, flowTemplateWarnings, parseFlowTemplate, templateNodes, templateToFlowData,
   type FlowTemplateFile, type FlowTemplateUpdate, type ImportedTemplateRef,
 } from '@ts6/common';
 
@@ -26,6 +30,11 @@ export function reallyDeletingNodes(flowData: any): string[] {
     const dryRun = n.type === 'action' ? n.data?.dryRun : n.config?.dryRun;
     return (type === 'inactiveChannels' || type === 'inactiveClients') && (dryRun === false || dryRun === 'false');
   }).map((n: any) => String(n.id));
+}
+
+/** The really deleting nodes a run of this flow can reach: its own, and those of the subflows it calls (as <subflow id>:<node id>). */
+function deletingNodes(flowData: any, graph: Map<number, CallGraphFlow>): string[] {
+  return [...reallyDeletingNodes(flowData), ...reachableSubflows(graph, calledSubflowIds(flowData)).flatMap((s) => reallyDeletingNodes(s.flowData).map((id) => `${s.id}:${id}`))];
 }
 
 const confirmDeletesError = () =>
@@ -75,7 +84,7 @@ botRoutes.get('/', async (req: Request, res: Response, next) => {
     res.json(bots.map((b: any) => ({
       id: b.id, name: b.name, description: b.description,
       serverConfigId: b.serverConfigId, virtualServerId: b.virtualServerId,
-      enabled: b.enabled, createdAt: b.createdAt, updatedAt: b.updatedAt,
+      enabled: b.enabled, kind: b.kind, version: b.version, createdAt: b.createdAt, updatedAt: b.updatedAt,
       imported: isImported(b.flowData), approvedAt: b.approvedAt, approvedBy: b.approvedBy,
       executionCount: b._count.executions,
       droppedLast24h: dropped.get(b.id) || 0,
@@ -94,9 +103,14 @@ botRoutes.get('/:botId', requirePermission('bots.manage'), async (req: Request, 
     const bot = await prisma.botFlow.findUnique({ where: { id: parseInt(String(req.params.botId)) } });
     if (!bot) throw new AppError(404, 'Bot flow not found');
     await assertServerAccess(req, prisma, bot.serverConfigId, bot.virtualServerId);
+    // A subflow says which flows use it (his "Aufgerufen von").
+    const calledBy = bot.kind === 'subflow'
+      ? callersOf(await loadCallGraph(prisma, bot.serverConfigId, bot.virtualServerId), bot.id).map((f) => ({ id: f.id, name: f.name, kind: f.kind }))
+      : undefined;
     res.json({
       ...bot,
       flowData: JSON.parse(bot.flowData),
+      ...(calledBy && { calledBy }),
     });
   } catch (err) { next(err); }
 });
@@ -104,7 +118,8 @@ botRoutes.get('/:botId', requirePermission('bots.manage'), async (req: Request, 
 botRoutes.post('/', requirePermission('bots.manage'), async (req: Request, res: Response, next) => {
   try {
     const prisma = req.app.locals.prisma;
-    const { name, description, serverConfigId, virtualServerId, flowData } = req.body;
+    const { name, description, serverConfigId, virtualServerId, flowData, kind } = req.body;
+    if (kind !== undefined && kind !== 'flow' && kind !== 'subflow') throw new AppError(400, 'kind must be flow or subflow');
 
     const parsedConfigId = parseInt(serverConfigId);
     if (!name || isNaN(parsedConfigId)) {
@@ -118,21 +133,33 @@ botRoutes.post('/', requirePermission('bots.manage'), async (req: Request, res: 
     if (!serverConfig) {
       return res.status(400).json({ error: `Server config ${parsedConfigId} does not exist` });
     }
+    if (flowData) {
+      assertSecretFields(flowData);
+      assertSubflowCalls(await loadCallGraph(prisma, parsedConfigId, parsedSid), null, flowData);
+    }
 
     const bot = await prisma.botFlow.create({
       data: {
         name, description,
+        kind: kind ?? 'flow',
         serverConfigId: parsedConfigId,
         virtualServerId: parsedSid,
         // Only the import route marks a flow as imported.
         flowData: flowData ? JSON.stringify(withStoredImport(flowData, null)) : '{"nodes":[],"edges":[]}',
       },
     });
+    await recordFlowVersion(prisma, await flowVersionsKept(prisma), bot.id, bot.flowData, { createdBy: req.user!.username, source: 'create' });
     res.status(201).json({ id: bot.id, name: bot.name });
   } catch (err) { next(err); }
 });
 
-botRoutes.put('/:botId', requirePermission('bots.manage'), async (req: Request, res: Response, next) => {
+botRoutes.put('/:botId', requirePermission('bots.manage'), (req: Request, res: Response, next) => updateFlow(req, res, next));
+
+/**
+ * Saves a flow (PUT /:botId) or puts an older version back (restore, #48 - with every check a save has:
+ * subflow calls, confirming deletes, secrets, approval). A changed flowData is kept as a new version.
+ */
+async function updateFlow(req: Request, res: Response, next: (err?: unknown) => void, restore?: { versionId: number }) {
   try {
     const prisma = req.app.locals.prisma;
     const botId = parseInt(String(req.params.botId));
@@ -143,38 +170,133 @@ botRoutes.put('/:botId', requirePermission('bots.manage'), async (req: Request, 
     const data: any = {};
     if (req.body.name !== undefined) data.name = req.body.name;
     if (req.body.description !== undefined) data.description = req.body.description;
+    const isAdmin = req.user!.role === 'admin';
+    const isSubflow = existing.kind === 'subflow';
+    const stored = JSON.parse(existing.flowData);
     // The import mark stays as stored; an approved imported flow whose behaviour a non-admin changes needs an
     // admin again, so a running one is switched off (his decision 5).
     let approvalRevoked = false;
+    let next = stored;
     if (req.body.flowData !== undefined) {
-      const stored = JSON.parse(existing.flowData);
-      const next = withStoredImport(req.body.flowData ?? {}, stored);
+      assertSecretFields(req.body.flowData);
+      next = withStoredImport(req.body.flowData ?? {}, stored);
       data.flowData = JSON.stringify(next);
-      if (next.imported && existing.approvedAt && req.user!.role !== 'admin' && flowLogicKey(next) !== flowLogicKey(stored)) {
+      if (next.imported && existing.approvedAt && !isAdmin && flowLogicKey(next) !== flowLogicKey(stored)) {
         Object.assign(data, { approvedAt: null, approvedBy: null, enabled: false });
         approvalRevoked = true;
       }
-      // A running flow that starts deleting for real is like switching it on: confirmed once.
-      const newlyDeleting = reallyDeletingNodes(next).some((id) => !reallyDeletingNodes(stored).includes(id));
-      if (existing.enabled && !approvalRevoked && newlyDeleting && req.body.confirmDeletes !== true) throw confirmDeletesError();
     }
     if (req.body.serverConfigId !== undefined) data.serverConfigId = parseInt(req.body.serverConfigId);
     if (req.body.virtualServerId !== undefined) data.virtualServerId = parseInt(req.body.virtualServerId);
-    if (data.serverConfigId !== undefined || data.virtualServerId !== undefined) {
+    const configId = data.serverConfigId ?? existing.serverConfigId;
+    const sid = data.virtualServerId ?? existing.virtualServerId;
+    const moved = configId !== existing.serverConfigId || sid !== existing.virtualServerId;
+    if (moved) {
       // Moving it: they need access to where it goes, too.
-      await assertServerAccess(req, prisma, data.serverConfigId ?? existing.serverConfigId, data.virtualServerId ?? existing.virtualServerId);
+      await assertServerAccess(req, prisma, configId, sid);
+    }
+
+    // Subflows (#41): the calls stay on this virtual server and never circle; a used subflow stays where its callers are.
+    const graph = await loadCallGraph(prisma, configId, sid);
+    if (data.flowData !== undefined || moved) assertSubflowCalls(graph, botId, next);
+    const callers = isSubflow ? callersOf(moved ? await loadCallGraph(prisma, existing.serverConfigId, existing.virtualServerId) : graph, botId) : [];
+    if (moved && callers.length) {
+      throw new AppError(409, `This subflow is used by ${callers.map((c) => `'${c.name}'`).join(', ')} and cannot move to another virtual server`, undefined, 'SUBFLOW_IN_USE');
+    }
+    const logicChanged = data.flowData !== undefined && flowLogicKey(next) !== flowLogicKey(stored);
+    if (logicChanged) data.version = existing.version + 1;
+    // What runs when this flow runs: the flow itself, or for a subflow each switched-on flow that uses it.
+    const enabledCallers = callers.filter((c) => c.enabled);
+    const runs = isSubflow ? enabledCallers.length > 0 : existing.enabled && !approvalRevoked;
+    if (data.flowData !== undefined && runs) {
+      // A running flow that starts deleting for real (itself or through a subflow) is like switching it on: confirmed once.
+      const before = deletingNodes(stored, graph);
+      if (deletingNodes(next, graph).some((id) => !before.includes(id)) && req.body.confirmDeletes !== true) throw confirmDeletesError();
+    }
+    // A flow that stays switched on must find every secret it (and every subflow it calls) names where it will run.
+    if (runs && (data.flowData !== undefined || moved)) {
+      for (const flowData of [next, ...reachableSubflows(graph, calledSubflowIds(next)).map((s) => s.flowData)]) {
+        await assertSecretsExist(prisma, configId, sid, flowData);
+      }
     }
 
     const bot = await prisma.botFlow.update({
       where: { id: botId },
       data,
     });
+    const versionId = data.flowData === undefined ? null : await recordFlowVersion(
+      prisma, await flowVersionsKept(prisma), botId, bot.flowData,
+      { createdBy: req.user!.username, source: restore ? 'restore' : 'save', ...(restore && { restoredFrom: restore.versionId }) },
+    );
 
     // Notify bot engine of flow update
     const botEngine = req.app.locals.botEngine;
     if (botEngine) await (approvalRevoked ? botEngine.disableFlow(botId) : botEngine.reloadFlow(botId));
 
-    res.json({ id: bot.id, name: bot.name, ...(approvalRevoked ? { approvalRevoked: true } : {}) });
+    // A non-admin changed what a subflow does: every approved imported flow using it needs an admin again (his decision 5).
+    const revoked = isSubflow && logicChanged && !isAdmin ? callers.filter((c) => c.flowData?.imported && c.approvedAt) : [];
+    for (const c of revoked) {
+      await prisma.botFlow.update({ where: { id: c.id }, data: { approvedAt: null, approvedBy: null, enabled: false } });
+      if (botEngine) await botEngine.disableFlow(c.id);
+    }
+
+    res.json({
+      id: bot.id, name: bot.name, version: bot.version, versionId,
+      ...(approvalRevoked ? { approvalRevoked: true } : {}),
+      ...(revoked.length ? { callersApprovalRevoked: revoked.map((c) => c.name) } : {}),
+    });
+  } catch (err) { next(err); }
+}
+
+// --- Version history (#48) ---------------------------------------------------
+
+/** The flow (404 if gone, 403 without access) and, when asked for, one of its versions (404 if pruned or another flow's). */
+async function flowAndVersion(req: Request): Promise<{ bot: any; version: any }> {
+  const prisma = req.app.locals.prisma;
+  const bot = await prisma.botFlow.findUnique({ where: { id: parseInt(String(req.params.botId)) } });
+  if (!bot) throw new AppError(404, 'Bot flow not found');
+  await assertServerAccess(req, prisma, bot.serverConfigId, bot.virtualServerId);
+  if (req.params.versionId === undefined) return { bot, version: null };
+  const version = await prisma.botFlowVersion.findUnique({ where: { id: parseInt(String(req.params.versionId)) || 0 } });
+  if (!version || version.flowId !== bot.id) throw new AppError(404, 'Version not found');
+  return { bot, version };
+}
+
+const versionSummary = (v: any) => ({ id: v.id, createdAt: v.createdAt, createdBy: v.createdBy, source: v.source, restoredFrom: v.restoredFrom, note: v.note });
+
+// Newest first, without their flowData.
+botRoutes.get('/:botId/versions', requirePermission('bots.manage'), async (req: Request, res: Response, next) => {
+  try {
+    const { bot } = await flowAndVersion(req);
+    const rows = await req.app.locals.prisma.botFlowVersion.findMany({ where: { flowId: bot.id }, orderBy: { id: 'desc' } });
+    res.json(rows.map(versionSummary));
+  } catch (err) { next(err); }
+});
+
+botRoutes.get('/:botId/versions/:versionId', requirePermission('bots.manage'), async (req: Request, res: Response, next) => {
+  try {
+    const { version } = await flowAndVersion(req);
+    res.json({ ...versionSummary(version), flowData: JSON.parse(version.flowData) });
+  } catch (err) { next(err); }
+});
+
+// The note can be written after the save (his decision 6), empty clears it.
+botRoutes.patch('/:botId/versions/:versionId', requirePermission('bots.manage'), async (req: Request, res: Response, next) => {
+  try {
+    const { version } = await flowAndVersion(req);
+    const note = req.body?.note;
+    if (typeof note !== 'string' || note.length > FLOW_VERSION_NOTE_MAX) throw new AppError(400, `note must be a text of at most ${FLOW_VERSION_NOTE_MAX} characters`);
+    const row = await req.app.locals.prisma.botFlowVersion.update({ where: { id: version.id }, data: { note: note.trim() || null } });
+    res.json(versionSummary(row));
+  } catch (err) { next(err); }
+});
+
+// Puts an older state back as a new version; the newer versions stay.
+botRoutes.post('/:botId/versions/:versionId/restore', requirePermission('bots.manage'), async (req: Request, res: Response, next) => {
+  try {
+    const { version } = await flowAndVersion(req);
+    req.body = { flowData: JSON.parse(version.flowData), ...(req.body?.confirmDeletes === true && { confirmDeletes: true }) };
+    await updateFlow(req, res, next, { versionId: version.id });
   } catch (err) { next(err); }
 });
 
@@ -185,6 +307,10 @@ botRoutes.delete('/:botId', requirePermission('bots.manage'), async (req: Reques
     const existing = await prisma.botFlow.findUnique({ where: { id: botId } });
     if (!existing) throw new AppError(404, 'Bot flow not found');
     await assertServerAccess(req, prisma, existing.serverConfigId, existing.virtualServerId);
+    if (existing.kind === 'subflow') {
+      const callers = callersOf(await loadCallGraph(prisma, existing.serverConfigId, existing.virtualServerId), botId);
+      if (callers.length) throw new AppError(409, `This subflow is used by ${callers.map((c) => `'${c.name}'`).join(', ')}: remove those calls first`, undefined, 'SUBFLOW_IN_USE');
+    }
 
     // Disable in engine before deleting
     const botEngine = req.app.locals.botEngine;
@@ -205,12 +331,25 @@ botRoutes.post('/:botId/enable', requirePermission('bots.manage'), async (req: R
 
     // An imported flow is someone else's code: only an admin approves it, by switching it on (again after a
     // non-admin changed it). The approval lives in its own columns, never in flowData.
+    if (existing.kind === 'subflow') throw new AppError(400, 'A subflow is not switched on: it runs when a flow calls it', undefined, 'SUBFLOW_NOT_ENABLED');
     const imported: ImportedTemplateRef | undefined = JSON.parse(existing.flowData)?.imported;
     const approve = !!imported && !existing.approvedAt;
     if (approve && req.user!.role !== 'admin') {
       throw new AppError(403, 'An imported flow must be approved by an admin: an admin has to enable it', undefined, 'APPROVAL_REQUIRED');
     }
-    if (!existing.enabled && reallyDeletingNodes(JSON.parse(existing.flowData)).length && req.body?.confirmDeletes !== true) throw confirmDeletesError();
+    const flowData = JSON.parse(existing.flowData);
+    const graph = await loadCallGraph(prisma, existing.serverConfigId, existing.virtualServerId);
+    if (!existing.enabled && deletingNodes(flowData, graph).length && req.body?.confirmDeletes !== true) throw confirmDeletesError();
+    // Stays off until every secret it (and every subflow it calls) names exists on its virtual server (an import whose secrets are not assigned yet).
+    for (const f of [flowData, ...reachableSubflows(graph, calledSubflowIds(flowData)).map((sub) => sub.flowData)]) {
+      await assertSecretsExist(prisma, existing.serverConfigId, existing.virtualServerId, f);
+    }
+    // An imported subflow it calls runs only once an admin approved it (his decision 8).
+    const unapproved = reachableSubflows(graph, calledSubflowIds(flowData)).filter((sub) => sub.flowData?.imported && !sub.approvedAt);
+    if (unapproved.length) {
+      const names = unapproved.map((sub) => sub.name).join(', ');
+      throw new AppError(409, `These imported subflows need an admin's approval first: ${names}`, names, 'SUBFLOW_NOT_APPROVED');
+    }
     await prisma.botFlow.update({ where: { id: botId }, data: { enabled: true, ...(approve ? { approvedAt: new Date(), approvedBy: req.user!.username } : {}) } });
 
     // Enable in bot engine
@@ -218,6 +357,22 @@ botRoutes.post('/:botId/enable', requirePermission('bots.manage'), async (req: R
     if (botEngine) await botEngine.enableFlow(botId);
 
     res.json({ enabled: true });
+  } catch (err) { next(err); }
+});
+
+// An imported subflow is never switched on, so an admin approves it here (his decision 8); app.ts lists no
+// permission for this route, so only admins reach it. A flow is still approved by switching it on.
+botRoutes.post('/:botId/approve', requireRole('admin'), async (req: Request, res: Response, next) => {
+  try {
+    const prisma = req.app.locals.prisma;
+    const botId = parseInt(String(req.params.botId));
+    const existing = await prisma.botFlow.findUnique({ where: { id: botId } });
+    if (!existing) throw new AppError(404, 'Bot flow not found');
+    await assertServerAccess(req, prisma, existing.serverConfigId, existing.virtualServerId);
+    if (existing.kind !== 'subflow') throw new AppError(400, 'A flow is approved by switching it on', undefined, 'APPROVE_SUBFLOWS_ONLY');
+    if (!isImported(existing.flowData)) throw new AppError(400, 'Only an imported subflow needs an approval', undefined, 'APPROVE_SUBFLOWS_ONLY');
+    const approved = await prisma.botFlow.update({ where: { id: botId }, data: { approvedAt: new Date(), approvedBy: req.user!.username } });
+    res.json({ approvedAt: approved.approvedAt, approvedBy: approved.approvedBy });
   } catch (err) { next(err); }
 });
 
@@ -287,7 +442,11 @@ botRoutes.get('/:botId/export', requirePermission('bots.manage'), async (req: Re
     await assertServerAccess(req, prisma, bot.serverConfigId, bot.virtualServerId);
     const flowData = JSON.parse(bot.flowData);
     const imported: ImportedTemplateRef | undefined = flowData?.imported;
-    res.json(flowToTemplate(flowData, { id: imported?.id, version: imported?.version, name: bot.name, description: bot.description ?? undefined }));
+    // Every subflow the flow reaches goes along in the file (each once), named sf1, sf2 ... there.
+    const graph = await loadCallGraph(prisma, bot.serverConfigId, bot.virtualServerId);
+    const subflows = reachableSubflows(graph, calledSubflowIds(flowData));
+    const meta = { id: imported?.id, version: imported?.version, name: bot.name, description: bot.description ?? undefined, ...(bot.kind === 'subflow' ? { kind: 'subflow' as const } : {}) };
+    res.json(flowToTemplate(flowData, meta, subflows));
   } catch (err) { next(err); }
 });
 
@@ -311,7 +470,10 @@ botRoutes.post('/import/preview', requireRole('admin'), async (req: Request, res
     const request = await readImportRequest(req, res);
     if (!request) return;
     const { template, configId, sid } = request;
-    const flows = await prisma.botFlow.findMany({ where: { serverConfigId: configId, virtualServerId: sid }, orderBy: { id: 'asc' } });
+    const graph = await loadCallGraph(prisma, configId, sid);
+    // A subflow imported along with a flow is compared as part of that flow, not on its own.
+    const flows = (await prisma.botFlow.findMany({ where: { serverConfigId: configId, virtualServerId: sid }, orderBy: { id: 'asc' } }))
+      .filter((f: { kind: string; flowData: string }) => f.kind !== 'subflow' || !JSON.parse(f.flowData)?.imported?.subflow);
     const stored = await prisma.importedTemplate.findMany({ where: { templateId: template.id } });
     const updates: FlowTemplateUpdate[] = [];
     for (const flow of flows) {
@@ -321,7 +483,10 @@ botRoutes.post('/import/preview', requireRole('admin'), async (req: Request, res
       if (ref?.id !== template.id) continue;
       const row = stored.find((s: { version: string }) => s.version === ref.version);
       const previous = row ? parseFlowTemplate(row.file) : null;
-      updates.push(flowTemplateUpdate(template, { id: flow.id, name: flow.name, enabled: flow.enabled, flowData }, previous?.ok ? previous.template : null));
+      // Its imported subflows' nodes as the file names them (<ref>/<node id>), so their inputs and changes count too.
+      const subs = reachableSubflows(graph, calledSubflowIds(flowData)).filter((sub) => typeof sub.flowData?.imported?.subflow === 'string');
+      const nodes = templateNodes({ flow: { nodes: flowData.nodes ?? [] }, subflows: subs.map((sub) => ({ ref: sub.flowData.imported.subflow, name: sub.name, flow: { nodes: sub.flowData.nodes ?? [] } })) });
+      updates.push(flowTemplateUpdate(template, { id: flow.id, name: flow.name, enabled: flow.enabled, flowData: { ...flowData, nodes } }, previous?.ok ? previous.template : null));
     }
     res.json({ updates });
   } catch (err) { next(err); }
@@ -332,27 +497,56 @@ botRoutes.post('/import/preview', requireRole('admin'), async (req: Request, res
 botRoutes.post('/import', requireRole('admin'), async (req: Request, res: Response, next) => {
   try {
     const prisma = req.app.locals.prisma;
-    const { values = {}, name } = req.body ?? {};
+    const { values = {}, name, secretMap = {} } = req.body ?? {};
     if (typeof values !== 'object' || values === null || Array.isArray(values) || Object.values(values).some((v) => typeof v !== 'string')) {
       throw new AppError(400, 'values must map input keys to texts');
+    }
+    // Each secret the file names -> the secret of the target virtual server it stands for (his decision 4).
+    if (typeof secretMap !== 'object' || secretMap === null || Array.isArray(secretMap)
+      || Object.entries(secretMap).some(([k, v]) => !SECRET_NAME_PATTERN.test(k) || typeof v !== 'string' || !SECRET_NAME_PATTERN.test(v))) {
+      throw new AppError(400, 'secretMap must map secret names to secret names');
     }
     const request = await readImportRequest(req, res);
     if (!request) return;
     const { template, configId: parsedConfigId, sid: parsedSid } = request;
 
-    const { flowData, missing, invalid } = templateToFlowData(template, values);
+    const { flowData: fileFlow, subflows: fileSubflows, missing, invalid } = templateToFlowData(template, values);
+    const flowData = renameFlowSecrets(fileFlow, secretMap as Record<string, string>);
+    const subflows = fileSubflows.map((sub) => ({ ...sub, flow: renameFlowSecrets(sub.flow, secretMap as Record<string, string>) }));
+    for (const f of [flowData, ...subflows.map((sub) => sub.flow)]) assertSecretFields(f);
     if (missing.length) return res.status(400).json({ error: 'Required inputs are empty', details: missing });
     if (invalid.length) return res.status(400).json({ error: 'These inputs need the id of a server object', details: invalid });
     const flowName = typeof name === 'string' && name.trim() ? name.trim().slice(0, 100) : template.name;
-    const bot = await prisma.botFlow.create({
-      data: {
-        name: flowName,
-        description: template.description ?? null,
-        serverConfigId: parsedConfigId,
-        virtualServerId: parsedSid,
-        enabled: false,
-        flowData: JSON.stringify(flowData),
-      },
+    // The file's subflows become new subflows here (never an existing one, R16), all of it or nothing:
+    // created first, so the Call nodes can be given their ids in place of the file's refs.
+    const keep = await flowVersionsKept(prisma);
+    const { bot, createdSubflows } = await prisma.$transaction(async (tx: any) => {
+      const ids = new Map<string, number>();
+      for (const sub of subflows) {
+        const row = await tx.botFlow.create({ data: { name: sub.name.slice(0, 100), description: sub.description ?? null, serverConfigId: parsedConfigId, virtualServerId: parsedSid, kind: 'subflow', enabled: false, flowData: '{}' } });
+        ids.set(sub.ref, row.id);
+      }
+      const withIds = <T extends { nodes: { type: string; config: Record<string, unknown> }[] }>(f: T): T => ({
+        ...f, nodes: f.nodes.map((n) => (n.type === 'subflow_call' ? { ...n, config: { ...n.config, subflowId: ids.get(String(n.config.subflowId)) ?? 0 } } : n)),
+      });
+      for (const sub of subflows) await tx.botFlow.update({ where: { id: ids.get(sub.ref)! }, data: { flowData: JSON.stringify(withIds(sub.flow)) } });
+      const created = await tx.botFlow.create({
+        data: {
+          name: flowName,
+          description: template.description ?? null,
+          serverConfigId: parsedConfigId,
+          virtualServerId: parsedSid,
+          kind: template.kind === 'subflow' ? 'subflow' : 'flow',
+          enabled: false,
+          flowData: JSON.stringify(withIds(flowData)),
+        },
+      });
+      const by = { createdBy: req.user?.username ?? null, source: 'import' as const };
+      for (const id of [...ids.values(), created.id]) {
+        const row = await tx.botFlow.findUnique({ where: { id }, select: { flowData: true } });
+        await recordFlowVersion(tx, keep, id, row.flowData, by);
+      }
+      return { bot: created, createdSubflows: subflows.map((sub) => ({ id: ids.get(sub.ref)!, name: sub.name })) };
     });
     // Kept so the next version of this template can be compared with it.
     const kept = { name: template.name, file: JSON.stringify(template), importedBy: req.user?.username ?? null, importedAt: new Date() };
@@ -361,7 +555,12 @@ botRoutes.post('/import', requireRole('admin'), async (req: Request, res: Respon
       create: { templateId: template.id, version: template.version, ...kept },
       update: kept,
     });
-    res.status(201).json({ id: bot.id, name: bot.name, secrets: template.secrets, warnings: flowTemplateWarnings(flowData.nodes, template.inputs.flatMap((i) => i.targets)) });
+    const unassigned = new Set<string>();
+    for (const f of [flowData, ...subflows.map((sub) => sub.flow)]) for (const n of await missingSecrets(prisma, parsedConfigId, parsedSid, f)) unassigned.add(n);
+    res.status(201).json({
+      id: bot.id, name: bot.name, subflows: createdSubflows, secrets: template.secrets, missingSecrets: [...unassigned],
+      warnings: flowTemplateWarnings(templateNodes({ flow: flowData, subflows }), template.inputs.flatMap((i) => i.targets)),
+    });
   } catch (err) { next(err); }
 });
 
@@ -379,6 +578,7 @@ botRoutes.post('/:botId/test',requirePermission('bots.manage'), async (req: Requ
     if (flowData !== undefined) {
       if (!isObject(flowData) || !Array.isArray(flowData.nodes) || !Array.isArray(flowData.edges)) throw new AppError(400, 'flowData needs nodes and edges');
       if (Buffer.byteLength(JSON.stringify(flowData)) > FLOW_TEST_MAX_FLOW_BYTES) throw new AppError(413, 'flowData is too large to test');
+      assertSecretFields(flowData);
     }
     if (!isObject(event) || Object.values(event).some((v) => typeof v !== 'string')) throw new AppError(400, 'event must be an object of strings');
     if (!isObject(forceBranches) || Object.values(forceBranches).some((v) => typeof v !== 'boolean' && !(typeof v === 'string' && /^(case_([1-9]|10)|else)$/.test(v))) || Object.keys(forceBranches).length > FLOW_TEST_MAX_FORCED) {

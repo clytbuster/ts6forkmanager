@@ -31,7 +31,7 @@ export type ChangeDecision =
  * connections and their stored credentials, the instance-wide settings, and the
  * app's own settings (which carry the SSO secret and the security switches).
  */
-export const CRITICAL_AREAS: ReadonlySet<string> = new Set(['users', 'roles', 'servers', 'instance', 'settings', 'backups']);
+export const CRITICAL_AREAS: ReadonlySet<string> = new Set(['users', 'roles', 'servers', 'instance', 'settings', 'backups', 'telegram']);
 
 /**
  * Every area the middleware logs. A writing route whose area is not in here
@@ -42,7 +42,7 @@ export const CRITICAL_AREAS: ReadonlySet<string> = new Set(['users', 'roles', 's
 export const KNOWN_AREAS: ReadonlySet<string> = new Set([
   // under /servers/:configId/vs/:sid/
   'channels', 'clients', 'server-groups', 'channel-groups', 'permissions', 'bans', 'tokens',
-  'files', 'icons', 'complaints', 'messages', 'logs', 'dashboard', 'statistics', 'temporary-groups', 'support-queue', 'raid-protection', 'portal', 'ranks', 'global-variables',
+  'files', 'icons', 'complaints', 'messages', 'logs', 'dashboard', 'statistics', 'temporary-groups', 'support-queue', 'raid-protection', 'portal', 'ranks', 'global-variables', 'bot-secrets',
   // a deletion dialog's "back up now" (R9): only adds a before-bulk backup, nobody can read it there
   'bulk-backup',
   // under /servers/:configId/
@@ -53,6 +53,8 @@ export const KNOWN_AREAS: ReadonlySet<string> = new Set([
   'users', 'roles', 'settings', 'bots', 'music-bots', 'playlists', 'widgets', 'connection-journal', 'change-log',
   // database backups: they hold password hashes and encrypted credentials
   'backups',
+  // the Telegram bot: its token and the linked Telegram accounts that may act with a user's rights
+  'telegram',
   // a user's own account: password, 2FA, language (signing in and out is excluded below)
   'auth',
 ]);

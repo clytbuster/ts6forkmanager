@@ -25,7 +25,8 @@ export function flowLogicKey(flowData: unknown): string {
   }
   const nodes = flow.nodes
     .map((n) => {
-      const { label: _label, ...data } = n.data ?? {};
+      // A test response (#51) never runs for real, so changing it needs no new approval.
+      const { label: _label, testResponse: _test, ...data } = (n.data ?? {}) as unknown as Record<string, unknown>;
       return stableJson({ id: n.id, type: n.type, data });
     })
     .sort();

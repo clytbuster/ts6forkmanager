@@ -27,6 +27,7 @@ const ENCRYPTED_COLUMNS: Array<[table: string, column: string]> = [
   ['TsServerConfig', 'sshPassword'],
   ['User', 'totpSecret'],
   ['MusicBot', 'identityData'],
+  ['BotSecret', 'value'],
   ['AppSetting', 'value'],
 ];
 const SAMPLES_PER_FIELD = 5;

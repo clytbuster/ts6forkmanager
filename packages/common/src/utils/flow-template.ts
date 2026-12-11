@@ -4,17 +4,18 @@
 // by the import dialog, so both report the same problems.
 
 import { isReadOnlyCommand, isSecretKey } from '../serverquery/classification.js';
+import { mentionsSecret, SECRET_REF_PATTERN } from './flow-secrets.js';
 import {
   FLOW_TEMPLATE_FORMAT, FLOW_TEMPLATE_FORMAT_VERSION, FLOW_TEMPLATE_INPUT_TYPES, FLOW_TEMPLATE_MAX_BYTES,
-  FLOW_TEMPLATE_MAX_INPUTS, FLOW_TEMPLATE_MAX_NODES, FLOW_TEMPLATE_OBJECT_TYPES,
+  FLOW_TEMPLATE_MAX_INPUTS, FLOW_TEMPLATE_MAX_NODES, FLOW_TEMPLATE_MAX_SUBFLOWS, FLOW_TEMPLATE_OBJECT_TYPES,
   type FlowCapability, type FlowCapabilityKind, type FlowDiff, type FlowDiffField, type FlowDiffNode, type FlowTemplateEdge, type FlowTemplateFile, type FlowTemplateInput, type FlowTemplateInputType,
-  type FlowTemplateNode, type FlowTemplateTarget, type FlowTemplateUpdate, type FlowTemplateWarning, type ImportedTemplateRef,
+  type FlowTemplateNode, type FlowTemplateSubflow, type FlowTemplateTarget, type FlowTemplateUpdate, type FlowTemplateWarning, type ImportedTemplateRef,
 } from '../types/flow-template.js';
 
 /** Every node type the flow editor can place (BotEditor NODE_TYPES); anything else in a file is refused. */
 export const FLOW_EDITOR_NODE_TYPES: readonly string[] = [
   'trigger_event', 'trigger_cron', 'trigger_webhook', 'trigger_command', 'trigger_support', 'trigger_recording',
-  'condition', 'delay', 'variable', 'log', 'loop', 'rateLimit', 'switch', 'debounce',
+  'condition', 'delay', 'variable', 'log', 'loop', 'rateLimit', 'switch', 'debounce', 'approval',
   'action_message', 'action_poke', 'action_kick', 'action_ban', 'action_move',
   'action_channelCreate', 'action_channelEdit', 'action_channelDelete', 'action_groupAdd', 'action_groupRemove',
   'action_webquery', 'action_webhook', 'action_httpRequest',
@@ -23,7 +24,7 @@ export const FLOW_EDITOR_NODE_TYPES: readonly string[] = [
   'action_afkMover', 'action_idleKicker', 'action_pokeGroup', 'action_rankCheck', 'action_tempChannelCleanup',
   'action_supportEnqueue', 'action_animatedChannel', 'action_generateCode', 'action_countOnlineInGroups', 'action_listMembership',
   'action_exclusiveGroups', 'action_serverName', 'action_inactiveChannels', 'action_inactiveClients',
-  'action_rankBonus', 'action_channelPool',
+  'action_rankBonus', 'action_channelPool', 'subflow_start', 'subflow_exit', 'subflow_call',
 ];
 
 interface IdField { field: string; type: FlowTemplateInputType; multiple?: boolean }
@@ -43,6 +44,7 @@ const ID_FIELDS: Record<string, IdField[]> = {
   action_groupAdd: [GROUP('groupId')],
   action_groupRemove: [GROUP('groupId')],
   action_pokeGroup: [GROUP('groupId')],
+  approval: [GROUP('notifyGroupIds', true)],
   action_afkMover: [CHANNEL('afkChannelId'), GROUP('exemptGroupIds', true), CHANNEL('exemptChannelIds', true)],
   action_idleKicker: [GROUP('exemptGroupIds', true)],
   action_rankCheck: [GROUP('excludeGroupIds', true)],
@@ -97,10 +99,37 @@ export function isSecretConfigKey(key: string): boolean {
 /** Header values that never carry a credential; every other header value is emptied on export. */
 const HARMLESS_HEADERS: ReadonlySet<string> = new Set(['content-type', 'accept', 'accept-language', 'user-agent']);
 
+/**
+ * A parameter name in a URL query or a request body that carries a credential. Wider than
+ * isSecretConfigKey: a node setting called `key` is a rate-limit key, a query parameter `key` is an API key.
+ */
+function isSecretParamKey(key: string): boolean {
+  return isSecretConfigKey(key) || /^(?:key|auth|authorization|sig|signature|pass|pwd)$|[_-]key$|accesskey$/i.test(key);
+}
+
+/** A value that is only vault references (`{{secret.name}}`): it names a secret, it holds none, so an export keeps it. */
+function onlySecretRefs(value: string, rest: RegExp = /^\s*$/): boolean {
+  return mentionsSecret(value) && rest.test(value.replace(SECRET_REF_PATTERN, ''));
+}
+
+/** What may stand next to a vault reference in a kept header value: the scheme word of an Authorization header. */
+const HEADER_REF_REST = /^\s*(?:bearer|bot|basic|token)?\s*$/i;
+
 /** key=value pairs in a URL query or a form body whose key is secret-looking get an empty value. */
 function blankSecretPairs(text: string): string {
   return text.replace(/(^|[?&])([^=&#?\s]+)=([^&#]*)/g, (pair, sep: string, key: string, value: string) =>
-    value !== '' && isSecretConfigKey(decodeURIComponentSafe(key)) ? `${sep}${key}=` : pair);
+    value !== '' && !onlySecretRefs(decodeURIComponentSafe(value)) && isSecretParamKey(decodeURIComponentSafe(key)) ? `${sep}${key}=` : pair);
+}
+
+/** Webhook and bot addresses whose token is a path segment (Discord, Slack, Telegram): the token is emptied. */
+const PATH_TOKEN_PATTERNS: ReadonlyArray<RegExp> = [
+  /(\/api(?:\/v\d+)?\/webhooks\/\d+\/)([^/?#]+)/i,
+  /(hooks\.slack\.com\/services\/[^/?#]+\/[^/?#]+\/)([^/?#]+)/i,
+  /(\/bot)(\d+:[\w-]+)/,
+];
+
+function blankPathTokens(url: string): string {
+  return PATH_TOKEN_PATTERNS.reduce((u, pattern) => u.replace(pattern, (m, prefix: string, token: string) => (onlySecretRefs(token) ? m : prefix)), url);
 }
 
 function decodeURIComponentSafe(s: string): string {
@@ -117,7 +146,7 @@ function blankSecretKeysDeep(value: unknown): { value: unknown; changed: boolean
   let changed = false;
   const out: Record<string, unknown> = {};
   for (const [k, v] of Object.entries(value)) {
-    if (isSecretConfigKey(k) && v !== '' && v != null && typeof v !== 'object') { out[k] = ''; changed = true; continue; }
+    if (isSecretParamKey(k) && v !== '' && v != null && typeof v !== 'object' && !(typeof v === 'string' && onlySecretRefs(v))) { out[k] = ''; changed = true; continue; }
     const r = blankSecretKeysDeep(v);
     out[k] = r.value;
     changed ||= r.changed;
@@ -128,7 +157,7 @@ function blankSecretKeysDeep(value: unknown): { value: unknown; changed: boolean
 /**
  * Empties everything secret in the nodes' settings (in place) and returns where:
  * every HTTP header value but HARMLESS_HEADERS, every secret-looking setting at any depth (passwords,
- * webhook secret, tokens in WebQuery params), credentials and secret query
+ * webhook secret, tokens in WebQuery params), credentials, path tokens and secret query
  * parameters in URLs, and secret keys in JSON or form bodies.
  */
 export function stripFlowSecrets(nodes: FlowTemplateNode[]): FlowTemplateTarget[] {
@@ -140,15 +169,28 @@ export function stripFlowSecrets(nodes: FlowTemplateNode[]): FlowTemplateTarget[
         const path = prefix ? `${prefix}.${key}` : key;
         if (!prefix && key === 'headers' && value && typeof value === 'object' && !Array.isArray(value)) {
           for (const [h, hv] of Object.entries(value as Record<string, unknown>)) {
-            if (hv !== '' && hv != null && !HARMLESS_HEADERS.has(h.toLowerCase())) { (value as Record<string, unknown>)[h] = ''; found.push({ node: node.id, field: `headers.${h}` }); }
+            if (hv !== '' && hv != null && !HARMLESS_HEADERS.has(h.toLowerCase()) && !(typeof hv === 'string' && onlySecretRefs(hv, HEADER_REF_REST))) { (value as Record<string, unknown>)[h] = ''; found.push({ node: node.id, field: `headers.${h}` }); }
           }
           continue;
         }
         if (value && typeof value === 'object' && !Array.isArray(value)) { walk(value as Record<string, unknown>, path); continue; }
         if (value === '' || value == null || typeof value === 'object') continue;
         if (isSecretConfigKey(key)) { obj[key] = ''; found.push({ node: node.id, field: path }); continue; }
+        // The editor keeps the headers as typed too (JSON text): same rule as `headers`, and text that is no JSON object is dropped whole.
+        if (!prefix && key === 'headersRaw' && typeof value === 'string') {
+          let cleaned = '';
+          try {
+            const parsed: unknown = JSON.parse(value);
+            if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+              cleaned = JSON.stringify(Object.fromEntries(Object.entries(parsed as Record<string, unknown>).map(([h, hv]) =>
+                [h, hv !== '' && hv != null && !HARMLESS_HEADERS.has(h.toLowerCase()) && !(typeof hv === 'string' && onlySecretRefs(hv, HEADER_REF_REST)) ? '' : hv])));
+            }
+          } catch { /* half-typed text */ }
+          if (cleaned !== value) { obj[key] = cleaned; found.push({ node: node.id, field: path }); }
+          continue;
+        }
         if (!prefix && key === 'url' && typeof value === 'string') {
-          const cleaned = blankSecretPairs(value.replace(/^([a-z][a-z0-9+.-]*:\/\/)[^/@?#]*@/i, '$1'));
+          const cleaned = blankSecretPairs(blankPathTokens(value).replace(/^([a-z][a-z0-9+.-]*:\/\/)[^/@?#]*@/i, '$1'));
           if (cleaned !== value) { obj[key] = cleaned; found.push({ node: node.id, field: path }); }
           continue;
         }
@@ -239,28 +281,61 @@ function cloneEdges(edges: unknown[]): FlowTemplateEdge[] {
   }));
 }
 
+/** A subflow's name in a file: sf1, sf2 ... (never a server's id). */
+const SUBFLOW_REF = /^sf[1-9]\d{0,2}$/;
+
+/**
+ * Every node of a template in one list: the flow's own, then each subflow's with its id as
+ * `<ref>/<id>` and the subflow's name before its label. Input and secret targets, warnings and
+ * capabilities all work on this list. The entries share `config` with the template's nodes.
+ */
+export function templateNodes(template: { flow: { nodes: FlowTemplateNode[] }; subflows?: { ref: string; name: string; flow: { nodes: FlowTemplateNode[] } }[] }): FlowTemplateNode[] {
+  return [
+    ...template.flow.nodes,
+    ...(template.subflows ?? []).flatMap((sub) => sub.flow.nodes.map((n) => ({ ...n, id: `${sub.ref}/${n.id}`, label: `${sub.name}: ${n.label || n.type}` }))),
+  ];
+}
+
 export function templateIdFromName(name: string): string {
   const slug = name.toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 64);
   return TEMPLATE_ID.test(slug) ? slug : 'flow';
 }
 
-export interface FlowTemplateMeta { id?: string; name: string; version?: string; description?: string; author?: string }
+export interface FlowTemplateMeta { id?: string; name: string; version?: string; description?: string; author?: string; kind?: 'subflow' }
+
+/** A subflow a flow uses, as the export reads it from the server. */
+export interface FlowTemplateSubflowSource { id: number; name: string; description?: string | null; flowData: { nodes?: unknown[]; edges?: unknown[] } }
 
 /**
  * Turns a flow (editor format) into a template file: ids of server objects
  * become inputs (the same value in several nodes = one input), secrets are
  * emptied. The `warnings` list the places that may still name objects of this
- * server and could not be turned into inputs.
+ * server and could not be turned into inputs. `subflows` are every subflow the flow reaches; their
+ * Call nodes name them as sf1, sf2 ... in the file.
  */
-export function flowToTemplate(flowData: { nodes?: unknown[]; edges?: unknown[] }, meta: FlowTemplateMeta): { template: FlowTemplateFile; warnings: FlowTemplateWarning[] } {
-  const nodes = cloneNodes(flowData.nodes ?? []);
+export function flowToTemplate(
+  flowData: { nodes?: unknown[]; edges?: unknown[] }, meta: FlowTemplateMeta, subflows: FlowTemplateSubflowSource[] = [],
+): { template: FlowTemplateFile; warnings: FlowTemplateWarning[] } {
+  const refs = new Map(subflows.map((sub, i) => [String(sub.id), `sf${i + 1}`]));
+  const withRefs = (list: FlowTemplateNode[]) => {
+    for (const n of list) if (n.type === 'subflow_call') n.config.subflowId = refs.get(String(n.config.subflowId ?? '')) ?? '';
+    return list;
+  };
+  const nodes = withRefs(cloneNodes(flowData.nodes ?? []));
   const edges = cloneEdges(flowData.edges ?? []);
-  const secrets = stripFlowSecrets(nodes);
+  const subs: FlowTemplateSubflow[] = subflows.map((sub) => ({
+    ref: refs.get(String(sub.id))!,
+    name: sub.name.slice(0, 100),
+    ...(sub.description ? { description: sub.description.slice(0, 2000) } : {}),
+    flow: { nodes: withRefs(cloneNodes(sub.flowData.nodes ?? [])), edges: cloneEdges(sub.flowData.edges ?? []) },
+  }));
+  const all = templateNodes({ flow: { nodes }, subflows: subs });
+  const secrets = stripFlowSecrets(all);
 
   const inputs: FlowTemplateInput[] = [];
   const byValue = new Map<string, FlowTemplateInput>();
   const counters: Partial<Record<FlowTemplateInputType, number>> = {};
-  for (const c of idCandidates(nodes)) {
+  for (const c of idCandidates(all)) {
     const group = `${c.type}\u0000${c.value}`;
     let input = byValue.get(group);
     if (!input) {
@@ -276,7 +351,7 @@ export function flowToTemplate(flowData: { nodes?: unknown[]; edges?: unknown[] 
 
   const template: FlowTemplateFile = {
     format: FLOW_TEMPLATE_FORMAT,
-    formatVersion: FLOW_TEMPLATE_FORMAT_VERSION,
+    formatVersion: subs.length || meta.kind ? FLOW_TEMPLATE_FORMAT_VERSION : 1,
     id: meta.id && TEMPLATE_ID.test(meta.id) ? meta.id : templateIdFromName(meta.name),
     name: meta.name.slice(0, 100),
     version: meta.version && SEMVER.test(meta.version) ? meta.version : '1.0.0',
@@ -285,8 +360,10 @@ export function flowToTemplate(flowData: { nodes?: unknown[]; edges?: unknown[] 
     inputs,
     secrets,
     flow: { nodes, edges },
+    ...(meta.kind ? { kind: meta.kind } : {}),
+    ...(subs.length ? { subflows: subs } : {}),
   };
-  return { template, warnings: flowTemplateWarnings(nodes, inputs.flatMap((i) => i.targets)) };
+  return { template, warnings: flowTemplateWarnings(all, inputs.flatMap((i) => i.targets)) };
 }
 
 export type FlowTemplateCheck = { ok: true; template: FlowTemplateFile } | { ok: false; errors: string[] };
@@ -340,38 +417,88 @@ export function checkFlowTemplate(raw: unknown): FlowTemplateCheck {
     }
   }
 
-  const flow = raw.flow;
+  // Node ids of the flow, and of each subflow as "<ref>/<id>" (the form input and secret targets use).
   const nodeIds = new Set<string>();
-  if (!isObj(flow) || !Array.isArray(flow.nodes) || !Array.isArray(flow.edges)) {
-    errors.push('"flow" must hold "nodes" and "edges" lists.');
-    return { ok: false, errors };
-  }
-  if (flow.nodes.length === 0) errors.push('The flow has no nodes.');
-  if (flow.nodes.length > FLOW_TEMPLATE_MAX_NODES) {
-    errors.push(`The flow has ${flow.nodes.length} nodes; at most ${FLOW_TEMPLATE_MAX_NODES} are allowed.`);
-    return { ok: false, errors };
-  }
-  if (flow.edges.length > FLOW_TEMPLATE_MAX_NODES * 4) errors.push(`The flow has more than ${FLOW_TEMPLATE_MAX_NODES * 4} connections.`);
-  flow.nodes.forEach((n, i) => {
-    const where = `Node ${i + 1}`;
-    if (!isObj(n)) { errors.push(`${where} is not an object.`); return; }
-    if (typeof n.id !== 'string' || !n.id || n.id.length > 100) errors.push(`${where}: "id" must be a text of 1-100 characters.`);
-    else if (nodeIds.has(n.id)) errors.push(`${where}: the id "${n.id}" is used twice.`);
-    else nodeIds.add(n.id);
-    if (typeof n.type !== 'string' || !FLOW_EDITOR_NODE_TYPES.includes(n.type)) errors.push(`${where}: unknown node type "${String(n.type)}".`);
-    if (!isObj(n.config)) errors.push(`${where}: "config" must be an object.`);
-    if (!optString(n.label, 200)) errors.push(`${where}: "label" must be a text of at most 200 characters.`);
-    if (typeof n.x !== 'number' || typeof n.y !== 'number' || !Number.isFinite(n.x) || !Number.isFinite(n.y)) errors.push(`${where}: "x" and "y" must be numbers.`);
-  });
-  flow.edges.forEach((e, i) => {
-    const where = `Connection ${i + 1}`;
-    if (!isObj(e) || typeof e.id !== 'string' || typeof e.source !== 'string' || typeof e.target !== 'string') { errors.push(`${where} needs "id", "source" and "target".`); return; }
-    if (!nodeIds.has(e.source) || !nodeIds.has(e.target)) errors.push(`${where} points at a node that does not exist.`);
-    if (!optString(e.sourcePort, 50) || !optString(e.targetPort, 50)) errors.push(`${where}: ports must be short texts.`);
-    if (e.waypoints !== undefined && (!Array.isArray(e.waypoints) || e.waypoints.length > 50 || e.waypoints.some((p) => !isObj(p) || typeof p.x !== 'number' || typeof p.y !== 'number'))) {
-      errors.push(`${where}: "waypoints" must be a list of points.`);
+  const graphs: { ref?: string; nodes: Record<string, unknown>[] }[] = [];
+  let total = 0;
+  /** Checks one flow or subflow of the file; false when it cannot be read any further. */
+  const checkGraph = (flow: unknown, ref?: string): boolean => {
+    const at = (msg: string) => (ref ? `Subflow "${ref}": ${msg}` : msg);
+    if (!isObj(flow) || !Array.isArray(flow.nodes) || !Array.isArray(flow.edges)) {
+      errors.push(at('"flow" must hold "nodes" and "edges" lists.'));
+      return false;
     }
-  });
+    if (flow.nodes.length === 0) errors.push(at('The flow has no nodes.'));
+    total += flow.nodes.length;
+    if (total > FLOW_TEMPLATE_MAX_NODES) {
+      errors.push(ref ? `The file has more than ${FLOW_TEMPLATE_MAX_NODES} nodes in all.` : `The flow has ${flow.nodes.length} nodes; at most ${FLOW_TEMPLATE_MAX_NODES} are allowed.`);
+      return false;
+    }
+    if (flow.edges.length > FLOW_TEMPLATE_MAX_NODES * 4) errors.push(at(`The flow has more than ${FLOW_TEMPLATE_MAX_NODES * 4} connections.`));
+    const own = new Set<string>();
+    flow.nodes.forEach((n, i) => {
+      const where = at(`Node ${i + 1}`);
+      if (!isObj(n)) { errors.push(`${where} is not an object.`); return; }
+      if (typeof n.id !== 'string' || !n.id || n.id.length > 100) errors.push(`${where}: "id" must be a text of 1-100 characters.`);
+      else if (own.has(n.id)) errors.push(`${where}: the id "${n.id}" is used twice.`);
+      else { own.add(n.id); nodeIds.add(ref ? `${ref}/${n.id}` : n.id); }
+      if (typeof n.type !== 'string' || !FLOW_EDITOR_NODE_TYPES.includes(n.type)) errors.push(`${where}: unknown node type "${String(n.type)}".`);
+      if (!isObj(n.config)) errors.push(`${where}: "config" must be an object.`);
+      if (!optString(n.label, 200)) errors.push(`${where}: "label" must be a text of at most 200 characters.`);
+      if (typeof n.x !== 'number' || typeof n.y !== 'number' || !Number.isFinite(n.x) || !Number.isFinite(n.y)) errors.push(`${where}: "x" and "y" must be numbers.`);
+    });
+    flow.edges.forEach((e, i) => {
+      const where = at(`Connection ${i + 1}`);
+      if (!isObj(e) || typeof e.id !== 'string' || typeof e.source !== 'string' || typeof e.target !== 'string') { errors.push(`${where} needs "id", "source" and "target".`); return; }
+      if (!own.has(e.source) || !own.has(e.target)) errors.push(`${where} points at a node that does not exist.`);
+      if (!optString(e.sourcePort, 50) || !optString(e.targetPort, 50)) errors.push(`${where}: ports must be short texts.`);
+      if (e.waypoints !== undefined && (!Array.isArray(e.waypoints) || e.waypoints.length > 50 || e.waypoints.some((p) => !isObj(p) || typeof p.x !== 'number' || typeof p.y !== 'number'))) {
+        errors.push(`${where}: "waypoints" must be a list of points.`);
+      }
+    });
+    graphs.push({ ref, nodes: flow.nodes.filter(isObj) });
+    return true;
+  };
+
+  if (!checkGraph(raw.flow)) return { ok: false, errors };
+  if (raw.kind !== undefined && raw.kind !== 'subflow') errors.push('"kind" may only be "subflow".');
+  const refs = new Set<string>();
+  if (raw.subflows !== undefined) {
+    if (!Array.isArray(raw.subflows)) errors.push('"subflows" must be a list.');
+    else if (raw.subflows.length > FLOW_TEMPLATE_MAX_SUBFLOWS) errors.push(`At most ${FLOW_TEMPLATE_MAX_SUBFLOWS} subflows are allowed.`);
+    else for (const [i, sub] of raw.subflows.entries()) {
+      const where = `Subflow ${i + 1}`;
+      if (!isObj(sub)) { errors.push(`${where} is not an object.`); continue; }
+      if (typeof sub.ref !== 'string' || !SUBFLOW_REF.test(sub.ref)) { errors.push(`${where}: "ref" must look like sf1.`); continue; }
+      if (refs.has(sub.ref)) { errors.push(`${where}: the ref "${sub.ref}" is used twice.`); continue; }
+      refs.add(sub.ref);
+      if (typeof sub.name !== 'string' || !sub.name.trim() || sub.name.length > 100) errors.push(`${where}: "name" must be a text of 1-100 characters.`);
+      if (!optString(sub.description, 2000)) errors.push(`${where}: "description" must be a text of at most 2000 characters.`);
+      if (!checkGraph(sub.flow, sub.ref)) return { ok: false, errors };
+    }
+  }
+  // Start and exit nodes only in a subflow, one start each; every call names a subflow of the file; no circle.
+  const calls = new Map<string, string[]>();
+  for (const g of graphs) {
+    const isSubflow = g.ref !== undefined || raw.kind === 'subflow';
+    const label = g.ref !== undefined ? `Subflow "${g.ref}"` : 'The flow';
+    const starts = g.nodes.filter((n) => n.type === 'subflow_start').length;
+    if (isSubflow && starts !== 1) errors.push(`${label} needs exactly one Subflow Start node.`);
+    if (!isSubflow && g.nodes.some((n) => n.type === 'subflow_start' || n.type === 'subflow_exit')) errors.push('Only a subflow may hold Subflow Start and Subflow Exit nodes.');
+    const called = g.nodes.filter((n) => n.type === 'subflow_call').map((n) => String((isObj(n.config) ? n.config.subflowId : '') ?? ''));
+    for (const r of new Set(called)) if (!refs.has(r)) errors.push(`${label} calls subflow "${r}", which the file does not contain.`);
+    calls.set(g.ref ?? '', called);
+  }
+  const state = new Map<string, 'open' | 'done'>();
+  const inCircle = (r: string): boolean => {
+    if (state.get(r) === 'open') return true;
+    if (state.get(r) === 'done') return false;
+    state.set(r, 'open');
+    const found = (calls.get(r) ?? []).some((x) => refs.has(x) && inCircle(x));
+    state.set(r, 'done');
+    return found;
+  };
+  if ([...refs].some(inCircle)) errors.push('The subflows call each other in a circle.');
 
   const targetOk = (t: unknown) => isObj(t) && typeof t.node === 'string' && nodeIds.has(t.node) && typeof t.field === 'string' && /^[^.\s][^\s]{0,199}$/.test(t.field)
     && !t.field.split('.').some((p) => p === '__proto__' || p === 'constructor' || p === 'prototype');
@@ -410,12 +537,18 @@ export function checkFlowTemplate(raw: unknown): FlowTemplateCheck {
  */
 export function templateToFlowData(template: FlowTemplateFile, values: Record<string, string> = {}): {
   flowData: { nodes: FlowTemplateNode[]; edges: FlowTemplateEdge[]; imported: ImportedTemplateRef };
+  /** The file's subflows with the same values filled in; their Call nodes (and the flow's) still name them by ref. */
+  subflows: (FlowTemplateSubflow & { flow: { imported: ImportedTemplateRef } })[];
   missing: string[];
   invalid: string[];
 } {
   const nodes = cloneNodes(template.flow.nodes);
   const edges = cloneEdges(template.flow.edges);
-  const byId = new Map(nodes.map((n) => [n.id, n]));
+  const subflows = (template.subflows ?? []).map((sub) => ({
+    ...sub,
+    flow: { nodes: cloneNodes(sub.flow.nodes), edges: cloneEdges(sub.flow.edges), imported: { id: template.id, version: template.version, name: sub.name, subflow: sub.ref } },
+  }));
+  const byId = new Map(templateNodes({ flow: { nodes }, subflows }).map((n) => [n.id, n]));
   const missing: string[] = [];
   const invalid: string[] = [];
   for (const input of template.inputs) {
@@ -428,7 +561,7 @@ export function templateToFlowData(template: FlowTemplateFile, values: Record<st
       if (node) setConfigPath(node.config, t.field, value);
     }
   }
-  return { flowData: { nodes, edges, imported: { id: template.id, version: template.version, name: template.name } }, missing, invalid };
+  return { flowData: { nodes, edges, imported: { id: template.id, version: template.version, name: template.name } }, subflows, missing, invalid };
 }
 
 const CAPABILITY_OF: Record<string, FlowCapabilityKind> = {
@@ -590,7 +723,8 @@ export function flowTemplateUpdate(
   const cmp = valid ? compareSemver(template.version, installedVersion) : 1;
   const major = !valid || template.version.split('.')[0] !== installedVersion.split('.')[0];
   const values = templateValuesFromFlow(template, installed.flowData.nodes ?? []);
-  const next = templateToFlowData(template, values).flowData;
+  const imported = templateToFlowData(template, values);
+  const next = { nodes: templateNodes({ flow: imported.flowData, subflows: imported.subflows }), edges: imported.flowData.edges };
   const localNodes = cloneNodes(installed.flowData.nodes ?? []);
   return {
     flowId: installed.id,
@@ -600,8 +734,8 @@ export function flowTemplateUpdate(
     relation: cmp > 0 ? 'newer' : cmp < 0 ? 'older' : 'same',
     major,
     values: major ? {} : values,
-    againstPrevious: previous ? flowDiff(previous.flow, template.flow) : null,
+    againstPrevious: previous ? flowDiff({ nodes: templateNodes(previous), edges: previous.flow.edges }, { nodes: templateNodes(template), edges: template.flow.edges }) : null,
     againstLocal: flowDiff(installed.flowData, next),
-    newCapabilities: addedCapabilities(flowCapabilities(localNodes), flowCapabilities(template.flow.nodes)),
+    newCapabilities: addedCapabilities(flowCapabilities(localNodes), flowCapabilities(templateNodes(template))),
   };
 }

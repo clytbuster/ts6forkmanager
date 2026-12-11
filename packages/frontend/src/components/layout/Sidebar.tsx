@@ -2,7 +2,7 @@ import { Link, NavLink, useLocation } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
 import {
-  LayoutDashboard, Server, Hash, Users, Shield, ShieldCheck,
+  LayoutDashboard, Server, Hash, Users, Shield, ShieldCheck, ClipboardCheck,
   Lock, Ban, KeyRound, FolderOpen, Image as ImageIcon, MessageSquareWarning, Mail,
   ScrollText, Settings, Bot, Cpu, ChevronLeft, ChevronRight, ChevronDown, Music, ListMusic,
   BarChart3, Wrench, SlidersHorizontal, Database, SquareTerminal, Fingerprint, History, DatabaseBackup, X, Headset, ShieldAlert, UserRound, Award,
@@ -110,9 +110,10 @@ function getNavSections(t: TFunction) {
     },
     {
       label: t('nav.sections.automation'),
-      visible: (ctx: NavContext) => ctx.can('bots.manage') || ctx.can('music.manage'),
+      visible: (ctx: NavContext) => ctx.can('bots.manage') || ctx.can('bots.approve') || ctx.can('music.manage'),
       items: [
         { to: '/bots', icon: Bot, label: t('nav.items.botFlows'), visible: may('bots.manage') },
+        { to: '/bots/approvals', icon: ClipboardCheck, label: t('nav.items.flowApprovals'), visible: may('bots.approve') },
         { to: '/music-bots', icon: Music, label: t('nav.items.musicBots'), visible: may('music.manage') },
       ],
     },
@@ -260,7 +261,9 @@ function SidebarPanel({ collapsed: sidebarCollapsed, onClose }: { collapsed: boo
                       </button>
                     )}
                     {!isCollapsed && visibleItems.map((item) => {
-                      const isActive = location.pathname === item.to || location.pathname.startsWith(item.to + '/');
+                      // A deeper item of its own (/bots/approvals) is not also lit as its parent (/bots).
+                      const isActive = location.pathname === item.to || (location.pathname.startsWith(item.to + '/')
+                        && !visibleItems.some((o) => o.to.startsWith(item.to + '/') && (location.pathname === o.to || location.pathname.startsWith(o.to + '/'))));
                       const link = (
                         <NavLink
                           key={item.to}

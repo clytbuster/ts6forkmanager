@@ -8,6 +8,16 @@ export function useBots() {
   });
 }
 
+/** Approvals flows ask for (#49), polled like the executions panel; `enabled` false for users without bots.approve. */
+export function useFlowApprovals(enabled = true) {
+  return useQuery({
+    queryKey: ['flow-approvals'],
+    queryFn: botsApi.approvals,
+    refetchInterval: 5000,
+    enabled,
+  });
+}
+
 export function useBot(id: number | null) {
   return useQuery({
     queryKey: ['bot', id],
@@ -31,6 +41,7 @@ export function useUpdateBot() {
     onSuccess: (_, { id }) => {
       qc.invalidateQueries({ queryKey: ['bots'] });
       qc.invalidateQueries({ queryKey: ['bot', id] });
+      qc.invalidateQueries({ queryKey: ['bot-versions', id] });
     },
   });
 }

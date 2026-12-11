@@ -46,17 +46,28 @@ function context(req: Request) {
 
 /** Refuses (403) if a connected client among `clids` is in a protected group and the caller is not an admin. */
 export async function assertClientsNotProtected(req: Request, client: WebQueryClient, clids: number[]): Promise<void> {
-  if (req.user?.role === 'admin') return;
   const { prisma, configId, sid } = context(req);
+  const hit = await protectedTargets(prisma, client, configId, sid, req.user?.role, clids);
+  if (hit.length) refuse(hit);
+}
+
+/**
+ * The nicknames of the connected clients among `clids` that `role` may not kick, ban or move
+ * (none for an admin). For callers without a request, such as the Telegram bot.
+ */
+export async function protectedTargets(
+  prisma: PrismaClient, client: WebQueryClient, configId: number, sid: number, role: string | undefined, clids: number[],
+): Promise<string[]> {
+  if (role === 'admin') return [];
   const protectedIds = await protectedGroupIds(prisma, configId, sid);
-  if (protectedIds.size === 0) return;
+  if (protectedIds.size === 0) return [];
   const list = await client.execute(sid, 'clientlist', { '-groups': '' }) as Array<Record<string, unknown>>;
   const byClid = new Map((Array.isArray(list) ? list : []).map((c) => [Number(c.clid), c]));
-  const hit = clids
+  return clids
     .map((clid) => byClid.get(clid))
     // A clid the server does not know is no client to protect; TeamSpeak refuses the action itself.
-    .filter((c): c is Record<string, unknown> => !!c && groupIds(c.client_servergroups).some((g) => protectedIds.has(g)));
-  if (hit.length) refuse(hit.map((c) => String(c.client_nickname ?? c.clid)));
+    .filter((c): c is Record<string, unknown> => !!c && groupIds(c.client_servergroups).some((g) => protectedIds.has(g)))
+    .map((c) => String(c.client_nickname ?? c.clid));
 }
 
 /** For a bulk action: the clids among the listed clients that are protected for this caller (none for an admin). */

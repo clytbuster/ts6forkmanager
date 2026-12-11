@@ -382,6 +382,59 @@
       "createAdminAccount": "Créer le compte admin"
     },
     "botList": {
+      "globalVariables": {
+        "title": "",
+        "description": "",
+        "add": "",
+        "empty": "",
+        "name": "",
+        "value": "",
+        "usedBy": "",
+        "changed": "",
+        "note": "",
+        "unused": "",
+        "edit": "",
+        "delete": "",
+        "nameRule": "",
+        "noSecrets": "",
+        "saved": "",
+        "deleted": "",
+        "saveFailed": "",
+        "deleteConfirm": "",
+        "deleteUsed": "",
+        "dynamicHint": "",
+        "typeHint": "",
+        "invalidValue": ""
+      },
+      "secrets": {
+        "title": "",
+        "description": "",
+        "add": "",
+        "empty": "",
+        "name": "",
+        "value": "",
+        "newValue": "",
+        "keepValue": "",
+        "neverShown": "",
+        "hosts": "",
+        "hostsHint": "",
+        "badHost": "",
+        "note": "",
+        "usedBy": "",
+        "unused": "",
+        "changed": "",
+        "edit": "",
+        "delete": "",
+        "nameRule": "",
+        "deleteConfirm": "",
+        "deleteUsed": "",
+        "saved": "",
+        "deleted": "",
+        "saveFailed": "",
+        "unreadable": "",
+        "fieldNotAllowed": "",
+        "missing": ""
+      },
       "selectServerFirst": "Veuillez d'abord sélectionner un serveur",
       "querySecretHint": "Appels webhook avec le secret dans l’adresse au lieu de l’en-tête X-Webhook-Secret, dernier le {{date}}. Détails dans l’éditeur, au déclencheur webhook.",
       "created": "Bot créé",
@@ -446,6 +499,12 @@
         "recordingPollLabel": "",
         "recordingPollHint": ""
       },
+      "kindLabel": "",
+      "kindFlow": "",
+      "kindSubflow": "",
+      "subflowHint": "",
+      "subflowBadge": "",
+      "subflowInUse": "",
       "querySecret_other": "{{count}} appels avec ?secret=",
       "querySecret_one": "{{count}} appel avec ?secret=",
       "dropped_one": "{{count}} déclenchement rejeté (24 h)",
@@ -878,7 +937,7 @@
         "savesCurrent": "L'état actuel est d'abord enregistré comme sauvegarde « Avant restauration », pour pouvoir revenir en arrière.",
         "signsOut": "Tout le monde est déconnecté, vous aussi. Les appareils mémorisés pour la connexion à deux facteurs sont oubliés.",
         "restarts": "Le backend redémarre pour cela et reste injoignable environ une minute.",
-        "acceptKey": "La clé en cours ne peut pas lire des valeurs de cette sauvegarde. Je sais qu'il faudra alors saisir à nouveau les clés API et mots de passe SSH concernés, que les bots musicaux concernés ne seront pas chargés et que les utilisateurs avec connexion à deux facteurs auront besoin d'un code de récupération.",
+        "acceptKey": "",
         "understood": "J'ai compris que la base actuelle sera remplacée.",
         "noHistory": "Les sauvegardes d'avant les migrations versionnées ne peuvent pas être restaurées ici. Le wiki (Troubleshooting) décrit la marche à suivre à la main.",
         "confirm": "Restaurer et redémarrer",
@@ -2248,7 +2307,8 @@
         "debug": "Débogage",
         "restart": "Redémarrage",
         "sso": "SSO",
-        "updateStatus": "Statut des mises à jour"
+        "updateStatus": "Statut des mises à jour",
+        "telegram": ""
       },
       "account": {
         "passwordMinLength": "Le nouveau mot de passe doit contenir au moins 6 caractères",
@@ -2289,6 +2349,52 @@
         "twoFaDisabledToast": "2FA désactivée",
         "disableFailed": "Échec de la désactivation de la 2FA",
         "disableAction": "Désactiver"
+      },
+      "telegramLink": {
+        "title": "",
+        "linked": "",
+        "notLinked": "",
+        "linkedTo": "",
+        "description": "",
+        "createCode": "",
+        "codeHint": "",
+        "openTelegram": "",
+        "codeFailed": "",
+        "unlink": "",
+        "unlinked": "",
+        "unlinkFailed": "",
+        "privacy": ""
+      },
+      "telegram": {
+        "title": "",
+        "description": "",
+        "runningAs": "",
+        "state": {
+          "off": "",
+          "starting": "",
+          "running": "",
+          "error": ""
+        },
+        "enabled": "",
+        "token": "",
+        "tokenSet": "",
+        "tokenMissing": "",
+        "tokenPlaceholder": "",
+        "tokenReplacePlaceholder": "",
+        "tokenHint": "",
+        "apiBaseUrl": "",
+        "apiBaseUrlHint": "",
+        "privacy": "",
+        "removeToken": "",
+        "tokenRemoved": "",
+        "saved": "",
+        "saveFailed": "",
+        "loadFailed": "",
+        "linksTitle": "",
+        "noLinks": "",
+        "removeLink": "",
+        "removeLinkConfirm": "",
+        "linkRemoved": ""
       },
       "connections": {
         "manageDescription": "Gérer les connexions aux serveurs TeamSpeak",
@@ -2499,7 +2605,9 @@
             "vserver_edit": "Paramètres du serveur virtuel, message serveur",
             "music_manage": "Bots musique",
             "bots_manage": "Flux de bots",
-            "ranks_manage": ""
+            "secrets_manage": "",
+            "ranks_manage": "",
+            "telegram_use": ""
           }
         },
         "editUserTitle": "Modifier l'utilisateur"
@@ -3779,7 +3887,9 @@
         "branch": {
           "true": "vrai",
           "false": "faux",
-          "error": "branche d'erreur"
+          "error": "branche d'erreur",
+          "case": "",
+          "else": ""
         },
         "conditionError": "Expression en échec (compte comme faux) : {{error}}",
         "actionError": "Échec : {{error}}",
@@ -3797,7 +3907,9 @@
         "note": {
           "animationManagedByEngine": "Le salon animé tourne avec son propre minuteur une fois le flux activé ; le test ne le démarre pas.",
           "rankCheckCapped": "Le test n'a vérifié que les 20 premiers clients.",
-          "responseUnknown": "La réponse est inconnue (non envoyée) ; son espace réservé reste vide."
+          "responseUnknown": "La réponse est inconnue (non envoyée) ; son espace réservé reste vide.",
+          "debounceNotWaited": "",
+          "retryNotRun": ""
         },
         "commands": {
           "clientkick": "expulser",
@@ -3827,6 +3939,8 @@
         "forced": "forcé",
         "forceTrue": "Tester comme vrai",
         "forceFalse": "Tester comme faux",
+        "forceCase": "",
+        "forceElse": "",
         "forceClear": "Laisser l'expression décider",
         "forcedReset": "Tout réinitialiser",
         "animations": "Salons animés",
@@ -3898,7 +4012,9 @@
         "action_supportEnqueue": "Mettre en file d'attente du support",
         "action_animatedChannel": "Salon animé",
         "condition": "Condition",
+        "switch": "",
         "rateLimit": "",
+        "debounce": "",
         "loop": "Boucle",
         "delay": "Délai",
         "variable": "Définir une variable",
@@ -3912,14 +4028,18 @@
         "action_inactiveChannels": "",
         "action_inactiveClients": "",
         "action_channelPool": "",
-        "action_rankBonus": ""
+        "action_rankBonus": "",
+        "subflow_start": "",
+        "subflow_exit": "",
+        "subflow_call": ""
       },
       "categories": {
         "triggers": "Déclencheurs",
         "actions": "Actions",
         "voice": "Voix",
         "smartActions": "Actions intelligentes",
-        "logic": "Logique"
+        "logic": "Logique",
+        "subflows": ""
       },
       "editFullscreen": "Modifier en plein écran",
       "hidePlaceholders": "Masquer les placeholders",
@@ -4009,7 +4129,8 @@
           "valueLabel": "Valeur",
           "useAsHintPrefix": "Utiliser comme :",
           "botIdLabel": "ID du bot",
-          "channelPasswordExamplePlaceholder": "secret ou {{temp.channelPassword}}"
+          "channelPasswordExamplePlaceholder": "secret ou {{temp.channelPassword}}",
+          "secretHint": ""
         },
         "triggerEvent": {
           "eventNameLabel": "Nom de l’événement",
@@ -4172,11 +4293,29 @@
           "expressionLabel": "Expression",
           "expressionHint": "Vrai → sortie verte, Faux → sortie rouge"
         },
+        "retry": {
+          "label": "",
+          "off": "",
+          "attempts": "",
+          "hint": ""
+        },
+        "switch": {
+          "caseLabel": "",
+          "addCase": "",
+          "removeCase": "",
+          "hint": ""
+        },
         "rateLimit": {
           "keyLabel": "",
           "keyHint": "",
           "limitLabel": "",
           "windowLabel": "",
+          "hint": ""
+        },
+        "debounce": {
+          "keyLabel": "",
+          "keyHint": "",
+          "waitLabel": "",
           "hint": ""
         },
         "loop": {
@@ -4198,7 +4337,13 @@
           "appendOption": "Ajouter",
           "getOption": "Obtenir (lire dans temp.*)",
           "variableNameLabel": "Nom de la variable",
-          "valueExpressionLabel": "Valeur (expression)"
+          "valueExpressionLabel": "Valeur (expression)",
+          "scopeLabel": "",
+          "scopeFlow": "",
+          "scopeGlobal": "",
+          "scopeGlobalHint": "",
+          "typeHint": "",
+          "typeHintGlobal": ""
         },
         "actionGenerateCode": {
           "lengthLabel": "Longueur",
@@ -4256,6 +4401,7 @@
           "listNameLabel": "Nom de la liste",
           "listNameHintPrefix": "Persiste après les redémarrages. Vérifiez l’appartenance ailleurs avec : contains(var.",
           "listNameHintSuffix": ", ...)",
+          "listNameHintGlobal": "",
           "addOption": "Ajouter",
           "removeOption": "Retirer"
         },
@@ -4284,9 +4430,40 @@
           "hoursHint": "",
           "reasonLabel": "",
           "reasonPlaceholder": ""
+        },
+        "subflow": {
+          "paramsLabel": "",
+          "paramName": "",
+          "paramType": "",
+          "removeParam": "",
+          "addParam": "",
+          "startHint": "",
+          "exitName": "",
+          "defaultExit": "",
+          "valuesLabel": "",
+          "valueName": "",
+          "valueValue": "",
+          "removeValue": "",
+          "addValue": "",
+          "exitHint": "",
+          "subflowLabel": "",
+          "choose": "",
+          "noneYet": "",
+          "storeAs": "",
+          "timeout": "",
+          "callHint": ""
         }
       },
       "paletteButton": "Nœuds",
+      "subflow": {
+        "callersApprovalRevoked": "",
+        "cycle": "",
+        "notFound": "",
+        "strip": "",
+        "calledBy": "",
+        "calledByNone": "",
+        "oneStart": ""
+      },
       "nodesCount_one": "{{count}} nœud",
       "nodesCount_other": "{{count}} nœuds",
       "edgesCount_one": "{{count}} arête",
@@ -5158,6 +5335,14 @@
     }
   },
   "components": {
+    "variableTypes": {
+      "label": "",
+      "text": "",
+      "number": "",
+      "boolean": "",
+      "list": "",
+      "json": ""
+    },
     "live": {
       "openSettings": "Paramètres → Streaming",
       "thumbnailAlt": "Aperçu de la diffusion en direct",
@@ -5262,7 +5447,12 @@
         "webquery": "commande WebQuery",
         "rank-list": "liste de rangs",
         "support-queue": "file de support"
-      }
+      },
+      "secretMapTitle": "",
+      "secretMapHint": "",
+      "secretNotAssigned": "",
+      "secretsUnassigned": "",
+      "exportSubflowsLater": ""
     },
     "onlineCountFilter": {
       "title": {
@@ -5639,6 +5829,10 @@
         "name": {
           "desc": "Lire une variable par nom",
           "example": "Compteur : {{var.visit_count}}"
+        },
+        "global": {
+          "desc": "",
+          "example": ""
         },
         "h1": "Actions pour les variables",
         "actionSet": "<0>Définir</0> — Définir une variable sur une valeur fixe ou un modèle",

@@ -1,4 +1,5 @@
 import type { VariableType } from '../utils/variable-types.js';
+import type { FlowTestResponse } from './flow-test.js';
 // Bot Flow Types
 
 export interface FlowDefinition {
@@ -21,9 +22,9 @@ export interface FlowEdge {
   label?: string;
 }
 
-export type NodeType = 'trigger' | 'action' | 'condition' | 'delay' | 'variable' | 'log' | 'loop' | 'rateLimit' | 'switch' | 'debounce';
+export type NodeType = 'trigger' | 'action' | 'condition' | 'delay' | 'variable' | 'log' | 'loop' | 'rateLimit' | 'switch' | 'debounce' | 'approval' | 'subflowStart' | 'subflowExit' | 'subflowCall';
 
-export type NodeData = TriggerNodeData | ActionNodeData | ConditionNodeData | DelayNodeData | VariableNodeData | LogNodeData | LoopNodeData | RateLimitNodeData | SwitchNodeData | DebounceNodeData;
+export type NodeData = TriggerNodeData | ActionNodeData | ConditionNodeData | DelayNodeData | VariableNodeData | LogNodeData | LoopNodeData | RateLimitNodeData | SwitchNodeData | DebounceNodeData | ApprovalNodeData | SubflowStartNodeData | SubflowExitNodeData | SubflowCallNodeData;
 
 // --- Trigger Types ---
 export type TriggerNodeData =
@@ -227,6 +228,8 @@ export interface WebhookActionData {
   headers?: Record<string, string>;
   body?: string;
   storeAs?: string;
+  /** Test mode only (#51): the answer that stands in for the real one. */
+  testResponse?: FlowTestResponse;
 }
 
 export interface ChannelEditActionData {
@@ -251,6 +254,8 @@ export interface HttpRequestActionData {
   headers?: Record<string, string>;
   body?: string;
   storeAs?: string;
+  /** Test mode only (#51): the answer that stands in for the real one. */
+  testResponse?: FlowTestResponse;
 }
 
 export interface AfkMoverActionData {
@@ -475,6 +480,106 @@ export interface DebounceNodeData {
   label: string;
   key: string;
   waitSeconds: number;
+}
+
+// --- Approval (#49) ---
+/** How long an Approval node waits for a decision when none is set, and the bounds, in minutes. */
+export const APPROVAL_DEFAULT_MINUTES = 60;
+export const APPROVAL_MIN_MINUTES = 1;
+export const APPROVAL_MAX_MINUTES = 1440;
+/** The outputs of an Approval node. */
+export const APPROVAL_OUTPUTS = ['approved', 'rejected', 'expired'] as const;
+export type ApprovalOutcome = (typeof APPROVAL_OUTPUTS)[number];
+
+/**
+ * Stops the execution until a person with bots.approve decides in the web UI, or `timeoutMinutes`
+ * pass; it then goes on at 'approved', 'rejected' or 'expired'. The execution waits in the
+ * database (status 'awaiting_approval'), so a backend restart does not lose it. Only allowed where
+ * nothing else of the execution waits behind it (no loop, no sibling branch, no subflow).
+ */
+export interface ApprovalNodeData {
+  nodeType: 'approval';
+  label: string;
+  /** Shown to whoever decides; a template. */
+  text: string;
+  timeoutMinutes: number;
+  /** Comma list of role keys that may decide (empty = everyone with bots.approve); the admin always may. */
+  approverRoles: string;
+  /** Comma list of server group ids whose online members are told; empty = nobody. */
+  notifyGroupIds: string;
+  notifyMode: 'message' | 'poke';
+}
+
+export type FlowApprovalStatus = 'pending' | ApprovalOutcome | 'cancelled';
+
+/** What the person deciding sees: the node's text, the trigger's data and the actions on the 'approved' output, values filled in. */
+export interface FlowApprovalContext {
+  text: string;
+  eventData: Record<string, string>;
+  actions: { label: string; actionType: string; fields: Record<string, string> }[];
+}
+
+export interface FlowApprovalItem {
+  id: number;
+  flowId: number;
+  flowName: string;
+  serverConfigId: number;
+  virtualServerId: number;
+  executionId: number;
+  triggeredBy: string;
+  status: FlowApprovalStatus;
+  context: FlowApprovalContext;
+  createdAt: string;
+  expiresAt: string;
+  decidedAt: string | null;
+  decidedBy: string | null;
+  /** Whether the caller may decide this one (pending, and the node allows the caller's role). */
+  mayDecide: boolean;
+}
+
+// --- Subflows (#41) ---
+/** A flow's kind: a normal flow with triggers, or a subflow other flows call (no trigger, never switched on). */
+export type BotFlowKind = 'flow' | 'subflow';
+/** Most subflows nested inside one another in one execution (the calling flow is depth 0). */
+export const SUBFLOW_MAX_DEPTH = 5;
+/** A Call Subflow node's time limit when none is set, and the most it may be set to. */
+export const SUBFLOW_DEFAULT_TIMEOUT_SECONDS = 30;
+export const SUBFLOW_MAX_TIMEOUT_SECONDS = 600;
+
+export interface SubflowParam {
+  name: string;
+  type: VariableType;
+}
+
+/** A subflow's entry: the parameters a caller hands it, which it reads as event.<name>. */
+export interface SubflowStartNodeData {
+  nodeType: 'subflowStart';
+  label: string;
+  params: SubflowParam[];
+}
+
+/** Ends the subflow on this output: the caller goes on along the connection leaving its port named by this node's id. */
+export interface SubflowExitNodeData {
+  nodeType: 'subflowExit';
+  label: string;
+  /** Shown on the caller's port. */
+  name: string;
+  /** Return values (templates, resolved in the subflow), in the caller's temp.<storeAs>.<name>. */
+  values: { name: string; value: string }[];
+}
+
+/**
+ * Runs subflow `subflowId` (same virtual server) inside this execution and waits for it. Goes on along
+ * the port of the exit it reached ('<exit node id>'), or 'error' (failure, time limit, depth, missing).
+ */
+export interface SubflowCallNodeData {
+  nodeType: 'subflowCall';
+  label: string;
+  subflowId: number;
+  /** Parameter name -> template, resolved in the caller. */
+  params: Record<string, string>;
+  storeAs: string;
+  timeoutSeconds: number;
 }
 
 // --- Delay ---

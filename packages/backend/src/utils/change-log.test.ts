@@ -30,6 +30,14 @@ test('a nested secret is masked too', () => {
   assert.ok(!maskChangeBody({ passphrase: SECRET })!.includes(SECRET));
 });
 
+test('a bot flow definition is kept as "changed" only, with its headers, addresses and bodies', () => {
+  const flowData = { nodes: [{ id: 'b', type: 'action', config: { actionType: 'httpRequest', url: `https://api.example/x?key=${SECRET}`, headers: { Authorization: `Bearer ${SECRET}` }, body: `{"auth":"${SECRET}"}` } }], edges: [] };
+  const json = maskChangeBody({ name: 'Flow', flowData })!;
+  assert.ok(!json.includes(SECRET), 'a flow credential leaked into the change log');
+  assert.ok(json.includes('"name":"Flow"'));
+  assert.ok(json.includes(`"flowData":"${UI_CHANGE_SECRET_PLACEHOLDER}"`));
+});
+
 test('an empty secret (the "leave it unchanged" case) is not reported as changed', () => {
   const json = maskChangeBody({ apiKey: '', name: 'x' })!;
   assert.ok(!json.includes(UI_CHANGE_SECRET_PLACEHOLDER));

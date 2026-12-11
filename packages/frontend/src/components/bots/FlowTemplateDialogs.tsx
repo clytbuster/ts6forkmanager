@@ -4,11 +4,13 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { AlertTriangle, KeyRound, FileUp, RefreshCw, ShieldAlert } from 'lucide-react';
 import {
-  checkFlowTemplate, flowCapabilities, parseFlowTemplate, FLOW_TEMPLATE_OBJECT_TYPES,
+  checkFlowTemplate, flowCapabilities, flowSecretUsage, parseFlowTemplate, templateNodes, FLOW_TEMPLATE_OBJECT_TYPES,
   type FlowCapability, type FlowDiff, type FlowTemplateFile, type FlowTemplateInput, type FlowTemplateInputType,
   type FlowTemplateLanguage, type FlowTemplateTarget, type FlowTemplateUpdate, type FlowTemplateWarning,
 } from '@ts6/common';
 import { botsApi } from '@/api/bots.api';
+import { botSecretsApi } from '@/api/bot-secrets.api';
+import { secretErrorMessage } from '@/components/bots/BotSecretsCard';
 import { channelsApi } from '@/api/channels.api';
 import { groupsApi } from '@/api/groups.api';
 import { musicBotsApi } from '@/api/music.api';
@@ -54,8 +56,20 @@ function suggestedValue(input: FlowTemplateInput, objects: Partial<Record<Object
 }
 
 function nodeLabel(template: FlowTemplateFile, target: FlowTemplateTarget): string {
-  const node = template.flow.nodes.find((n) => n.id === target.node);
+  const node = templateNodes(template).find((n) => n.id === target.node);
   return `${node?.label || node?.type || target.node}: ${target.field}`;
+}
+
+/** The subflows a file carries along (they are imported as new subflows). */
+function SubflowsLine({ template }: { template: FlowTemplateFile }) {
+  const { t } = useTranslation();
+  if (!template.subflows?.length && template.kind !== 'subflow') return null;
+  return (
+    <p className="text-xs text-muted-foreground">
+      {template.kind === 'subflow' && <>{t('components.flowTemplates.isSubflow')} </>}
+      {!!template.subflows?.length && t('components.flowTemplates.subflowsIncluded', { count: template.subflows.length, names: template.subflows.map((s) => s.name).join(', ') })}
+    </p>
+  );
 }
 
 function TargetList({ template, items, icon: Icon, title }: { template: FlowTemplateFile; items: (FlowTemplateTarget | FlowTemplateWarning)[]; icon: React.ElementType; title: string }) {
@@ -76,12 +90,13 @@ function TargetList({ template, items, icon: Icon, title }: { template: FlowTemp
   );
 }
 
-function DiffView({ diff, title }: { diff: FlowDiff; title: string }) {
+/** What changes from one flow to another; also the version comparison of the editor (#48), shown open there. */
+export function DiffView({ diff, title, open }: { diff: FlowDiff; title: string; open?: boolean }) {
   const { t } = useTranslation();
   const name = (n: { label?: string; type: string }) => n.label || n.type;
   const count = diff.added.length + diff.removed.length + diff.changed.length + diff.edgesAdded + diff.edgesRemoved;
   return (
-    <details className="rounded-md border p-2">
+    <details className="rounded-md border p-2" open={open}>
       <summary className="cursor-pointer font-medium">
         {t('components.flowTemplates.diffHeading', { title, summary: count ? t('components.flowTemplates.diffSummary', { added: diff.added.length, removed: diff.removed.length, changed: diff.changed.length }) : t('components.flowTemplates.diffNone') })}
       </summary>
@@ -221,7 +236,7 @@ function InputField({ input, objects, value, onChange }: {
 
 export function ExportTemplateDialog({ bot, onOpenChange }: { bot: { id: number; serverConfigId: number; virtualServerId: number } | null; onOpenChange: (open: boolean) => void }) {
   const { t } = useTranslation();
-  const { data, isLoading, isError } = useQuery({
+  const { data, isLoading, isError, error } = useQuery({
     queryKey: ['bot-export', bot?.id],
     queryFn: () => botsApi.exportTemplate(bot!.id),
     enabled: bot !== null,
@@ -286,8 +301,9 @@ export function ExportTemplateDialog({ bot, onOpenChange }: { bot: { id: number;
               <Textarea id="tpl-export-description" rows={2} value={meta.description} onChange={(e) => setMeta({ ...meta, description: e.target.value })} />
             </div>
             <p className="text-xs text-muted-foreground">
-              {t('components.flowTemplates.summary', { nodes: data.template.flow.nodes.length, inputs: data.template.inputs.length })}
+              {t('components.flowTemplates.summary', { nodes: templateNodes(data.template).length, inputs: data.template.inputs.length })}
             </p>
+            <SubflowsLine template={data.template} />
             <TargetList template={data.template} items={data.template.secrets} icon={KeyRound} title={t('components.flowTemplates.secretsRemoved')} />
             <TargetList template={data.template} items={data.warnings} icon={AlertTriangle} title={t('components.flowTemplates.warningsTitle')} />
           </div>
@@ -319,14 +335,16 @@ export function ImportTemplateDialog({ open, onOpenChange, serverConfigId, sid, 
   const [text, setText] = useState<string | null>(null);
   const [fileName, setFileName] = useState('');
   const [values, setValues] = useState<Record<string, string>>({});
-  const [created, setCreated] = useState<{ id: number; name: string } | null>(null);
+  const [created, setCreated] = useState<{ id: number; name: string; subflows: { id: number; name: string }[]; missingSecrets: string[] } | null>(null);
+  /** Each secret the file names -> a secret of this virtual server ('' = not assigned yet). */
+  const [secretMap, setSecretMap] = useState<Record<string, string>>({});
   const [tested, setTested] = useState(false);
   const [updates, setUpdates] = useState<FlowTemplateUpdate[] | null>(null);
   const [previewFailed, setPreviewFailed] = useState(false);
   const [basisId, setBasisId] = useState<number | null>(null);
   const [appliedBasis, setAppliedBasis] = useState<number | null>(null);
   useEffect(() => {
-    if (!open) { setStep(1); setText(null); setFileName(''); setValues({}); setCreated(null); setTested(false); }
+    if (!open) { setStep(1); setText(null); setFileName(''); setValues({}); setSecretMap({}); setCreated(null); setTested(false); }
   }, [open]);
 
   const check = useMemo(() => (text === null ? null : parseFlowTemplate(text)), [text]);
@@ -345,7 +363,19 @@ export function ImportTemplateDialog({ open, onOpenChange, serverConfigId, sid, 
     return () => { live = false; };
   }, [template, text, serverConfigId, sid]);
   const basis = updates?.find((u) => u.flowId === basisId) ?? null;
-  const capabilities = useMemo(() => (template ? flowCapabilities(template.flow.nodes) : []), [template]);
+  const capabilities = useMemo(() => (template ? flowCapabilities(templateNodes(template)) : []), [template]);
+  // Secrets the file names ({{secret.name}}): the admin assigns each to one of this virtual server's (his decision 4).
+  const secretNames = useMemo(() => (template ? flowSecretUsage({ nodes: templateNodes(template) }).names : []), [template]);
+  const { data: ownSecrets } = useQuery({
+    queryKey: ['bot-secrets', serverConfigId, sid],
+    queryFn: () => botSecretsApi.list(serverConfigId!, sid),
+    enabled: open && secretNames.length > 0 && serverConfigId !== null,
+  });
+  useEffect(() => {
+    if (!ownSecrets) return;
+    setSecretMap((prev) => Object.fromEntries(secretNames.map((n) => [n, prev[n] ?? (ownSecrets.some((s) => s.name === n) ? n : '')])));
+  }, [ownSecrets, secretNames]);
+  const needsMapping = !!template && (template.inputs.length > 0 || secretNames.length > 0);
   const objects = useServerObjects(serverConfigId, sid, open && !!template?.inputs.some((i) => isObjectType(i.type)));
   const lang = i18n.language.slice(0, 2) as FlowTemplateLanguage;
   const shownName = template?.translations?.[lang]?.name || template?.name;
@@ -371,6 +401,7 @@ export function ImportTemplateDialog({ open, onOpenChange, serverConfigId, sid, 
     if (!file) return;
     setFileName(file.name);
     setValues({});
+    setSecretMap({});
     setText(await file.text());
   };
 
@@ -378,15 +409,18 @@ export function ImportTemplateDialog({ open, onOpenChange, serverConfigId, sid, 
     mutationFn: () => botsApi.importTemplate({
       file: text!, serverConfigId: serverConfigId!, virtualServerId: sid,
       values: Object.fromEntries(template!.inputs.map((i) => [i.key, values[i.key] ?? ''])),
+      secretMap: Object.fromEntries(Object.entries(secretMap).filter(([, v]) => v)),
       ...(basis ? { name: `${basis.flowName} ${template!.version}` } : {}),
     }),
     onSuccess: (res) => {
       toast.success(t('components.flowTemplates.imported', { name: res.name }));
       qc.invalidateQueries({ queryKey: ['bots'] });
-      setCreated({ id: res.id, name: res.name });
+      setCreated({ id: res.id, name: res.name, subflows: res.subflows ?? [], missingSecrets: res.missingSecrets ?? [] });
       setStep(3);
     },
     onError: (err: any) => {
+      const secretText = secretErrorMessage(t, err);
+      if (secretText) return void toast.error(secretText);
       const details: string[] = err?.response?.data?.details ?? [];
       toast.error([err?.response?.data?.error ?? t('components.flowTemplates.importFailed'), ...details].join('\n'));
     },
@@ -399,7 +433,7 @@ export function ImportTemplateDialog({ open, onOpenChange, serverConfigId, sid, 
       qc.invalidateQueries({ queryKey: ['bots'] });
       finish();
     },
-    onError: (err: any) => toast.error(err?.response?.data?.error ?? t('components.flowTemplates.enableFailed')),
+    onError: (err: any) => toast.error(secretErrorMessage(t, err) ?? err?.response?.data?.error ?? t('components.flowTemplates.enableFailed')),
   });
 
   const finish = () => {
@@ -448,7 +482,8 @@ export function ImportTemplateDialog({ open, onOpenChange, serverConfigId, sid, 
                   <p className="font-medium text-sm flex items-center gap-1.5 break-words"><FileUp className="h-4 w-4 shrink-0" aria-hidden /> {shownName} <span className="text-muted-foreground font-normal">v{template.version}</span></p>
                   {template.author && <p className="text-muted-foreground">{t('components.flowTemplates.byAuthor', { author: template.author })}</p>}
                   {shownDescription && <p className="text-muted-foreground whitespace-pre-line break-words">{shownDescription}</p>}
-                  <p className="text-muted-foreground">{t('components.flowTemplates.summary', { nodes: template.flow.nodes.length, inputs: template.inputs.length })}</p>
+                  <p className="text-muted-foreground">{t('components.flowTemplates.summary', { nodes: templateNodes(template).length, inputs: template.inputs.length })}</p>
+                  <SubflowsLine template={template} />
                 </div>
                 <CapabilityList capabilities={capabilities} />
                 {basis && updates && <UpdatePanel updates={updates} basis={basis} onBasis={setBasisId} version={template.version} />}
@@ -469,6 +504,24 @@ export function ImportTemplateDialog({ open, onOpenChange, serverConfigId, sid, 
               ))}
             </div>
             {missing.length > 0 && <p role="status" className="text-xs text-destructive">{t('components.flowTemplates.missingCount', { count: missing.length })}</p>}
+            {secretNames.length > 0 && (
+              <div className="space-y-2 rounded-md border p-3">
+                <p className="text-xs font-medium flex items-center gap-1.5"><KeyRound className="h-3.5 w-3.5" aria-hidden /> {t('components.flowTemplates.secretMapTitle')}</p>
+                <p className="text-[10px] text-muted-foreground">{t('components.flowTemplates.secretMapHint')}</p>
+                {secretNames.map((name) => (
+                  <div key={name} className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)] items-center gap-2">
+                    <Label htmlFor={`secret-map-${name}`} className="text-xs font-mono-data truncate">{`{{secret.${name}}}`}</Label>
+                    <Select value={secretMap[name] || '__none'} onValueChange={(v) => setSecretMap((prev) => ({ ...prev, [name]: v === '__none' ? '' : v }))}>
+                      <SelectTrigger id={`secret-map-${name}`} className="h-7 text-xs"><SelectValue /></SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="__none">{t('components.flowTemplates.secretNotAssigned')}</SelectItem>
+                        {(ownSecrets ?? []).map((s) => <SelectItem key={s.id} value={s.name}>{s.name} ({s.allowedHosts.join(', ')})</SelectItem>)}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                ))}
+              </div>
+            )}
           </div>
         )}
 
@@ -479,6 +532,12 @@ export function ImportTemplateDialog({ open, onOpenChange, serverConfigId, sid, 
               ? <TestPanel embedded botId={created.id} nodes={flow.nodes ?? []} edges={flow.edges ?? []} onPick={noop} onResult={onResult} />
               : <p className="text-xs text-muted-foreground">{t('common.loading')}</p>}
             {template && <TargetList template={template} items={template.secrets} icon={KeyRound} title={t('components.flowTemplates.secretsToEnter')} />}
+            {created.subflows.length > 0 && (
+              <p role="status" className="text-xs text-warning">{t('components.flowTemplates.subflowsImported', { count: created.subflows.length, names: created.subflows.map((s) => s.name).join(', ') })}</p>
+            )}
+            {created.missingSecrets.length > 0 && (
+              <p role="status" className="text-xs text-warning">{t('components.flowTemplates.secretsUnassigned', { names: created.missingSecrets.join(', ') })}</p>
+            )}
           </div>
         )}
 
@@ -488,7 +547,7 @@ export function ImportTemplateDialog({ open, onOpenChange, serverConfigId, sid, 
             {/* Nothing to map: import straight away. */}
             <Button
               onClick={() => {
-                if (!template!.inputs.length) return importFlow.mutate();
+                if (!needsMapping) return importFlow.mutate();
                 // An update starts with the mapping of the installed flow (empty after a major version).
                 if (basis && basis.flowId !== appliedBasis) {
                   setValues((prev) => ({ ...prev, ...Object.fromEntries(Object.entries(basis.values).filter(([, v]) => v)) }));
@@ -498,7 +557,7 @@ export function ImportTemplateDialog({ open, onOpenChange, serverConfigId, sid, 
               }}
               disabled={!template || serverConfigId === null || updates === null || importFlow.isPending}
             >
-              {template && !template.inputs.length ? t('components.flowTemplates.import') : t('common.next')}
+              {template && !needsMapping ? t('components.flowTemplates.import') : t('common.next')}
             </Button>
           </>}
           {step === 2 && <>
@@ -508,7 +567,7 @@ export function ImportTemplateDialog({ open, onOpenChange, serverConfigId, sid, 
           {step === 3 && <>
             {!tested && <p className="text-xs text-muted-foreground self-center sm:mr-auto">{t('components.flowTemplates.testFirst')}</p>}
             <Button variant="outline" onClick={finish}>{t('components.flowTemplates.keepDisabled')}</Button>
-            <Button onClick={() => enable.mutate()} disabled={!tested || enable.isPending}>{t('components.flowTemplates.enable')}</Button>
+            <Button onClick={() => enable.mutate()} disabled={!tested || !!created?.missingSecrets.length || enable.isPending}>{t('components.flowTemplates.enable')}</Button>
           </>}
         </DialogFooter>
       </DialogContent>

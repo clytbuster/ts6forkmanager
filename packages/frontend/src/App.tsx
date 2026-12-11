@@ -70,6 +70,7 @@ const Miscellaneous = lazy(() => import('@/pages/Miscellaneous'));
 const SnapshotCompare = lazy(() => import('@/pages/SnapshotCompare'));
 const AdvancedServerSettings = lazy(() => import('@/pages/AdvancedServerSettings'));
 const BotList = lazy(() => import('@/pages/BotList'));
+const FlowApprovals = lazy(() => import('@/pages/FlowApprovals'));
 const BotEditor = lazy(() => import('@/pages/BotEditor'));
 const MusicBots = lazy(() => import('@/pages/MusicBots'));
 const MusicRequests = lazy(() => import('@/pages/MusicRequests'));
@@ -124,6 +125,7 @@ export function App() {
               <Route path="/advanced-settings" element={<PermissionRoute permission="vserver.edit"><WebQueryRoute><AdvancedServerSettings /></WebQueryRoute></PermissionRoute>} />
               <Route path="/music-requests" element={<AdminRoute><MusicRequests /></AdminRoute>} />
               <Route path="/bots" element={<PermissionRoute permission="bots.manage"><BotList /></PermissionRoute>} />
+              <Route path="/bots/approvals" element={<PermissionRoute permission="bots.approve"><FlowApprovals /></PermissionRoute>} />
               <Route path="/bots/:botId" element={<PermissionRoute permission="bots.manage"><BotEditor /></PermissionRoute>} />
               <Route path="/music-bots" element={<PermissionRoute permission="music.manage"><MusicBots /></PermissionRoute>} />
               <Route path="/settings" element={<Settings />} />
