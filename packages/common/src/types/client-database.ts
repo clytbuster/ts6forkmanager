@@ -18,6 +18,20 @@ export interface ClientDbProfile {
   description: string;
   /** ServerQuery login name; only clientdblist reports it, so it is empty for profiles read via clientdbinfo. */
   loginName: string;
+  /**
+   * The TeamSpeak client the profile connects with. Left out when it was not asked for (the list and
+   * search read it only on request); null when nothing is known: the client is offline and the
+   * connection journal has no session of it on this server.
+   */
+  client?: ClientDbClientInfo | null;
+}
+
+/** Version and operating system of a profile's TeamSpeak client. */
+export interface ClientDbClientInfo {
+  version: string;
+  platform: string;
+  /** null = connected right now (live values); otherwise when the journal last saw this client (unix seconds). */
+  seenAt: number | null;
 }
 
 /** One block of the database listing. */

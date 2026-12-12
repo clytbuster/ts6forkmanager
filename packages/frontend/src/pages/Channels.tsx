@@ -4,6 +4,17 @@ import { channelParents } from '@/lib/search';
 import { useTranslation } from 'react-i18next';
 import { useChannels, useCreateChannel, useDeleteChannel, useEditChannel, useMoveChannel } from '@/hooks/use-channels';
 import { useClients } from '@/hooks/use-clients';
+import { useServerGroups } from '@/hooks/use-groups';
+import { useUserSettings, useSaveUserSetting } from '@/hooks/use-user-settings';
+import { CHANNEL_TREE_IDLE_MINUTES_DEFAULT } from '@ts6/common';
+import { ClientTreeEntry, toTreeClient, toTreeGroups, type TreeClient, type TreeGroup } from '@/components/channels/ClientTreeEntry';
+import { TooltipProvider } from '@/components/ui/tooltip';
+import { ClientTreeContext, type ClientTreeContextValue, type TreeActionKind } from '@/components/channels/ClientTreeCard';
+import { ClientActionDialog, type ClientDialogKind } from '@/components/clients/ClientActionDialog';
+import { ClientServerGroupsDialog } from '@/components/clients/ClientServerGroupsDialog';
+import { ClientDbDetailDialog } from '@/components/client-database/ClientDbDetailDialog';
+import { useClientDbBanIndex } from '@/hooks/use-client-database';
+import { useChannelGroups } from '@/hooks/use-groups';
 import { channelsApi } from '@/api/channels.api';
 import { useServerStore } from '@/stores/server.store';
 import { useAuthStore } from '@/stores/auth.store';
@@ -21,11 +32,16 @@ import { ConfirmDialog } from '@/components/shared/ConfirmDialog';
 import { BackupStep, useBackupStep } from '@/components/shared/BackupStep';
 import { useRestoreLink } from '@/components/snapshot/use-restore-link';
 import { EditChannelDialog } from '@/components/channels/EditChannelDialog';
+import {
+  CHANNEL_EXTRA_PERMS, ChannelPermsSection, channelPermFailureText, channelPermsValid, invalidateChannelPermQueries,
+  writeChannelPerms, type ChannelPermValues,
+} from '@/components/channels/ChannelPermsSection';
+import { useQueryClient } from '@tanstack/react-query';
 import { PageLoader } from '@/components/shared/LoadingSpinner';
 import { EmptyState } from '@/components/shared/EmptyState';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { cn } from '@/lib/utils';
-import { Hash, Plus, Trash2, Pencil, ChevronRight, ChevronDown, Users, Lock, Volume2, Terminal, Copy, X, ListChecks } from 'lucide-react';
+import { Hash, Plus, Trash2, Pencil, ChevronRight, ChevronDown, Users, Lock, Volume2, Copy, X, ListChecks } from 'lucide-react';
 import { toast } from 'sonner';
 import { tsErrorMessage } from '@/lib/ts-errors';
 import { reportBulk, settledOutcomes } from '@/components/shared/BulkResultDialog';
@@ -40,15 +56,6 @@ interface ChannelNode {
   channel_flag_password: number;
   channel_codec_quality: number;
   children: ChannelNode[];
-}
-
-interface ClientInfo {
-  clid: number;
-  cid: number;
-  client_nickname: string;
-  client_type: string;
-  client_away: number;
-  client_input_muted: number;
 }
 
 function buildTree(channels: any[]): ChannelNode[] {
@@ -73,36 +80,13 @@ function buildTree(channels: any[]): ChannelNode[] {
   return roots;
 }
 
-function ClientEntry({ client, depth }: { client: ClientInfo; depth: number }) {
-  const { t } = useTranslation();
-  const isQuery = client.client_type === '1';
-  return (
-    <div
-      className="flex items-center gap-1.5 py-0.5 px-2 text-xs text-muted-foreground"
-      style={{ paddingLeft: `${depth * 16 + 28}px` }}
-    >
-      {isQuery ? (
-        <div className="h-4 w-4 rounded-full bg-muted flex items-center justify-center shrink-0">
-          <Terminal className="h-2.5 w-2.5 text-muted-foreground" />
-        </div>
-      ) : (
-        <div className="h-4 w-4 rounded-full bg-primary/10 flex items-center justify-center text-[8px] font-mono-data text-primary shrink-0">
-          {client.client_nickname?.[0]?.toUpperCase() || '?'}
-        </div>
-      )}
-      <span className="truncate">{client.client_nickname}</span>
-      {isQuery && <Badge variant="outline" className="text-[8px] px-1 py-0 h-3.5">{t('pages.channels.query')}</Badge>}
-      {client.client_away === 1 && <Badge variant="warning" className="text-[8px] px-1 py-0 h-3.5">{t('pages.channels.away')}</Badge>}
-      {client.client_input_muted === 1 && !client.client_away && <Badge variant="secondary" className="text-[8px] px-1 py-0 h-3.5">{t('pages.channels.muted')}</Badge>}
-    </div>
-  );
-}
-
 interface TreeNodeProps {
   node: ChannelNode;
   depth?: number;
   canEdit: boolean;
-  clientsByChannel: Map<number, ClientInfo[]>;
+  canDelete: boolean;
+  clientsByChannel: Map<number, TreeClient[]>;
+  idleAfterMs: number;
   onDelete: (cid: number, name: string) => void;
   onEdit: (node: ChannelNode) => void;
   onDuplicate: (node: ChannelNode) => void;
@@ -115,7 +99,7 @@ interface TreeNodeProps {
   openCids: Set<number>;
 }
 
-function ChannelTreeNode({ node, depth = 0, canEdit, clientsByChannel, onDelete, onEdit, onDuplicate, onDrop, draggedCid, setDraggedCid, selected, onToggleSelect, openCids }: TreeNodeProps) {
+function ChannelTreeNode({ node, depth = 0, canEdit, canDelete, clientsByChannel, idleAfterMs, onDelete, onEdit, onDuplicate, onDrop, draggedCid, setDraggedCid, selected, onToggleSelect, openCids }: TreeNodeProps) {
   const { t } = useTranslation();
   const [expanded, setExpanded] = useState(true);
   useEffect(() => { if (openCids.has(node.cid)) setExpanded(true); }, [openCids, node.cid]);
@@ -204,26 +188,34 @@ function ChannelTreeNode({ node, depth = 0, canEdit, clientsByChannel, onDelete,
         <span className="text-[10px] font-mono-data text-muted-foreground/50 shrink-0">#{node.cid}</span>
 
         {canEdit && (
-          <div className="flex items-center gap-0.5 opacity-0 group-hover:opacity-100 transition-opacity">
+          // Hover only hid them from keyboard and touch users: focus and hover-less screens show them too
+          <div className="flex items-center gap-0.5 opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 [@media(hover:none)]:opacity-100 transition-opacity">
             <button
               onClick={() => onDuplicate(node)}
               title={t('pages.channels.useAsTemplate')}
+              aria-label={t('pages.channels.useAsTemplate')}
               className="p-1 rounded-xs hover:bg-muted text-muted-foreground hover:text-foreground transition-colors"
             >
               <Copy className="h-3 w-3" />
             </button>
             <button
               onClick={() => onEdit(node)}
+              title={t('common.edit')}
+              aria-label={t('common.edit')}
               className="p-1 rounded-xs hover:bg-muted text-muted-foreground hover:text-foreground transition-colors"
             >
               <Pencil className="h-3 w-3" />
             </button>
-            <button
-              onClick={() => onDelete(node.cid, node.channel_name)}
-              className="p-1 rounded-xs hover:bg-destructive/20 text-muted-foreground hover:text-destructive transition-colors"
-            >
-              <Trash2 className="h-3 w-3" />
-            </button>
+            {canDelete && (
+              <button
+                onClick={() => onDelete(node.cid, node.channel_name)}
+                title={t('common.delete')}
+                aria-label={t('common.delete')}
+                className="p-1 rounded-xs hover:bg-destructive/20 text-muted-foreground hover:text-destructive transition-colors"
+              >
+                <Trash2 className="h-3 w-3" />
+              </button>
+            )}
           </div>
         )}
 
@@ -241,7 +233,7 @@ function ChannelTreeNode({ node, depth = 0, canEdit, clientsByChannel, onDelete,
       {expanded && (
         <>
           {clients.map((client) => (
-            <ClientEntry key={client.clid} client={client} depth={depth + 1} />
+            <ClientTreeEntry key={client.clid} client={client} depth={depth + 1} idleAfterMs={idleAfterMs} />
           ))}
           {node.children.map((child) => (
             <ChannelTreeNode
@@ -249,7 +241,9 @@ function ChannelTreeNode({ node, depth = 0, canEdit, clientsByChannel, onDelete,
               node={child}
               depth={depth + 1}
               canEdit={canEdit}
+              canDelete={canDelete}
               clientsByChannel={clientsByChannel}
+              idleAfterMs={idleAfterMs}
               onDelete={onDelete}
               onEdit={onEdit}
               onDuplicate={onDuplicate}
@@ -271,8 +265,24 @@ export default function Channels() {
   const { t } = useTranslation();
   const { selectedConfigId, selectedSid } = useServerStore();
   const canEdit = useAuthStore((s) => s.can('channels.edit'));
+  // The delete route checks channels.delete, not channels.edit
+  const canDelete = useAuthStore((s) => s.can('channels.edit') && s.can('channels.delete'));
   const { data: channelData, isLoading: channelsLoading } = useChannels();
   const { data: clientData } = useClients();
+  // Without groups.view nothing is asked for: the tree just shows no group icons.
+  const canViewGroups = useAuthStore((s) => s.can('groups.view'));
+  const { data: groupData } = useServerGroups(canViewGroups);
+  const groups = useMemo(() => (canViewGroups ? toTreeGroups(groupData) : new Map<number, TreeGroup>()), [canViewGroups, groupData]);
+  const { data: userSettings } = useUserSettings();
+  const saveIdleMinutes = useSaveUserSetting('channelTreeIdleMinutes');
+  const idleMinutes = userSettings?.channelTreeIdleMinutes ?? CHANNEL_TREE_IDLE_MINUTES_DEFAULT;
+  // One set of action dialogs for the whole tree; a row's card or right-click menu picks what opens.
+  const [clientAction, setClientAction] = useState<{ kind: Exclude<TreeActionKind, 'info'>; client: TreeClient } | null>(null);
+  const treeContext = useMemo<ClientTreeContextValue>(() => ({
+    groups,
+    channelName: (cid) => (Array.isArray(channelData) ? channelData : []).find((ch: any) => Number(ch.cid) === cid)?.channel_name ?? `#${cid}`,
+    run: (kind, client) => setClientAction({ kind, client }),
+  }), [groups, channelData]);
   const createChannel = useCreateChannel();
   const deleteChannel = useDeleteChannel();
   const editChannel = useEditChannel();
@@ -280,10 +290,17 @@ export default function Channels() {
 
   const [showCreate, setShowCreate] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState<{ cid: number; name: string } | null>(null);
-  const deleteBackup = useBackupStep('channels', 1, !!deleteTarget);
+  const [showBulkDelete, setShowBulkDelete] = useState(false);
+  const [bulkDeleting, setBulkDeleting] = useState(false);
+  const deleteBackup = useBackupStep('channels', 1, !!deleteTarget || showBulkDelete);
   const restoreLink = useRestoreLink();
   const [editTarget, setEditTarget] = useState<ChannelNode | null>(null);
   const [newNames, setNewNames] = useState('');
+  // The create dialog's extra channel permissions (#526), applied to every new channel
+  const canPerms = useAuthStore((s) => s.can('permissions.edit'));
+  const [newPerms, setNewPerms] = useState<ChannelPermValues>({});
+  const [createPending, setCreatePending] = useState(false);
+  const qc = useQueryClient();
   const [draggedCid, setDraggedCid] = useState<number | null>(null);
 
   const [selected, setSelected] = useState<Set<number>>(new Set());
@@ -301,6 +318,8 @@ export default function Channels() {
     permanent: { apply: false, value: true },
   });
   const [bulkEditPending, setBulkEditPending] = useState(false);
+  // Extra channel permissions for the selected channels (#526): filled fields are written to each
+  const [bulkPerms, setBulkPerms] = useState<ChannelPermValues>({});
 
   const [duplicateSource, setDuplicateSource] = useState<ChannelNode | null>(null);
   const [duplicateName, setDuplicateName] = useState('');
@@ -321,18 +340,11 @@ export default function Channels() {
   });
 
   const clientsByChannel = useMemo(() => {
-    const map = new Map<number, ClientInfo[]>();
+    const map = new Map<number, TreeClient[]>();
     if (!clientData || !Array.isArray(clientData)) return map;
     for (const c of clientData) {
-      const cid = Number(c.cid);
-      const entry: ClientInfo = {
-        clid: Number(c.clid),
-        cid,
-        client_nickname: c.client_nickname || '?',
-        client_type: String(c.client_type),
-        client_away: Number(c.client_away) || 0,
-        client_input_muted: Number(c.client_input_muted) || 0,
-      };
+      const entry = toTreeClient(c);
+      const cid = entry.cid;
       if (!map.has(cid)) map.set(cid, []);
       map.get(cid)!.push(entry);
     }
@@ -346,15 +358,40 @@ export default function Channels() {
 
   const handleCreate = async () => {
     const names = newNames.split('\n').map((n) => n.trim()).filter(Boolean);
-    if (names.length === 0) return;
+    if (names.length === 0 || !channelPermsValid(newPerms)) return;
+    const withPerms = canPerms && CHANNEL_EXTRA_PERMS.some((p) => newPerms[p]?.trim());
+    setCreatePending(true);
     const results = await Promise.allSettled(
       names.map((channel_name) => createChannel.mutateAsync({ channel_name, channel_flag_permanent: 1 })),
     );
     // A new channel has no id yet: its line number keeps the rows apart.
-    reportBulk(t('pages.channels.createChannel'), t('pages.channels.channelsCreated', { count: names.length }),
-      settledOutcomes(names.map((name, i) => ({ id: i + 1, name })), results, errorText));
+    const outcomes = settledOutcomes(names.map((name, i) => ({ id: i + 1, name })), results, errorText);
+    if (withPerms) {
+      // channelcreate has answered a bare ok without cid (seen up to beta14): find the new
+      // top-level channel by its name then, which was free or the create would have failed.
+      const cidOf = (v: any) => Number((Array.isArray(v) ? v[0] : v)?.cid) || 0;
+      const needLookup = results.some((r) => r.status === 'fulfilled' && !cidOf(r.value));
+      const list: any[] = needLookup ? await channelsApi.list(selectedConfigId, selectedSid).catch(() => []) : [];
+      await Promise.all(outcomes.map(async (o, i) => {
+        const r = results[i];
+        if (r.status !== 'fulfilled') return;
+        const cid = cidOf(r.value)
+          || Number(list.find((ch) => ch.channel_name === o.name && Number(ch.pid) === 0)?.cid);
+        // A refused permission does not undo the channel, it is only reported
+        const failed = cid
+          ? await writeChannelPerms(selectedConfigId, selectedSid, cid, newPerms, {}, t)
+          : [{ permsid: '-', reason: t('components.channelPerms.cidUnknown') }];
+        if (failed.length > 0) {
+          outcomes[i] = { ...o, status: 'failed', message: t('components.channelPerms.createdButFailed', { list: channelPermFailureText(failed) }) };
+        }
+      }));
+      invalidateChannelPermQueries(qc, selectedConfigId, selectedSid);
+    }
+    setCreatePending(false);
+    reportBulk(t('pages.channels.createChannel'), t('pages.channels.channelsCreated', { count: names.length }), outcomes);
     setShowCreate(false);
     setNewNames('');
+    setNewPerms({});
   };
 
   const handleBulkEditSave = async () => {
@@ -363,15 +400,55 @@ export default function Channels() {
     if (bulkEdit.codecQuality.apply) data.channel_codec_quality = Number(bulkEdit.codecQuality.value);
     if (bulkEdit.talkPower.apply) data.channel_needed_talk_power = Number(bulkEdit.talkPower.value);
     if (bulkEdit.permanent.apply) data.channel_flag_permanent = bulkEdit.permanent.value ? 1 : 0;
-    if (Object.keys(data).length === 0) { setShowBulkEdit(false); return; }
+    const withPerms = canPerms && CHANNEL_EXTRA_PERMS.some((p) => bulkPerms[p]?.trim());
+    if (!channelPermsValid(bulkPerms)) return;
+    if (Object.keys(data).length === 0 && !withPerms) { setShowBulkEdit(false); return; }
 
     setBulkEditPending(true);
     const targets = Array.from(selected).map((cid) => ({ id: cid, name: (Array.isArray(channelData) ? channelData : []).find((ch: any) => Number(ch.cid) === cid)?.channel_name ?? `#${cid}` }));
-    const results = await Promise.allSettled(targets.map(({ id }) => editChannel.mutateAsync({ cid: id, data })));
+    const results = Object.keys(data).length > 0
+      ? await Promise.allSettled(targets.map(({ id }) => editChannel.mutateAsync({ cid: id, data })))
+      : targets.map(() => ({ status: 'fulfilled', value: undefined }) as PromiseSettledResult<unknown>);
+    const outcomes = settledOutcomes(targets, results, errorText);
+    if (withPerms) {
+      // Only filled fields are written (original = {}): with several channels nothing is removed
+      await Promise.all(outcomes.map(async (o, i) => {
+        if (results[i].status !== 'fulfilled') return;
+        const failed = await writeChannelPerms(selectedConfigId, selectedSid, targets[i].id, bulkPerms, {}, t);
+        if (failed.length > 0) outcomes[i] = { ...o, status: 'failed', message: t('components.channelPerms.saveFailed', { list: channelPermFailureText(failed) }) };
+      }));
+      invalidateChannelPermQueries(qc, selectedConfigId, selectedSid);
+    }
     setBulkEditPending(false);
-    reportBulk(t('pages.channels.editCountTitle', { count: selected.size }), t('pages.channels.bulkUpdatedCount', { count: selected.size }),
-      settledOutcomes(targets, results, errorText));
+    reportBulk(t('pages.channels.editCountTitle', { count: selected.size }), t('pages.channels.bulkUpdatedCount', { count: selected.size }), outcomes);
     setShowBulkEdit(false);
+    setBulkPerms({});
+    setSelected(new Set());
+  };
+
+  // A selected sub-channel goes with its selected parent (channeldelete force=1), so only the
+  // topmost selected channels are deleted; deleting the child as well would fail as "invalid ID".
+  const bulkDeleteTargets = () => {
+    const list: any[] = Array.isArray(channelData) ? channelData : [];
+    const parentOf = new Map(list.map((ch) => [Number(ch.cid), Number(ch.pid)]));
+    const covered = (cid: number) => {
+      for (let p = parentOf.get(cid) ?? 0; p; p = parentOf.get(p) ?? 0) if (selected.has(p)) return true;
+      return false;
+    };
+    return Array.from(selected).filter((cid) => !covered(cid)).map((cid) => ({
+      id: cid, name: list.find((ch) => Number(ch.cid) === cid)?.channel_name ?? `#${cid}`,
+    }));
+  };
+
+  const runBulkDelete = async (skipBackup: boolean) => {
+    setBulkDeleting(true);
+    const targets = bulkDeleteTargets();
+    const results = await Promise.allSettled(targets.map((ch) => deleteChannel.mutateAsync({ cid: ch.id, skipBackup })));
+    setBulkDeleting(false);
+    setShowBulkDelete(false);
+    reportBulk(t('pages.channels.deleteSelected'), t('pages.channels.bulkDeleteSuccess', { count: targets.length }),
+      settledOutcomes(targets, results, errorText),
+      restoreLink(results.map((r) => (r.status === 'fulfilled' ? r.value : undefined)), targets.map((ch) => `channel:${ch.id}`)));
     setSelected(new Set());
   };
 
@@ -431,6 +508,8 @@ export default function Channels() {
     : 0;
 
   return (
+    <ClientTreeContext.Provider value={treeContext}>
+    <TooltipProvider delayDuration={300}>
     <div className="space-y-5">
       <div className="flex items-center justify-between">
         <div>
@@ -447,12 +526,17 @@ export default function Channels() {
       </div>
 
       {canEdit && selected.size > 0 && (
-        <div className="card-hero flex items-center gap-3 rounded-md border border-primary/30 bg-primary/5 px-4 py-2.5">
+        <div className="card-hero flex flex-wrap items-center gap-3 rounded-md border border-primary/30 bg-primary/5 px-4 py-2.5">
           <span className="text-sm font-medium">{t('pages.channels.selectedCount', { count: selected.size })}</span>
           <div className="flex-1" />
           <Button size="sm" variant="outline" onClick={() => setShowBulkEdit(true)}>
             <ListChecks className="h-3.5 w-3.5 mr-1.5" /> {t('pages.channels.editSelected')}
           </Button>
+          {canDelete && (
+            <Button size="sm" variant="outline" className="text-destructive hover:text-destructive" onClick={() => setShowBulkDelete(true)}>
+              <Trash2 className="h-3.5 w-3.5 mr-1.5" /> {t('pages.channels.deleteSelected')}
+            </Button>
+          )}
           <Button size="sm" variant="ghost" onClick={() => setSelected(new Set())}>
             <X className="h-3.5 w-3.5 mr-1.5" /> {t('common.clear')}
           </Button>
@@ -461,10 +545,23 @@ export default function Channels() {
 
       <Card className="card-hero">
         <CardHeader className="pb-2">
+        <div className="flex flex-wrap items-center justify-between gap-2">
           <CardTitle className="text-sm font-medium text-muted-foreground flex items-center gap-2">
             <Volume2 className="h-4 w-4 text-primary" />
             {t('pages.channels.channelTree')}
           </CardTitle>
+          <label className="flex items-center gap-2 text-xs text-muted-foreground">
+            {t('pages.channels.idleAfter')}
+            <Select value={String(idleMinutes)} onValueChange={(v) => saveIdleMinutes.mutate(Number(v), { onError: () => toast.error(t('pages.channels.idleAfterSaveFailed')) })}>
+              <SelectTrigger className="h-7 w-[90px] text-xs" aria-label={t('pages.channels.idleAfter')}><SelectValue /></SelectTrigger>
+              <SelectContent>
+                {[...new Set([1, 2, 5, 10, 15, 30, 60, idleMinutes])].sort((a, b) => a - b).map((m) => (
+                  <SelectItem key={m} value={String(m)}>{t('pages.channels.minutes', { count: m })}</SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </label>
+        </div>
         </CardHeader>
         <CardContent>
           <ScrollArea className="h-[600px]">
@@ -474,7 +571,9 @@ export default function Channels() {
                   key={node.cid}
                   node={node}
                   canEdit={canEdit}
+                  canDelete={canDelete}
                   clientsByChannel={clientsByChannel}
+                  idleAfterMs={idleMinutes * 60_000}
                   onDelete={(cid, name) => setDeleteTarget({ cid, name })}
                   onEdit={handleEditOpen}
                   onDuplicate={(node) => { setDuplicateSource(node); setDuplicateName(''); }}
@@ -493,7 +592,7 @@ export default function Channels() {
 
       {/* Create Dialog */}
       <Dialog open={showCreate} onOpenChange={setShowCreate}>
-        <DialogContent>
+        <DialogContent className="max-h-[85vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle>{t('pages.channels.createChannel')}</DialogTitle>
           </DialogHeader>
@@ -508,17 +607,18 @@ export default function Channels() {
                 autoFocus
               />
             </div>
+            {canPerms && <ChannelPermsSection values={newPerms} onChange={setNewPerms} disabled={createPending} />}
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setShowCreate(false)}>{t('common.cancel')}</Button>
-            <Button onClick={handleCreate} disabled={!newNames.trim() || createChannel.isPending}>{t('common.create')}</Button>
+            <Button onClick={handleCreate} disabled={!newNames.trim() || createPending || !channelPermsValid(newPerms)}>{t('common.create')}</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
 
       {/* Bulk Edit Dialog */}
       <Dialog open={showBulkEdit} onOpenChange={(v) => !v && setShowBulkEdit(false)}>
-        <DialogContent>
+        <DialogContent className="max-h-[85vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle>{t('pages.channels.editCountTitle', { count: selected.size })}</DialogTitle>
           </DialogHeader>
@@ -552,12 +652,17 @@ export default function Channels() {
               <Label className="text-xs w-28">{t('pages.channels.permanent')}</Label>
               <Switch checked={bulkEdit.permanent.value} onCheckedChange={(v) => setBulkEdit({ ...bulkEdit, permanent: { ...bulkEdit.permanent, value: v } })} disabled={!bulkEdit.permanent.apply} />
             </div>
+            {canPerms && (
+              <ChannelPermsSection values={bulkPerms} onChange={setBulkPerms} disabled={bulkEditPending}
+                hint={t('components.channelPerms.bulkHint')} />
+            )}
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setShowBulkEdit(false)}>{t('common.cancel')}</Button>
             <Button
               onClick={handleBulkEditSave}
-              disabled={bulkEditPending || !(bulkEdit.codec.apply || bulkEdit.codecQuality.apply || bulkEdit.talkPower.apply || bulkEdit.permanent.apply)}
+              disabled={bulkEditPending || !channelPermsValid(bulkPerms) || !(bulkEdit.codec.apply || bulkEdit.codecQuality.apply || bulkEdit.talkPower.apply || bulkEdit.permanent.apply
+                || (canPerms && CHANNEL_EXTRA_PERMS.some((p) => bulkPerms[p]?.trim())))}
             >
               {t('common.save')}
             </Button>
@@ -606,6 +711,48 @@ export default function Channels() {
       >
         <BackupStep step={deleteBackup} disabled={deleteChannel.isPending} />
       </ConfirmDialog>
+      <ConfirmDialog
+        open={showBulkDelete}
+        onOpenChange={(open) => { setShowBulkDelete(open); deleteBackup.reset(); }}
+        title={t('pages.channels.deleteSelected')}
+        description={t('pages.channels.bulkDeleteDescription', { count: showBulkDelete ? bulkDeleteTargets().length : 0 })}
+        confirmLabel={t('common.delete')}
+        destructive
+        onConfirm={() => void deleteBackup.guard((skip) => void runBulkDelete(skip))}
+        loading={bulkDeleting || deleteBackup.busy}
+        confirmDisabled={deleteBackup.canSkip}
+      >
+        {showBulkDelete && (
+          <ul className="max-h-40 overflow-y-auto rounded-md border border-border px-3 py-2 text-sm">
+            {bulkDeleteTargets().map((ch) => <li key={ch.id} className="truncate">{ch.name} <span className="font-mono-data text-[10px] text-muted-foreground">#{ch.id}</span></li>)}
+          </ul>
+        )}
+        <BackupStep step={deleteBackup} disabled={bulkDeleting} />
+      </ConfirmDialog>
+      <ClientActionDialog
+        kind={clientAction && clientAction.kind !== 'groups' && clientAction.kind !== 'profile' ? clientAction.kind as ClientDialogKind : null}
+        targets={clientAction ? [{ clid: clientAction.client.clid, name: clientAction.client.nickname }] : []}
+        channels={Array.isArray(channelData) ? channelData : []}
+        onClose={() => setClientAction(null)}
+      />
+      <ClientServerGroupsDialog
+        target={clientAction?.kind === 'groups' ? { cldbid: clientAction.client.cldbid, name: clientAction.client.nickname, servergroups: clientAction.client.servergroups } : null}
+        onClose={() => setClientAction(null)}
+      />
+      {clientAction?.kind === 'profile' && (
+        <TreeProfileDialog cldbid={clientAction.client.cldbid} channels={Array.isArray(channelData) ? channelData : []} onClose={() => setClientAction(null)} />
+      )}
     </div>
+    </TooltipProvider>
+    </ClientTreeContext.Provider>
+  );
+}
+
+/** The client database's own profile dialog; its ban list and channel groups are read only while it is open. */
+function TreeProfileDialog({ cldbid, channels, onClose }: { cldbid: number; channels: any[]; onClose: () => void }) {
+  const { index } = useClientDbBanIndex();
+  const { data: channelGroups } = useChannelGroups();
+  return (
+    <ClientDbDetailDialog cldbid={cldbid} banIndex={index} channels={channels} channelGroups={Array.isArray(channelGroups) ? channelGroups : []} onClose={onClose} />
   );
 }

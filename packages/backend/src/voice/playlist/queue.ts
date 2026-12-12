@@ -14,7 +14,18 @@ export interface QueueItem {
   liveEndsAt?: number; // live only: when the "max minutes per live session" limit ends it (ms epoch)
   thumbnail?: string; // live only: preview picture on the platform's CDN, handed out through the backend
   liveInfoAt?: number; // live only: when title and thumbnail were last looked up (ms epoch)
+  requestedBy?: Requester; // who asked for it; none = the bot itself (flow, autoplay, ...)
+  scheduled?: boolean; // put there by a music schedule switch; the next switch takes it out again
 }
+
+/** key is "ts:<client uid>" or "web:<user id>" - the name alone is not unique. */
+export interface Requester {
+  key: string;
+  name: string;
+}
+
+/** Everything without a requester takes its turns as one shared "bot" requester. */
+const requesterKey = (item: QueueItem) => item.requestedBy?.key ?? "bot";
 
 /** How many finished tracks previous() can step back through. */
 const HISTORY_LIMIT = 50;
@@ -33,6 +44,7 @@ export class PlayQueue extends EventEmitter {
   private history: QueueItem[] = [];
   private _shuffle = false;
   private _repeat: RepeatMode = "off";
+  private _fair = false;
   // Insertion order, so turning shuffle off can restore it
   private seq = new WeakMap<QueueItem, number>();
   private nextSeq = 0;
@@ -58,6 +70,10 @@ export class PlayQueue extends EventEmitter {
     return this._shuffle;
   }
 
+  get fair(): boolean {
+    return this._fair;
+  }
+
   getAll(): QueueItem[] {
     return [...this.items];
   }
@@ -70,9 +86,37 @@ export class PlayQueue extends EventEmitter {
     this.emit("lengthChange", this.items.length);
   }
 
+  /** Fair mode: a requester's n-th track (the current one counts) goes after
+   * every track that is at most its own n-th - so a newcomer plays right after
+   * the current round, and ten tracks from one person come one per round.
+   * Only the new track is placed; what is queued (or moved by hand) stays. */
+  private fairInsert(item: QueueItem): void {
+    const key = requesterKey(item);
+    const round = this.items.filter((i) => requesterKey(i) === key).length;
+    const counts = new Map<string, number>();
+    let pos = this.firstUpcoming;
+    this.items.forEach((queued, i) => {
+      const k = requesterKey(queued);
+      const r = counts.get(k) ?? 0;
+      counts.set(k, r + 1);
+      if (r <= round) pos = Math.max(pos, i + 1);
+    });
+    this.items.splice(pos, 0, item);
+  }
+
   private addOne(item: QueueItem): void {
     this.seq.set(item, this.nextSeq++);
-    if (this._shuffle) {
+    if (this._fair) {
+      this.fairInsert(item);
+      if (this._shuffle) {
+        // Random spot among the requester's own upcoming tracks, rounds stay fair
+        const key = requesterKey(item);
+        const own = this.items.map((_, i) => i).filter((i) => i >= this.firstUpcoming && requesterKey(this.items[i]) === key);
+        const a = this.items.indexOf(item);
+        const b = own[Math.floor(Math.random() * own.length)];
+        [this.items[a], this.items[b]] = [this.items[b], this.items[a]];
+      }
+    } else if (this._shuffle) {
       // Random spot among the upcoming tracks, never ahead of the current one
       const start = this.firstUpcoming;
       const pos = start + Math.floor(Math.random() * (this.items.length - start + 1));
@@ -126,6 +170,15 @@ export class PlayQueue extends EventEmitter {
     this.hasCurrent = true;
     this.changed();
     return item;
+  }
+
+  /** Drops the upcoming tracks an earlier schedule switch added; requests and the current track stay. */
+  removeScheduled(): void {
+    const start = this.firstUpcoming;
+    const kept = this.items.filter((item, i) => i < start || !item.scheduled);
+    if (kept.length === this.items.length) return;
+    this.items = kept;
+    this.changed();
   }
 
   removeAt(index: number): QueueItem | null {
@@ -198,6 +251,23 @@ export class PlayQueue extends EventEmitter {
     } else {
       upcoming.sort((a, b) => (this.seq.get(a) ?? 0) - (this.seq.get(b) ?? 0));
     }
-    this.items.splice(start, upcoming.length, ...upcoming);
+    this.arrange(upcoming);
+  }
+
+  /** Fair on: the upcoming tracks are dealt out round by round (keeping each
+   * requester's own order). Off: back to the order they were added in. */
+  setFair(enabled: boolean): void {
+    if (enabled === this._fair) return;
+    this._fair = enabled;
+    const upcoming = this.items.slice(this.firstUpcoming);
+    if (!this._shuffle) upcoming.sort((a, b) => (this.seq.get(a) ?? 0) - (this.seq.get(b) ?? 0));
+    this.arrange(upcoming);
+  }
+
+  /** Puts `upcoming` back behind the current track, dealt out fairly in fair mode. */
+  private arrange(upcoming: QueueItem[]): void {
+    this.items.splice(this.firstUpcoming);
+    if (this._fair) upcoming.forEach((item) => this.fairInsert(item));
+    else this.items.push(...upcoming);
   }
 }

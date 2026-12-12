@@ -2,6 +2,7 @@ import type { PrismaClient } from '../generated/prisma/client.js';
 import type { ConnectionPool } from '../ts-client/connection-pool.js';
 import type { WebQueryClient } from '../ts-client/webquery-client.js';
 import type { VoiceBotManager } from '../voice/voice-bot-manager.js';
+import type { QueueItem } from '../voice/playlist/queue.js';
 import type { RankSystemService } from '../utils/rank-system.js';
 import { ExecutionContext, VariableTypeError, storedList } from './context.js';
 import type { WebSocketServer } from 'ws';
@@ -1632,7 +1633,7 @@ export class FlowRunner {
   /** A test's voice action: its resolved settings, and the same "botId is required" failure the real one has. */
   private async describeVoice(actionType: string, data: any, ctx: ExecutionContext): Promise<void> {
     const params: Record<string, string> = {};
-    for (const key of ['botId', 'playlistId', 'songId', 'channelId', 'volume', 'action', 'direction', 'position', 'text', 'language']) {
+    for (const key of ['botId', 'playlistId', 'songId', 'radioStationId', 'mode', 'channelId', 'volume', 'action', 'direction', 'position', 'text', 'language']) {
       if (data[key] !== undefined && data[key] !== '') params[key] = await ctx.resolveTemplate(String(data[key]));
     }
     if (data.channelPassword) params.channelPassword = MASKED_VALUE;
@@ -1649,60 +1650,61 @@ export class FlowRunner {
     const mgr = this.getVoiceBotManager();
     const botId = parseInt(await ctx.resolveTemplate(data.botId));
     if (!botId) throw new Error('Voice Play: botId is required');
-
-    if (data.playlistId) {
-      const playlistId = parseInt(await ctx.resolveTemplate(data.playlistId));
-      if (playlistId) {
-        const playlist = await this.prisma.playlist.findUnique({
-          where: { id: playlistId },
-          include: { songs: { include: { song: true }, orderBy: { position: 'asc' } } },
-        });
-        if (playlist) {
-          const bot = mgr.getBot(botId);
-          if (bot) {
-            for (const ps of playlist.songs) {
-              bot.queue.add({
-                id: `song_${ps.song.id}`,
-                title: ps.song.title,
-                artist: ps.song.artist || undefined,
-                duration: ps.song.duration || undefined,
-                filePath: ps.song.filePath,
-                source: (ps.song.source as 'local' | 'youtube' | 'url') || 'local',
-                sourceUrl: ps.song.sourceUrl || undefined,
-              });
-            }
-            if (bot.status === 'connected') {
-              const first = bot.queue.next();
-              if (first) bot.play(first);
-            }
-          }
-        }
-        return;
+    const idOf = async (value: unknown) => (value ? parseInt(await ctx.resolveTemplate(String(value))) || 0 : 0);
+    // "switch": a music schedule entry - replaces the previous entry's tracks, keeps requests
+    const switchMode = data.mode === 'switch';
+    const bot = mgr.getBot(botId);
+    if (switchMode && (!bot || !['connected', 'playing', 'paused'].includes(bot.status))) {
+      throw new Error('Voice Play: the bot is not connected');
+    }
+    const songItem = (song: any): QueueItem => ({
+      id: `song_${song.id}`,
+      title: song.title,
+      artist: song.artist || undefined,
+      duration: song.duration || undefined,
+      filePath: song.filePath,
+      source: (song.source as 'local' | 'youtube' | 'url') || 'local',
+      sourceUrl: song.sourceUrl || undefined,
+    });
+    const startIfIdle = () => {
+      if (bot?.status === 'connected') {
+        const first = bot.queue.next();
+        if (first) bot.play(first);
       }
+    };
+
+    const stationId = await idOf(data.radioStationId);
+    if (stationId) {
+      if (!bot) return;
+      // Only a station of the bot's own server, like the autoplay picker
+      const station = await this.prisma.radioStation.findFirst({ where: { id: stationId, serverConfigId: bot.currentConfig.serverConfigId } });
+      if (!station) throw new Error(`Voice Play: radio station ${stationId} not found on the bot's server`);
+      const item: QueueItem = { id: `radio_${station.id}`, title: station.name, artist: station.genre ?? 'Radio', filePath: '', source: 'radio', streamUrl: station.url };
+      if (switchMode) bot.switchSchedule({ station: item });
+      else await bot.playStream(item);
+      return;
     }
 
-    if (data.songId) {
-      const songId = parseInt(await ctx.resolveTemplate(data.songId));
-      if (songId) {
-        const song = await this.prisma.song.findUnique({ where: { id: songId } });
-        if (song) {
-          const bot = mgr.getBot(botId);
-          if (bot) {
-            bot.queue.add({
-              id: `song_${song.id}`,
-              title: song.title,
-              artist: song.artist || undefined,
-              duration: song.duration || undefined,
-              filePath: song.filePath,
-              source: (song.source as 'local' | 'youtube' | 'url') || 'local',
-              sourceUrl: song.sourceUrl || undefined,
-            });
-            if (bot.status === 'connected') {
-              const first = bot.queue.next();
-              if (first) bot.play(first);
-            }
-          }
-        }
+    const playlistId = await idOf(data.playlistId);
+    if (playlistId) {
+      const playlist = await this.prisma.playlist.findUnique({
+        where: { id: playlistId },
+        include: { songs: { include: { song: true }, orderBy: { position: 'asc' } } },
+      });
+      if (playlist && bot) {
+        const tracks = playlist.songs.map((ps) => songItem(ps.song));
+        if (switchMode) bot.switchSchedule({ tracks });
+        else { bot.queue.addMany(tracks); startIfIdle(); }
+      }
+      return;
+    }
+
+    const songId = await idOf(data.songId);
+    if (songId) {
+      const song = await this.prisma.song.findUnique({ where: { id: songId } });
+      if (song && bot) {
+        if (switchMode) bot.switchSchedule({ tracks: [songItem(song)] });
+        else { bot.queue.add(songItem(song)); startIfIdle(); }
       }
     }
   }

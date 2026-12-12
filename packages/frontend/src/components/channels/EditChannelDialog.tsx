@@ -6,9 +6,14 @@ import { channelsApi } from '@/api/channels.api';
 import { permissionsApi } from '@/api/permissions.api';
 import { useEditChannel } from '@/hooks/use-channels';
 import { useServerStore } from '@/stores/server.store';
-import { channelIconErrorMessage } from '@/lib/ts-errors';
+import { useAuthStore } from '@/stores/auth.store';
+import { channelIconErrorMessage, tsErrorMessage } from '@/lib/ts-errors';
 import { IconImage } from '@/components/icons/IconImage';
 import { IconPickerDialog } from '@/components/icons/IconPickerDialog';
+import {
+  CHANNEL_EXTRA_PERMS, ChannelPermsSection, channelPermFailureText, channelPermsFromList, channelPermsValid,
+  invalidateChannelPermQueries, writeChannelPerms, type ChannelPermValues,
+} from '@/components/channels/ChannelPermsSection';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -183,6 +188,12 @@ export function EditChannelDialog({ cid, fallbackName, onClose }: EditChannelDia
   const [originalIconId, setOriginalIconId] = useState(0);
   const [pickerOpen, setPickerOpen] = useState(false);
   const [savingIcon, setSavingIcon] = useState(false);
+  // The extra channel permissions (#526): only with permissions.edit, which their routes require
+  const canPerms = useAuthStore((s) => s.can('permissions.edit'));
+  const [perms, setPerms] = useState<ChannelPermValues>({});
+  const [originalPerms, setOriginalPerms] = useState<ChannelPermValues>({});
+  const [permsError, setPermsError] = useState<string | null>(null);
+  const [savingPerms, setSavingPerms] = useState(false);
 
   useEffect(() => {
     if (cid === null || !selectedConfigId || !selectedSid) return;
@@ -192,8 +203,21 @@ export function EditChannelDialog({ cid, fallbackName, onClose }: EditChannelDia
     setOriginalName(fallbackName);
     setOriginalIconId(0);
     setPickerOpen(false);
+    setPerms({});
+    setOriginalPerms({});
+    setPermsError(null);
 
     let cancelled = false;
+    if (canPerms) {
+      permissionsApi.channelPerms(selectedConfigId, selectedSid, cid).then((list) => {
+        if (cancelled) return;
+        const values = channelPermsFromList(list);
+        setPerms(values);
+        setOriginalPerms(values);
+      }).catch((err) => {
+        if (!cancelled) setPermsError(tsErrorMessage(err, t('components.channelPerms.loadFailed'), t));
+      });
+    }
     channelsApi.get(selectedConfigId, selectedSid, cid).then((res) => {
       if (cancelled) return;
       const info = Array.isArray(res) ? res[0] : res;
@@ -212,7 +236,7 @@ export function EditChannelDialog({ cid, fallbackName, onClose }: EditChannelDia
   }, [cid, selectedConfigId, selectedSid]);
 
   const handleSave = async () => {
-    if (cid === null || !selectedConfigId || !selectedSid || !form.channel_name.trim()) return;
+    if (cid === null || !selectedConfigId || !selectedSid || !form.channel_name.trim() || !channelPermsValid(perms)) return;
     const data = buildPayload(form);
     // TS6's channeledit rejects channel_name when it's unchanged from the
     // channel's own current name, treating it as a conflict with itself
@@ -256,6 +280,22 @@ export function EditChannelDialog({ cid, fallbackName, onClose }: EditChannelDia
       // Everything that shows the channel's permissions or where an icon is used
       for (const key of ['entity-perms', 'perm-find', 'perm-overview', 'icon-usage']) {
         qc.invalidateQueries({ queryKey: [key, selectedConfigId, selectedSid] });
+      }
+    }
+
+    // 3. The extra permissions, only the fields that were changed. Like the icon, each can fail
+    // on its own (mostly a missing right); the dialog stays open with what failed still entered.
+    if (canPerms && !permsError) {
+      setSavingPerms(true);
+      const failed = await writeChannelPerms(selectedConfigId, selectedSid, cid, perms, originalPerms, t);
+      setSavingPerms(false);
+      invalidateChannelPermQueries(qc, selectedConfigId, selectedSid);
+      // What went through is the server's state now, so a second Save sends only what failed
+      const failedIds = new Set(failed.map((f) => f.permsid));
+      setOriginalPerms(Object.fromEntries(CHANNEL_EXTRA_PERMS.map((p) => [p, failedIds.has(p) ? (originalPerms[p] ?? '') : (perms[p] ?? '').trim()])));
+      if (failed.length > 0) {
+        toast.error(t('components.channelPerms.saveFailed', { list: channelPermFailureText(failed) }));
+        return;
       }
     }
 
@@ -457,13 +497,19 @@ export function EditChannelDialog({ cid, fallbackName, onClose }: EditChannelDia
                 </div>
               )}
             </TabsContent>
+
+            {canPerms && (
+              <div className="mt-3">
+                <ChannelPermsSection values={perms} onChange={setPerms} disabled={!loaded} error={permsError} />
+              </div>
+            )}
           </div>
         </Tabs>
 
         <DialogFooter>
           <Button variant="outline" onClick={onClose}>{t('common.cancel')}</Button>
-          <Button onClick={handleSave} disabled={!form.channel_name.trim() || !loaded || editChannel.isPending || savingIcon}>
-            {editChannel.isPending || savingIcon ? t('common.saving') : t('common.save')}
+          <Button onClick={handleSave} disabled={!form.channel_name.trim() || !loaded || editChannel.isPending || savingIcon || savingPerms || !channelPermsValid(perms)}>
+            {editChannel.isPending || savingIcon || savingPerms ? t('common.saving') : t('common.save')}
           </Button>
         </DialogFooter>
 

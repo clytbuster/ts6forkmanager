@@ -1884,6 +1884,10 @@
       "descriptionApplied": "Description (applied to all selected clients)",
       "descriptionUpdateFailed": "Failed to update descriptions",
       "pokeFailed": "Poke failed",
+      "messageName": "Message {{name}}",
+      "messageSent": "Message sent to {{name}}",
+      "messageFailed": "Message could not be sent",
+      "send": "Send",
       "onlineCount_one": "{{count}} online",
       "onlineCount_other": "{{count}} online",
       "selectedCount_one": "{{count}} selected",
@@ -1928,7 +1932,9 @@
         "match": "Matched on",
         "status": "Status",
         "created": "First seen",
-        "loginName": "Login name"
+        "loginName": "Login name",
+        "clientVersion": "TeamSpeak version",
+        "clientPlatform": "Operating system"
       },
       "actions": {
         "details": "Details",
@@ -2046,6 +2052,9 @@
         "identity": "Profile",
         "firstSeen": "First seen",
         "avatar": "Has an avatar",
+        "clientSeenAt": "Version and operating system last seen on {{date}}.",
+        "clientNotRecorded": "Not recorded",
+        "clientNotRecordedHint": "Only known while the client is connected, or when the connection journal watched this server during one of its visits.",
         "onlineIn": "Connected right now as client {{clid}} in {{channel}}.",
         "traffic": "Traffic",
         "monthUp": "Uploaded this month",
@@ -3013,7 +3022,8 @@
         "empty-segment": "The path contains an empty folder name.",
         "dot-segment": "\".\" and \"..\" aren't valid names.",
         "name-too-long": "The name is too long (at most 255 bytes).",
-        "path-too-long": "The path is too long."
+        "path-too-long": "The path is too long.",
+        "windows-name": "TeamSpeak 6 does not allow this name: no : * ? \" < > |, no dot or space at the end, and no device name such as CON, NUL, COM1 or LPT1 (with or without an extension)."
       },
       "errors": {
         "network": "The server could not be reached, or the connection dropped during the transfer.",
@@ -3021,7 +3031,7 @@
         "notFound": "The file no longer exists.",
         "nonAscii": "The TeamSpeak server refused this file name. Some TS6 servers on Linux cannot store names with umlauts or other non-ASCII characters - rename the file and try again.",
         "io": "The TeamSpeak server could not write the file (file input/output error). Check the free space and the file permissions on the server.",
-        "invalidPath": "The TeamSpeak server rejected the path (for example because the folder does not exist).",
+        "invalidPath": "The TeamSpeak server rejected the path (for example because the folder does not exist, or because TeamSpeak 6 does not allow the name).",
         "invalidName": "The TeamSpeak server rejected the file name.",
         "tooLarge": "The file is larger than the maximum upload size of this app.",
         "tooLargeFor": "The file is larger than the maximum upload size ({{size}}).",
@@ -3140,6 +3150,18 @@
       "serverVersion": "Server Version",
       "platform": "Platform",
       "botFlows": "Bot Flows",
+      "onlineGroups": {
+        "title": "Online by group",
+        "choose": "Choose groups",
+        "empty": "Pick the server groups whose online members you want to see here.",
+        "nobody": "Nobody online",
+        "more_one": "+{{count}} more",
+        "more_other": "+{{count}} more",
+        "editHint": "Tick the groups to show and how many members each lists (1-{{max}}). The choice is saved to your account for this virtual server.",
+        "limitFor": "How many members of {{name}}",
+        "saved": "Groups saved",
+        "saveFailed": "Could not save the groups"
+      },
       "supportQueue": {
         "title": "Support",
         "waiting": "Waiting",
@@ -3166,6 +3188,7 @@
         "width3": "Full",
         "botFlowsHint": "Only appears when this server has bot flows.",
         "supportQueueHint": "Only appears when this virtual server has a support queue switched on.",
+        "onlineGroupsHint": "The connected members of the server groups you pick, with their channel. Only for roles that may see server groups.",
         "saved": "Dashboard layout saved",
         "saveFailed": "The layout could not be saved",
         "dnd": {
@@ -3810,10 +3833,48 @@
       "selectChannel": "Select channel",
       "useAsTemplate": "Use as template",
       "query": "Query",
-      "away": "Away",
-      "muted": "Muted",
+      "status": {
+        "query": "Query client",
+        "active": "Active",
+        "away": "Away",
+        "awayWith": "Away: {{message}}",
+        "idle_one": "Idle for {{count}} minute",
+        "idle_other": "Idle for {{count}} minutes",
+        "inputMuted": "Microphone muted",
+        "outputMuted": "Speakers muted",
+        "recording": "Recording",
+        "moreGroups_one": "{{count}} more group. All groups: {{names}}",
+        "moreGroups_other": "{{count}} more groups. All groups: {{names}}"
+      },
+      "idleAfter": "Idle after",
+      "idleAfterSaveFailed": "Could not save the idle time",
+      "minutes_one": "{{count}} min",
+      "minutes_other": "{{count}} min",
+      "actions": {
+        "message": "Private message",
+        "poke": "Poke",
+        "move": "Move",
+        "info": "Show info",
+        "groups": "Server groups",
+        "profile": "Full profile",
+        "kick": "Kick",
+        "ban": "Ban"
+      },
+      "card": {
+        "channel": "Channel",
+        "version": "Version",
+        "platform": "OS",
+        "ip": "IP",
+        "groups": "Groups",
+        "traffic": "Traffic up/down"
+      },
       "createChannel": "Create Channel",
       "editSelected": "Edit Selected",
+      "deleteSelected": "Delete Selected",
+      "bulkDeleteDescription_one": "Delete this channel? Its sub-channels are deleted with it. This cannot be undone.",
+      "bulkDeleteDescription_other": "Delete these {{count}} channels? Their sub-channels are deleted with them. This cannot be undone.",
+      "bulkDeleteSuccess_one": "{{count}} channel deleted",
+      "bulkDeleteSuccess_other": "{{count}} channels deleted",
       "channelTree": "Channel Tree",
       "channelNamesLabel": "Channel Name(s)",
       "channelNamesPlaceholder": "New Channel\nOne name per line to create multiple at once",
@@ -4308,7 +4369,14 @@
           "songIdLabel": "Song ID",
           "songIdPlaceholder": "Song ID to play",
           "playlistIdLabel": "Playlist ID (alternative)",
-          "playlistIdPlaceholder": "Load playlist instead"
+          "playlistIdPlaceholder": "Load playlist instead",
+          "radioStationIdLabel": "Radio station ID (alternative)",
+          "radioStationIdPlaceholder": "Play a station instead",
+          "modeLabel": "Mode",
+          "modeAppend": "Add to the queue",
+          "modeSwitch": "Switch (music schedule)",
+          "modeAppendHint": "Song and playlist join the queue; a radio station starts right away.",
+          "modeSwitchHint": "For a music schedule: the tracks of the previous switch leave the queue, requests stay. A running song plays to its end; a station is replaced right away. A station target starts once the queued requests have played."
         },
         "actionVoiceVolume": {
           "volumeLabel": "Volume (0-100)"
@@ -5074,6 +5142,16 @@
         "voteSkipMinVotesError": "A whole number from 1 to 100.",
         "voteSkipHintLabel": "Hint in the channel on every new track",
         "voteSkipHintHint": "The bot writes one short line to the channel chat when a new track starts, so listeners know they can vote it away.",
+        "fairQueueLabel": "Fair queue",
+        "fairQueueHint": "Requests from several people take turns: one track per person per round, so nobody waits behind a long list from someone else. Tracks added by the bot itself (flows, autoplay) count as one person. \"Play now\" still jumps the line.",
+        "clientPlatformLabel": "Reported operating system",
+        "clientPlatformHint": "Shown in the client info on the TeamSpeak server, together with a genuine TeamSpeak 6 client version. Takes effect the next time the bot connects.",
+        "normalizeLoudnessLabel": "Even out loudness",
+        "normalizeLoudnessHint": "Songs, YouTube tracks and radio stations play at about the same loudness. Each song is measured once before its first play (about 0.3 s per minute of audio), a radio station during its first minute - until then it plays unchanged. A limiter only catches peaks, so nothing pumps. Live streams stay unchanged. The volume slider works as before. Changes apply from the next track.",
+        "loudnessTargetLabel": "Target loudness (LUFS)",
+        "loudnessTargetHint": "-16 is common for music streaming; closer to 0 is louder, -23 is the broadcast standard.",
+        "loudnessTargetError": "Enter a whole number from -30 to -6.",
+        "loudnessProgress": "Measuring library and stations in the background: {{done}} of {{total}}",
         "autoplayOff": "Off",
         "autoplaySong": "Play a song",
         "autoplayRadio": "Play a radio station",
@@ -5226,6 +5304,8 @@
         "botLabel": "Bot:",
         "selectBotPlaceholder": "Select bot",
         "tracksCount": "{{count}} tracks",
+        "fairBadge": "Fair order",
+        "requestedBy": "requested by {{name}}",
         "clear": "Clear",
         "selectBotHint": "Select a bot to manage its queue",
         "queueEmpty": "Queue is empty",
@@ -5436,6 +5516,17 @@
     }
   },
   "components": {
+    "clientGroups": {
+      "title": "Server groups of {{name}}",
+      "hint": "Tick the groups the client should be in. Each change is saved on its own.",
+      "search": "Search groups",
+      "pending": "{{add}} to add, {{remove}} to remove",
+      "saved_one": "{{count}} change saved",
+      "saved_other": "{{count}} changes saved",
+      "alreadyMember": "Already in this group",
+      "notMember": "Not in this group (any more)",
+      "defaultGroup": "The default group and query groups cannot be assigned"
+    },
     "variableTypes": {
       "label": "Type",
       "text": "Text",
@@ -6070,6 +6161,31 @@
         "intro": "Extra placeholders specific templates from the Template Gallery resolve automatically, beyond the general ones above."
       }
     },
+    "channelPerms": {
+      "title": "Additional parameters",
+      "hint": "Channel permissions set on the channel itself. An empty field is not set; emptying a field that was set removes the permission.",
+      "notSet": "not set",
+      "filledCount_one": "{{count}} set",
+      "filledCount_other": "{{count}} set",
+      "wholeNumbers": "Only whole numbers from -2147483647 to 2147483647 are allowed.",
+      "loadFailed": "The channel's permissions could not be loaded.",
+      "saveFailed": "The other changes were saved, but these permissions could not be set: {{list}}",
+      "createdButFailed": "Channel created, but these permissions could not be set: {{list}}",
+      "cidUnknown": "the new channel's ID could not be found",
+      "bulkHint": "A filled field is written to every selected channel; an empty one is left as it is everywhere. To remove a permission, use the edit dialog of a single channel.",
+      "perms": {
+        "i_channel_needed_join_power": "Needed power: join",
+        "i_channel_needed_subscribe_power": "Needed power: subscribe",
+        "i_channel_description_view_power": "Power: view description",
+        "i_channel_needed_modify_power": "Needed power: modify",
+        "i_channel_needed_delete_power": "Needed power: delete",
+        "i_ft_needed_file_browse_power": "Needed power: browse files",
+        "i_ft_needed_file_download_power": "Needed power: download files",
+        "i_ft_needed_file_upload_power": "Needed power: upload files",
+        "i_ft_needed_file_rename_power": "Needed power: rename files",
+        "i_ft_needed_directory_create_power": "Needed power: create folders"
+      }
+    },
     "editChannelDialog": {
       "title": "Edit Channel",
       "loadFailed": "Failed to load full channel settings",
@@ -6639,6 +6755,18 @@
             },
             "message": {
               "label": "Poke text (max. 100 characters)"
+            }
+          }
+        },
+        "musicSchedule": {
+          "name": "Music Schedule",
+          "description": "Switches a music bot between playlists and radio stations at set times of day. Requests in the queue stay; a running song plays to its end.",
+          "fields": {
+            "botId": {
+              "label": "Music bot ID"
+            },
+            "entries": {
+              "label": "Switch times, one per line: HH:MM playlist <ID> or HH:MM radio <ID> (max. 12)"
             }
           }
         },

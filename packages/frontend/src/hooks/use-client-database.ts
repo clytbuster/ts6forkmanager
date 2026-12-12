@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { useInfiniteQuery, useMutation, useQuery, useQueryClient, type InfiniteData } from '@tanstack/react-query';
+import { keepPreviousData, useInfiniteQuery, useMutation, useQuery, useQueryClient, type InfiniteData } from '@tanstack/react-query';
 import {
   buildBanIndex,
   toBan,
@@ -12,6 +12,7 @@ import {
 import { clientDatabaseApi } from '../api/client-database.api';
 import { groupsApi } from '../api/groups.api';
 import { useServerStore } from '../stores/server.store';
+import { CLIENT_INFO_COLUMNS, useClientDatabaseViewStore } from '../stores/client-database.store';
 import { useBans } from './use-bans';
 import { useClients } from './use-clients';
 
@@ -26,10 +27,13 @@ const LIST_KEY = 'client-database-list';
  */
 export function useClientDbList() {
   const { selectedConfigId: c, selectedSid: s } = useServerStore();
+  const withClient = useWithClientInfo();
   return useInfiniteQuery({
-    queryKey: [LIST_KEY, c, s],
+    queryKey: [LIST_KEY, c, s, withClient],
     initialPageParam: 0,
-    queryFn: ({ pageParam }) => clientDatabaseApi.list(c!, s!, pageParam, CLIENT_DB_BLOCK),
+    queryFn: ({ pageParam }) => clientDatabaseApi.list(c!, s!, pageParam, CLIENT_DB_BLOCK, withClient),
+    // Switching a version/OS column on starts over from the newest block; the old list stays meanwhile.
+    placeholderData: keepPreviousData,
     getNextPageParam: (lastPage, allPages) => {
       const loaded = allPages.reduce((n, page) => n + page.entries.length, 0);
       return lastPage.entries.length > 0 && loaded < lastPage.total ? loaded : undefined;
@@ -49,11 +53,18 @@ export function flattenClientDbPages(data: InfiniteData<ClientDbListPage> | unde
   return [...byId.values()].sort((a, b) => b.cldbid - a.cldbid);
 }
 
+/** A version or OS column is shown, so the list and search read those along (they cost a lookup per block). */
+function useWithClientInfo(): boolean {
+  return useClientDatabaseViewStore((v) => v.visibleColumns.some((id) => CLIENT_INFO_COLUMNS.includes(id)));
+}
+
 export function useClientDbSearch(params: ClientDbSearchParams | null) {
   const { selectedConfigId: c, selectedSid: s } = useServerStore();
+  const withClient = useWithClientInfo();
   return useQuery({
-    queryKey: ['client-database-search', c, s, params],
-    queryFn: () => clientDatabaseApi.search(c!, s!, params!),
+    queryKey: ['client-database-search', c, s, params, withClient],
+    queryFn: () => clientDatabaseApi.search(c!, s!, params!, withClient),
+    placeholderData: (previous, query) => (query && query.queryKey[3] === params ? previous : undefined),
     enabled: !!c && !!s && !!params,
     staleTime: 0,
     retry: false,

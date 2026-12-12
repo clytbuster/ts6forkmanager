@@ -9,8 +9,9 @@ import type { ConnectionPool } from '../ts-client/connection-pool.js';
 import type { WebQueryClient } from '../ts-client/webquery-client.js';
 import { UNDECRYPTABLE_HINT, decryptOrNull, encrypt } from '../utils/crypto.js';
 import { getStreamDefaults } from '../utils/stream-defaults.js';
+import { LoudnessBackfill, LoudnessStore } from './audio/loudness.js';
 import { musicAudience, sendToAudience } from '../utils/ws-audience.js';
-import type { BotConnectionInfo } from '@ts6/common';
+import type { BotConnectionInfo, ClientPlatform } from '@ts6/common';
 
 const PROGRESS_INTERVAL_MS = 1000;
 const MAX_RECONNECT_ATTEMPTS = 10;
@@ -52,6 +53,8 @@ export class VoiceBotManager extends EventEmitter {
   private videoEmptySince = new Map<number, number>();
   private videoIdleTimers = new Map<number, ReturnType<typeof setTimeout>>();
   private musicCmdHandler: MusicCommandHandler | null = null;
+  readonly loudness: LoudnessStore;
+  readonly loudnessBackfill: LoudnessBackfill;
 
   constructor(
     private prisma: PrismaClient,
@@ -59,6 +62,8 @@ export class VoiceBotManager extends EventEmitter {
     private pool: ConnectionPool,
   ) {
     super();
+    this.loudness = new LoudnessStore(prisma);
+    this.loudnessBackfill = new LoudnessBackfill(prisma, this.loudness);
   }
 
   /** What a bot of this server connection uses for the few things only WebQuery can do (group lookups, description). */
@@ -154,6 +159,9 @@ export class VoiceBotManager extends EventEmitter {
         sidecarPort: (dbBot as any).sidecarPort ?? 9800,
         descriptionTemplate: dbBot.descriptionTemplate ?? undefined,
         idlePauseMinutes: dbBot.idlePauseMinutes,
+        normalizeLoudness: dbBot.normalizeLoudness,
+        loudnessTargetLufs: dbBot.loudnessTargetLufs,
+        clientPlatform: dbBot.clientPlatform as ClientPlatform,
         avatarImage: dbBot.avatarData
           ? { data: Buffer.from(dbBot.avatarData), mimeType: dbBot.avatarMimeType || 'image/png' }
           : undefined,
@@ -162,6 +170,7 @@ export class VoiceBotManager extends EventEmitter {
 
       const bot = this.createBotInstance(config);
       this.bots.set(dbBot.id, bot);
+      bot.queue.setFair(dbBot.fairQueue);
 
       if (dbBot.autoStart) {
         bot.start().catch((err) => {
@@ -169,6 +178,8 @@ export class VoiceBotManager extends EventEmitter {
         });
       }
     }
+    // Measures what the library still lacks, a minute after start so it does not compete with the bots connecting
+    setTimeout(() => this.loudnessBackfill.start(), 60_000).unref();
   }
 
   /**
@@ -194,6 +205,7 @@ export class VoiceBotManager extends EventEmitter {
 
   private createBotInstance(config: VoiceBotConfig): VoiceBot {
     config.getOtherBotClientIds = () => this.otherBotClientIds(config.id);
+    config.getLoudnessFilter = (item, targetLufs) => this.loudness.filterFor(item, targetLufs);
     config.getMaxVideoMinutes = async () => (await getStreamDefaults(this.prisma)).maxVideoMinutes;
     config.getLiveSettings = async () => {
       const { liveAudioEnabled, liveVideoEnabled, liveMaxMinutes } = await getStreamDefaults(this.prisma);
@@ -332,6 +344,10 @@ export class VoiceBotManager extends EventEmitter {
     voteSkipPercent?: number;
     voteSkipMinVotes?: number;
     voteSkipHint?: boolean;
+    fairQueue?: boolean;
+    normalizeLoudness?: boolean;
+    loudnessTargetLufs?: number;
+    clientPlatform?: ClientPlatform;
   }): Promise<{ id: number }> {
     // Enforce bot limit
     const limitSetting = await this.prisma.appSetting.findUnique({ where: { key: 'max_music_bots' } });
@@ -374,6 +390,10 @@ export class VoiceBotManager extends EventEmitter {
         voteSkipPercent: data.voteSkipPercent,
         voteSkipMinVotes: data.voteSkipMinVotes,
         voteSkipHint: data.voteSkipHint,
+        fairQueue: data.fairQueue,
+        normalizeLoudness: data.normalizeLoudness,
+        loudnessTargetLufs: data.loudnessTargetLufs,
+        clientPlatform: data.clientPlatform,
       },
     });
 
@@ -393,11 +413,15 @@ export class VoiceBotManager extends EventEmitter {
       sidecarPort: 9800,
       descriptionTemplate: dbBot.descriptionTemplate ?? undefined,
       idlePauseMinutes: dbBot.idlePauseMinutes,
+      normalizeLoudness: dbBot.normalizeLoudness,
+      loudnessTargetLufs: dbBot.loudnessTargetLufs,
+      clientPlatform: dbBot.clientPlatform as ClientPlatform,
       getWebQuery: this.webQueryFor(data.serverConfigId),
     };
 
     const bot = this.createBotInstance(config);
     this.bots.set(dbBot.id, bot);
+    bot.queue.setFair(dbBot.fairQueue);
 
     return { id: dbBot.id };
   }

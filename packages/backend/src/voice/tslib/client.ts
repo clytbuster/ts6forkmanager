@@ -57,17 +57,24 @@ const S2C_HEADER_LEN = 3; // PId(2) + PT(1)
 const MAX_PACKET_SIZE = 500;
 const MAX_OUT_CONTENT = MAX_PACKET_SIZE - MAC_LEN - C2S_HEADER_LEN;
 
-// Version sign - a real, TeamSpeak-signed Linux 5.0.0-beta.25 build (from
-// ReSpeak/tsdeclarations' public catalog of known version/platform/signature
-// triples: github.com/ReSpeak/tsdeclarations, Versions.csv). This has to be an
-// actual signed triple - arbitrary version strings won't validate. Chosen
-// over TS3AudioBot's old "3.?.? far-future build" placeholder, which showed
-// up as an obviously-fake version in TS clients' client info.
-const VERSION_SIGN = {
-  platform: "Linux",
-  version: "5.0.0-beta.25 [Build: 1588064367]",
-  sign: "L5rpK9OLT84Hgpg/NXSCwpHfrRc/JTtMa/kFfaD2rlF7c/YHiEnly/4+A9y0iowA70+5JEzyH6CBjkniiz4DAw==",
-};
+// Version signs - real, TeamSpeak-signed TS6 client builds, one per platform the
+// bot may report. Each has to be an actual signed (version, platform) pair -
+// arbitrary version strings won't validate. Read from the official 6.0.0-beta5.3
+// clients via ServerQuery `clientinfo` (client_version_sign) and listed in
+// github.com/ReSpeak/tsdeclarations, Versions.csv. A newer client means reading
+// the pair again the same way; client.test.ts checks every entry's signature.
+export const VERSION_SIGNS = {
+  Linux: {
+    version: "6.0.0-beta5.3 [Build: 1796998619]",
+    sign: "rg0xpUUHQUGSJXHi9rkxmUhNd0j9q+P8A3f4vdTkukAb64SRxDJ97Caj73wc50hkXh77CBVeFIW4wcx5pp26BA==",
+  },
+  Windows: {
+    version: "6.0.0-beta5.3 [Build: 1796998619]",
+    sign: "jmEXMT40Mk6Bq35Cu5LnoXiWnQsJEQOTt+EDL4e0bQYJlJQB34thDb/nVQ0WKKMQLzBqJqYvfiy42X/6FGLsCw==",
+  },
+} as const;
+
+export type ClientPlatform = keyof typeof VERSION_SIGNS;
 
 interface ResendPacket {
   raw: Buffer;
@@ -84,6 +91,8 @@ export interface Ts3ClientOptions {
   serverPassword?: string;
   defaultChannel?: string;
   channelPassword?: string;
+  /** Operating system the bot reports to the server (client info); Linux when unset. */
+  platform?: ClientPlatform;
 }
 
 type ClientState =
@@ -1008,10 +1017,12 @@ export class Ts3Client extends EventEmitter {
     this.emit("debug", "Sending clientinit");
 
     const identity = this.opts.identity;
+    const platform = this.opts.platform ?? "Linux";
+    const versionSign = VERSION_SIGNS[platform];
     const cmd = buildCommand("clientinit", {
       client_nickname: this.opts.nickname,
-      client_version: VERSION_SIGN.version,
-      client_platform: VERSION_SIGN.platform,
+      client_version: versionSign.version,
+      client_platform: platform,
       client_input_hardware: 1,
       client_output_hardware: 1,
       client_default_channel: this.opts.defaultChannel || "",
@@ -1022,7 +1033,7 @@ export class Ts3Client extends EventEmitter {
         ? hashPassword(this.opts.serverPassword)
         : "",
       client_meta_data: "",
-      client_version_sign: VERSION_SIGN.sign,
+      client_version_sign: versionSign.sign,
       client_key_offset: identity.keyOffset.toString(),
       client_nickname_phonetic: "",
       client_default_token: "",

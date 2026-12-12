@@ -41,6 +41,7 @@ export async function cleanupOnce(prisma: PrismaClient): Promise<void> {
 
     try {
       fs.unlinkSync(filePath);
+      await prisma.audioLoudness.deleteMany({ where: { key: filePath } });
     } catch (err: any) {
       console.warn(`[PlayedSongCleanup] Failed to delete ${filePath}: ${err.message}`);
     }

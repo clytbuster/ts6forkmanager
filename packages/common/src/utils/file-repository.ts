@@ -25,7 +25,19 @@ export type RepositoryPathProblem =
   | 'empty-segment'
   | 'dot-segment'
   | 'name-too-long'
-  | 'path-too-long';
+  | 'path-too-long'
+  | 'windows-name';
+
+/** A name TeamSpeak 6 refuses since 6.0.0-beta15 (2054 "invalid file path" on
+ * ftinitupload, ftcreatedir and ftrenamefile; beta14 took them), measured on a
+ * real server: one of `: * ? " < > |`, a trailing dot or space, or a Windows
+ * device name before the first dot whatever the case and extension (`nul.tar.gz`,
+ * `CON .txt`, `COM0`, `COM¹`, `CONIN$`). `CONSOLE`, `x.CON`, `.hidden` pass. */
+function isRefusedWindowsName(name: string): boolean {
+  if (/[:*?"<>|]/.test(name) || /[. ]$/.test(name)) return true;
+  const base = name.split('.')[0].replace(/ +$/, '');
+  return /^(con|prn|aux|nul|conin\$|conout\$|(com|lpt)[0-9¹²³])$/i.test(base);
+}
 
 /** C0 and C1 controls, DEL, the Unicode line and paragraph separators, and the
  * bidi override/isolate controls. The last group is what lets a name like
@@ -63,7 +75,10 @@ function utf8Length(value: string): number {
   return bytes;
 }
 
-/** Check a single file or folder name. Returns the first problem, or null. */
+/** Check a single new file or folder name (one about to be created). Returns
+ * the first problem, or null. Paths of things that already exist go through
+ * {@link checkRepositoryPath} only, so a file an older server stored under a
+ * name TS6 now refuses can still be listed, downloaded and deleted. */
 export function checkFileName(name: string): RepositoryPathProblem | null {
   if (!name) return 'empty';
   if (name === '.' || name === '..') return 'dot-segment';
@@ -71,6 +86,7 @@ export function checkFileName(name: string): RepositoryPathProblem | null {
   if (name.includes('\\')) return 'backslash';
   if (hasForbiddenCharacter(name)) return 'control-character';
   if (utf8Length(name) > MAX_FILE_NAME_BYTES) return 'name-too-long';
+  if (isRefusedWindowsName(name)) return 'windows-name';
   return null;
 }
 

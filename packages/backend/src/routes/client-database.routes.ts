@@ -118,6 +118,64 @@ async function readInfoRow(client: WebQueryClient, sid: number, cldbid: number):
   }
 }
 
+/** The live clientlist with version and platform - what tells who is online and with which client. */
+const readLiveClients = async (client: WebQueryClient, sid: number): Promise<Row[]> =>
+  rows(await client.execute(sid, 'clientlist', { '-info': '' }));
+
+/**
+ * Sets `client` on each profile: the live version/platform while it is connected, otherwise those of
+ * its newest session in the connection journal on this server (only there when the journal watched
+ * it). Reads the journal, never writes it; uses the (serverConfigId, virtualServerId, uid) index.
+ * `live` null = the live list could not be read, so every profile falls back to the journal.
+ */
+async function attachClientInfo(req: Request, sid: number, profiles: ClientDbProfile[], live: Row[] | null): Promise<void> {
+  const liveById = new Map((live ?? []).map((r) => [toNumber(r.client_database_id), r]));
+  const offline: ClientDbProfile[] = [];
+  for (const profile of profiles) {
+    const row = liveById.get(profile.cldbid);
+    if (row) profile.client = { version: row.client_version ?? '', platform: row.client_platform ?? '', seenAt: null };
+    else {
+      profile.client = null;
+      if (profile.uid) offline.push(profile);
+    }
+  }
+  if (offline.length === 0) return;
+
+  const prisma: PrismaClient = req.app.locals.prisma;
+  const where = {
+    source: 'ts',
+    serverConfigId: parseInt(String(req.params.configId)),
+    virtualServerId: sid,
+    uid: { in: [...new Set(offline.map((p) => p.uid))] },
+    clientVersion: { not: null },
+  };
+  // The newest session per client: the highest id, since rows are written when a client joins.
+  const newest = await prisma.connectionJournalEntry.groupBy({ by: ['uid'], where, _max: { id: true } });
+  const ids = newest.map((n) => n._max.id).filter((id): id is number => id !== null);
+  if (ids.length === 0) return;
+  const sessions = await prisma.connectionJournalEntry.findMany({
+    where: { id: { in: ids } },
+    select: { uid: true, clientVersion: true, clientPlatform: true, at: true, leftAt: true },
+  });
+  const byUid = new Map(sessions.map((s) => [s.uid, s]));
+  for (const profile of offline) {
+    const s = byUid.get(profile.uid);
+    if (!s) continue;
+    profile.client = {
+      version: s.clientVersion ?? '',
+      platform: s.clientPlatform ?? '',
+      seenAt: Math.floor((s.leftAt ?? s.at).getTime() / 1000),
+    };
+  }
+}
+
+/** `?client=1`: the page shows a version or OS column, so the profiles carry `client`. */
+async function attachClientInfoIfAsked(req: Request, client: WebQueryClient, sid: number, profiles: ClientDbProfile[]): Promise<void> {
+  if (req.query.client !== '1' || profiles.length === 0) return;
+  const live = await readLiveClients(client, sid).catch(() => null);
+  await attachClientInfo(req, sid, profiles, live);
+}
+
 /** Full profiles for a list of database ids, newest first; ids that vanished in the meantime are left out. */
 async function readProfiles(client: WebQueryClient, sid: number, ids: number[]): Promise<ClientDbProfile[]> {
   const profiles: ClientDbProfile[] = [];
@@ -171,6 +229,7 @@ clientDatabaseRoutes.get('/list', async (req: Request, res: Response, next) => {
       block.push(...part);
     }
     const entries = block.map(toProfile).sort((a, b) => b.cldbid - a.cldbid);
+    await attachClientInfoIfAsked(req, client, sid, entries);
     res.json({ total, entries } satisfies ClientDbListPage);
   } catch (err) { next(err); }
 });
@@ -246,6 +305,7 @@ clientDatabaseRoutes.get('/search', async (req: Request, res: Response, next) =>
       throw new AppError(400, 'mode must be one of name, uid, dbid, custom, channelgroup');
     }
 
+    await attachClientInfoIfAsked(req, client, sid, result.entries);
     res.json(result);
   } catch (err) { next(err); }
 });
@@ -306,13 +366,17 @@ clientDatabaseRoutes.get('/:cldbid/details', async (req: Request, res: Response,
       rows(await client.execute(sid, 'servergroupsbyclientid', { cldbid })).map((r) => ({ sgid: toNumber(r.sgid), name: r.name ?? '' })));
     const channelGroups = await optionalSection<ClientDbChannelGroupEntry[]>(unavailable, 'channelGroups', [], async () =>
       rows(await client.execute(sid, 'channelgroupclientlist', { cldbid })).map((r) => ({ cid: toNumber(r.cid), cgid: toNumber(r.cgid) })));
+    let liveList: Row[] | null = null;
     const online = await optionalSection<ClientDbDetails['online']>(unavailable, 'online', null, async () => {
-      const live = rows(await client.execute(sid, 'clientlist')).find((c) => toNumber(c.client_database_id) === cldbid);
+      liveList = await readLiveClients(client, sid);
+      const live = liveList.find((c) => toNumber(c.client_database_id) === cldbid);
       return live ? { clid: toNumber(live.clid), cid: toNumber(live.cid) } : null;
     });
+    const profile = toProfile(info);
+    await attachClientInfo(req, sid, [profile], liveList);
 
     const details: ClientDbDetails = {
-      profile: toProfile(info),
+      profile,
       avatarHash: info.client_flag_avatar ?? '',
       traffic: {
         monthUp: toNumber(info.client_month_bytes_uploaded),

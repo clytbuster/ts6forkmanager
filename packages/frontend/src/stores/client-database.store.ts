@@ -4,12 +4,16 @@ import { persist } from 'zustand/middleware';
 /** The columns of the Client Database list that can be switched on and off. */
 export const CLIENT_DB_COLUMN_IDS = [
   'status', 'nickname', 'cldbid', 'uid', 'created', 'lastConnected', 'totalConnections', 'lastIp', 'description', 'loginName',
+  'clientVersion', 'clientPlatform',
 ] as const;
 export type ClientDbColumnId = (typeof CLIENT_DB_COLUMN_IDS)[number];
 
 export const DEFAULT_VISIBLE_COLUMNS: ClientDbColumnId[] = [
   'status', 'nickname', 'cldbid', 'uid', 'lastConnected', 'totalConnections', 'lastIp', 'description',
 ];
+
+/** Columns that need the version/OS read along with the profiles (a live list and journal lookup per block). */
+export const CLIENT_INFO_COLUMNS: ClientDbColumnId[] = ['clientVersion', 'clientPlatform'];
 
 /** Without its nickname a row is hard to tell apart, so this column stays. */
 export const REQUIRED_COLUMN: ClientDbColumnId = 'nickname';

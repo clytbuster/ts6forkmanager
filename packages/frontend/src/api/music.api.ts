@@ -81,6 +81,8 @@ export const musicBotsApi = {
     api.post(`/music-bots/${id}/stream/webrtc/ice`, { candidate, sdpMid, sdpMLineIndex }).then((r) => r.data),
 
   // Identity: avatar + description template
+  loudnessStatus: (): Promise<{ running: boolean; done: number; total: number }> =>
+    api.get('/music-bots/loudness-status').then((r) => r.data),
   descriptionPlaceholders: (): Promise<Array<{ key: string; description: string }>> =>
     api.get('/music-bots/description-placeholders').then((r) => r.data),
   uploadAvatar: (id: number, file: File) => {

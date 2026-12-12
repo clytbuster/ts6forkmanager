@@ -47,6 +47,15 @@ export function filterNeedsDetails(filter: OnlineCountFilter): boolean {
 }
 
 /**
+ * A voice client (no query login) that is not one of this app's own music bots the filter leaves
+ * out. The group exclusion is not part of it: the "Online by group" tile lists the groups a user picked.
+ */
+export function isCountedPerson(c: any, filter: OnlineCountFilter, ownBotUids: Set<string>): boolean {
+  if (String(c.client_type) !== '0') return false;
+  return !(filter.excludeMusicBots && ownBotUids.has(String(c.client_unique_identifier ?? '')));
+}
+
+/**
  * Real users in a `clientlist` answer (voice clients only, no query logins), minus those the
  * filter leaves out. Needs the list with `-groups` for group exclusion and `-uid` for the
  * music-bot one; `ownBotUids` is what the music bot manager reports for this app's bots.
@@ -54,8 +63,7 @@ export function filterNeedsDetails(filter: OnlineCountFilter): boolean {
 export function countOnline(clients: any[], filter: OnlineCountFilter, ownBotUids: Set<string>): number {
   const excluded = filter.excludedGroups.map(String);
   return clients.filter((c) => {
-    if (String(c.client_type) !== '0') return false;
-    if (filter.excludeMusicBots && ownBotUids.has(String(c.client_unique_identifier ?? ''))) return false;
+    if (!isCountedPerson(c, filter, ownBotUids)) return false;
     const groups = String(c.client_servergroups ?? '');
     return !excluded.some((sgid) => commaListHasExact(groups, sgid));
   }).length;

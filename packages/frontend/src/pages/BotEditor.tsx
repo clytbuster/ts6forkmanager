@@ -2398,6 +2398,21 @@ export default function BotEditor() {
                         <Label className="text-[10px] text-muted-foreground">{t('pages.botEditor.config.actionVoicePlay.playlistIdLabel')}</Label>
                         <Input className="h-7 text-xs mt-1 font-mono-data" placeholder={t('pages.botEditor.config.actionVoicePlay.playlistIdPlaceholder')} value={selectedNodeData.config.playlistId || ''} onChange={(e) => setNodes((prev) => prev.map((n) => n.id === selectedNode ? { ...n, config: { ...n.config, playlistId: e.target.value } } : n))} />
                       </div>
+                      <div>
+                        <Label className="text-[10px] text-muted-foreground">{t('pages.botEditor.config.actionVoicePlay.radioStationIdLabel')}</Label>
+                        <Input className="h-7 text-xs mt-1 font-mono-data" placeholder={t('pages.botEditor.config.actionVoicePlay.radioStationIdPlaceholder')} value={selectedNodeData.config.radioStationId || ''} onChange={(e) => setNodes((prev) => prev.map((n) => n.id === selectedNode ? { ...n, config: { ...n.config, radioStationId: e.target.value } } : n))} />
+                      </div>
+                      <div>
+                        <Label className="text-[10px] text-muted-foreground">{t('pages.botEditor.config.actionVoicePlay.modeLabel')}</Label>
+                        <Select value={selectedNodeData.config.mode || 'append'} onValueChange={(v) => setNodes((prev) => prev.map((n) => n.id === selectedNode ? { ...n, config: { ...n.config, mode: v } } : n))}>
+                          <SelectTrigger className="h-7 text-xs mt-1"><SelectValue /></SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="append">{t('pages.botEditor.config.actionVoicePlay.modeAppend')}</SelectItem>
+                            <SelectItem value="switch">{t('pages.botEditor.config.actionVoicePlay.modeSwitch')}</SelectItem>
+                          </SelectContent>
+                        </Select>
+                        <p className="text-[10px] text-muted-foreground mt-1">{t(selectedNodeData.config.mode === 'switch' ? 'pages.botEditor.config.actionVoicePlay.modeSwitchHint' : 'pages.botEditor.config.actionVoicePlay.modeAppendHint')}</p>
+                      </div>
                     </div>
                   )}
 

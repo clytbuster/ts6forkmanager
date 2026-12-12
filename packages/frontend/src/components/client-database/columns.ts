@@ -12,4 +12,6 @@ export const COLUMN_LABEL_KEYS: Record<ClientDbColumnId, string> = {
   lastIp: 'lastIp',
   description: 'description',
   loginName: 'loginName',
+  clientVersion: 'clientVersion',
+  clientPlatform: 'clientPlatform',
 };

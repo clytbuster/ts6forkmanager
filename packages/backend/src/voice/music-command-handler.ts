@@ -1,7 +1,7 @@
 import type { PrismaClient } from '../generated/prisma/client.js';
 import { VoiceBotManager } from './voice-bot-manager.js';
 import type { VoiceBot } from './voice-bot.js';
-import type { QueueItem } from './playlist/queue.js';
+import type { QueueItem, Requester } from './playlist/queue.js';
 import { downloadYouTube, liveOrDownloadedItem } from './audio/youtube.js';
 import { saveMusicRequest } from './music-request-history.js';
 import { STREAM_PRESETS } from './streaming/types.js';
@@ -194,6 +194,8 @@ export class MusicCommandHandler {
     }
 
     console.log(`[MusicCmd] Bot ${botId}: !${command} ${args} (from clid=${userClid})`);
+    // uid is unique; the clid is only a fallback should the server ever leave it out
+    const requester: Requester = { key: `ts:${data.invokeruid || `clid${userClid}`}`, name: data.invokername || `clid ${userClid}` };
 
     try {
       switch (command) {
@@ -201,7 +203,7 @@ export class MusicCommandHandler {
           await this.handleRadio(botId, bot, userClid, args);
           break;
         case 'play':
-          await this.handlePlay(bot, userClid, args);
+          await this.handlePlay(bot, userClid, args, requester);
           break;
         case 'stop':
           this.handleStop(bot, userClid);
@@ -232,7 +234,7 @@ export class MusicCommandHandler {
           break;
         case 'queue':
         case 'add':
-          await this.handleQueue(bot, userClid, args);
+          await this.handleQueue(bot, userClid, args, requester);
           break;
         case 'stream':
           await this.handleStream(bot, userClid, args, data.invokername);
@@ -344,7 +346,7 @@ export class MusicCommandHandler {
     this.reply(bot, userClid, `Now playing: ${station.name}`);
   }
 
-  private async handlePlay(bot: VoiceBot, userClid: number, args: string): Promise<void> {
+  private async handlePlay(bot: VoiceBot, userClid: number, args: string, requester: Requester): Promise<void> {
     if (!args) {
       if (bot.status === 'paused') {
         bot.resume();
@@ -359,7 +361,7 @@ export class MusicCommandHandler {
 
     try {
       const { filePath, info } = await downloadYouTube(await toYtDlpSource(args), MUSIC_DIR, { allowLive: true });
-      const queueItem: QueueItem = liveOrDownloadedItem(filePath, info);
+      const queueItem: QueueItem = { ...liveOrDownloadedItem(filePath, info), requestedBy: requester };
 
       // Save to MusicRequest history
       this.saveMusicRequest(bot, queueItem);
@@ -367,7 +369,7 @@ export class MusicCommandHandler {
       // If something is already playing, queue it instead of interrupting
       if (bot.status === 'playing' || bot.status === 'paused') {
         bot.queue.add(queueItem);
-        this.reply(bot, userClid, `Queued: ${info.artist} - ${info.title} (position #${bot.queue.length})`);
+        this.reply(bot, userClid, `Queued: ${info.artist} - ${info.title} (position #${bot.queue.getAll().indexOf(queueItem) + 1})`);
       } else {
         // insertNext(), not add()+playAt(length-1) - the latter would strand
         // anything already queued behind the new current index.
@@ -392,13 +394,14 @@ export class MusicCommandHandler {
       const marker = i === currentIdx ? '▶ ' : '  ';
       const artist = item.artist ? `${item.artist} - ` : '';
       const dur = item.duration ? ` [${Math.floor(item.duration / 60)}:${String(Math.floor(item.duration % 60)).padStart(2, '0')}]` : '';
-      return `${marker}${i + 1}. ${artist}${item.title}${dur}`;
+      const from = item.requestedBy ? ` (${item.requestedBy.name})` : '';
+      return `${marker}${i + 1}. ${artist}${item.title}${dur}${from}`;
     });
     if (items.length > 15) lines.push(`  ... and ${items.length - 15} more`);
-    this.reply(bot, userClid, `Queue (${items.length} tracks):\n${lines.join('\n')}`);
+    this.reply(bot, userClid, `Queue (${items.length} tracks${bot.queue.fair ? ', fair order' : ''}):\n${lines.join('\n')}`);
   }
 
-  private async handleQueue(bot: VoiceBot, userClid: number, args: string): Promise<void> {
+  private async handleQueue(bot: VoiceBot, userClid: number, args: string, requester: Requester): Promise<void> {
     // No args or "show" — display current queue
     if (!args || args.toLowerCase() === 'show') {
       this.showQueue(bot, userClid);
@@ -446,7 +449,7 @@ export class MusicCommandHandler {
 
     try {
       const { filePath, info } = await downloadYouTube(await toYtDlpSource(args), MUSIC_DIR, { allowLive: true });
-      const queueItem: QueueItem = liveOrDownloadedItem(filePath, info);
+      const queueItem: QueueItem = { ...liveOrDownloadedItem(filePath, info), requestedBy: requester };
 
       // Save to MusicRequest history
       this.saveMusicRequest(bot, queueItem);
@@ -460,7 +463,7 @@ export class MusicCommandHandler {
         this.reply(bot, userClid, `Now playing: ${info.artist} - ${info.title}`);
       } else {
         bot.queue.add(queueItem);
-        this.reply(bot, userClid, `Queued: ${info.artist} - ${info.title} (position #${bot.queue.length})`);
+        this.reply(bot, userClid, `Queued: ${info.artist} - ${info.title} (position #${bot.queue.getAll().indexOf(queueItem) + 1})`);
       }
     } catch (err: any) {
       this.reply(bot, userClid, `Failed to queue: ${err.message}`);

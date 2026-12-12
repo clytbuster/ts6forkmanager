@@ -174,7 +174,7 @@ export function normalizeFlowData(raw: any): FlowDefinition {
       data = { actionType: 'tempChannelCleanup', label, parentChannelId: config.parentChannelId || '', protectedChannelIds: config.protectedChannelIds || '' };
     } else if (nodeType === 'action_voicePlay') {
       type = 'action';
-      data = { actionType: 'voicePlay', label, botId: config.botId || '', songId: config.songId || '', playlistId: config.playlistId || '' };
+      data = { actionType: 'voicePlay', label, botId: config.botId || '', songId: config.songId || '', playlistId: config.playlistId || '', radioStationId: config.radioStationId || '', mode: config.mode || 'append' };
     } else if (nodeType === 'action_voiceStop') {
       type = 'action';
       data = { actionType: 'voiceStop', label, botId: config.botId || '' };

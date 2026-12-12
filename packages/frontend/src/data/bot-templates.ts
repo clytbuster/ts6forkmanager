@@ -1,4 +1,4 @@
-import { Clock, Users, Shield, Globe, Zap, MessageSquare, Moon, Timer, Megaphone, Award, FolderPlus, Eye, Webhook, Sparkles, CircleDot, LogIn, BellRing, ShieldAlert, Pin, UserCheck, Server, MicOff, Layers, FolderX, UserMinus, Gauge } from 'lucide-react';
+import { Clock, Users, Shield, Globe, Zap, MessageSquare, Moon, Timer, Megaphone, Award, FolderPlus, Eye, Webhook, Sparkles, CircleDot, LogIn, BellRing, ShieldAlert, Pin, UserCheck, Server, MicOff, Layers, FolderX, UserMinus, Gauge, Music } from 'lucide-react';
 import type { TFunction } from 'i18next';
 
 export interface TemplateConfigField {
@@ -52,6 +52,20 @@ function makeNode(id: string, type: string, label: string, config: Record<string
 }
 function makeEdge(id: string, source: string, target: string, sourcePort = 'out', targetPort = 'in') {
   return { id, source, sourcePort, target, targetPort };
+}
+
+/** Music Schedule: switch times beyond this are dropped (one cron trigger + one play node each). */
+const MUSIC_SCHEDULE_MAX = 12;
+
+/** "HH:MM playlist <id>" / "HH:MM radio <id>", one per line; anything else is skipped. */
+export function parseMusicSchedule(text: string | undefined): { hour: number; minute: number; kind: 'playlist' | 'radio'; id: number }[] {
+  const entries: { hour: number; minute: number; kind: 'playlist' | 'radio'; id: number }[] = [];
+  for (const line of String(text || '').split('\n')) {
+    const m = /^\s*(\d{1,2}):(\d{2})\s+(playlist|radio)\s+(\d+)\s*$/i.exec(line);
+    if (!m || +m[1] > 23 || +m[2] > 59 || +m[4] < 1) continue;
+    entries.push({ hour: +m[1], minute: +m[2], kind: m[3].toLowerCase() as 'playlist' | 'radio', id: +m[4] });
+  }
+  return entries.slice(0, MUSIC_SCHEDULE_MAX);
 }
 
 /** Scheduled Announcements: lines beyond this are dropped (one condition + one message node each). */
@@ -1081,6 +1095,33 @@ export function getBotTemplates(t: TFunction): BotTemplate[] { return [
         nodes.push(makeNode(nCond, 'condition', `Turn ${i + 1}?`, { expression: `var.announcementIndex % ${lines.length} == ${(i + 1) % lines.length}` }, 540, 80 + i * 120));
         nodes.push(makeNode(nMsg, 'action_message', `Announcement ${i + 1}`, msgConfig(line), 780, 80 + i * 120));
         edges.push(makeEdge(eid(), nCount, nCond), makeEdge(eid(), nCond, nMsg, 'true', 'in'));
+      });
+      return { nodes, edges };
+    },
+  },
+  {
+    id: 'music-schedule',
+    name: t('data.botTemplates.items.musicSchedule.name'),
+    description: t('data.botTemplates.items.musicSchedule.description'),
+    category: 'automation',
+    icon: Music,
+    configFields: [
+      { key: 'botId', label: t('data.botTemplates.items.musicSchedule.fields.botId.label'), type: 'number', placeholder: '1', required: true },
+      { key: 'entries', label: t('data.botTemplates.items.musicSchedule.fields.entries.label'), type: 'textarea', placeholder: '06:00 playlist 3\n18:00 radio 2', required: true },
+      { key: 'timezone', label: t('data.botTemplates.items.clockChannel.fields.timezone.label'), type: 'select', defaultValue: 'Europe/Berlin', options: TIMEZONE_OPTIONS },
+    ],
+    flowDataFactory: (cfg) => {
+      resetIds();
+      const nodes: any[] = [];
+      const edges: any[] = [];
+      parseMusicSchedule(cfg.entries).forEach((e, i) => {
+        const nTrigger = nid(), nPlay = nid();
+        const at = `${String(e.hour).padStart(2, '0')}:${String(e.minute).padStart(2, '0')}`;
+        nodes.push(makeNode(nTrigger, 'trigger_cron', `${at}`, { cron: `${e.minute} ${e.hour} * * *`, timezone: cfg.timezone || 'Europe/Berlin' }, 60, 80 + i * 120));
+        nodes.push(makeNode(nPlay, 'action_voicePlay', `${e.kind === 'radio' ? 'Station' : 'Playlist'} ${e.id}`, {
+          botId: String(cfg.botId || ''), mode: 'switch', ...(e.kind === 'radio' ? { radioStationId: String(e.id) } : { playlistId: String(e.id) }),
+        }, 300, 80 + i * 120));
+        edges.push(makeEdge(eid(), nTrigger, nPlay));
       });
       return { nodes, edges };
     },

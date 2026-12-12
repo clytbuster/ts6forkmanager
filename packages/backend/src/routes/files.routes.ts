@@ -1,6 +1,7 @@
 import { Router, Request, Response } from 'express';
 import {
   PREVIEW_MAX_BYTES,
+  checkFileName,
   checkRepositoryPath,
   splitRepositoryPath,
   type FileTransferLimits,
@@ -48,6 +49,7 @@ const PROBLEM_TEXT: Record<RepositoryPathProblem, string> = {
   'dot-segment': 'it contains a "." or ".." segment',
   'name-too-long': 'a file or folder name is longer than 255 bytes',
   'path-too-long': 'the path is too long',
+  'windows-name': 'TeamSpeak 6 does not allow : * ? " < > |, a dot or space at the end, or a device name such as CON, NUL or COM1',
 };
 
 /** A path from the request body or query, checked before it gets anywhere
@@ -57,6 +59,15 @@ function requirePath(value: unknown, label: string, allowRoot = false): string {
   const problem = checkRepositoryPath(value, { allowRoot });
   if (problem) throw new AppError(400, `Invalid ${label}: ${PROBLEM_TEXT[problem]}`);
   return value;
+}
+
+/** A path whose last name is about to be created (upload, new folder): refused
+ * here rather than by TeamSpeak, which an upload only reaches after all its bytes. */
+function requireNewPath(value: unknown, label: string): string {
+  const path = requirePath(value, label);
+  const problem = checkFileName(splitRepositoryPath(path).name);
+  if (problem) throw new AppError(400, `Invalid ${label}: ${PROBLEM_TEXT[problem]}`);
+  return path;
 }
 
 function parseChannelId(value: unknown, label: string): number {
@@ -102,7 +113,7 @@ fileRoutes.post('/:cid/mkdir', async (req: Request, res: Response, next) => {
     const result = await sshExecute(req, 'ftcreatedir', {
       cid: scopeOf(req).cid,
       cpw: '',
-      dirname: requirePath(req.body?.dirname, 'directory name'),
+      dirname: requireNewPath(req.body?.dirname, 'directory name'),
     });
     res.json(result);
   } catch (err) { next(toSshAppError(err)); }
@@ -137,7 +148,7 @@ fileRoutes.post('/:cid/mkdirs', async (req: Request, res: Response, next) => {
       throw new AppError(400, `dirnames must be a list of 1 to ${MAX_MKDIRS} folders`);
     }
     // Parents before children, whatever order they came in
-    const dirnames = [...new Set<string>(list.map((value) => requirePath(value, 'directory name')))]
+    const dirnames = [...new Set<string>(list.map((value) => requireNewPath(value, 'directory name')))]
       .sort((a, b) => a.split('/').length - b.split('/').length || (a < b ? -1 : a > b ? 1 : 0));
 
     const results: MkdirResult[] = [];
@@ -221,7 +232,7 @@ fileRoutes.post('/:cid/move', async (req: Request, res: Response, next) => {
 fileRoutes.post('/:cid/uploads', async (req: Request, res: Response, next) => {
   try {
     const scope = scopeOf(req);
-    const path = requirePath(req.body?.path, 'path');
+    const path = requireNewPath(req.body?.path, 'path');
     const size = req.body?.size;
     if (!Number.isSafeInteger(size) || size < 0) throw new AppError(400, 'size must be a whole number of bytes');
     if (size > config.filesMaxUploadBytes) {

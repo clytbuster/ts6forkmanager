@@ -391,6 +391,18 @@ export default function ClientDatabase() {
         header: label('loginName'),
         cell: ({ getValue }) => <span className="font-mono-data text-xs">{(getValue() as string) || '-'}</span>,
       },
+      clientVersion: {
+        id: 'clientVersion',
+        accessorFn: (p) => p.client?.version ?? '',
+        header: label('clientVersion'),
+        cell: ({ getValue }) => <span className="text-xs truncate max-w-[220px] block" title={getValue() as string}>{(getValue() as string) || '-'}</span>,
+      },
+      clientPlatform: {
+        id: 'clientPlatform',
+        accessorFn: (p) => p.client?.platform ?? '',
+        header: label('clientPlatform'),
+        cell: ({ getValue }) => <span className="text-xs">{(getValue() as string) || '-'}</span>,
+      },
     };
     const cols = visibleColumns.filter((id) => id in defs).map((id) => defs[id]);
 
@@ -460,6 +472,8 @@ export default function ClientDatabase() {
         case 'lastIp': cols.push({ key: 'lastIp', header: label(id), kind: 'text', value: (p) => p.lastIp }); break;
         case 'description': cols.push({ key: 'description', header: label(id), kind: 'userText', value: (p) => p.description }); break;
         case 'loginName': cols.push({ key: 'loginName', header: label(id), kind: 'userText', value: (p) => p.loginName }); break;
+        case 'clientVersion': cols.push({ key: 'clientVersion', header: label(id), kind: 'userText', value: (p) => p.client?.version ?? '' }); break;
+        case 'clientPlatform': cols.push({ key: 'clientPlatform', header: label(id), kind: 'userText', value: (p) => p.client?.platform ?? '' }); break;
       }
     }
     for (const group of groupColumns) {

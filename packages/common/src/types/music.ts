@@ -29,6 +29,10 @@ export interface BotConnectionInfo {
  * idle, same as before this existed. */
 export type AutoplayMode = 'none' | 'song' | 'radio';
 
+/** Operating system a music bot reports to the server; each has its own signed client version. */
+export type ClientPlatform = 'Linux' | 'Windows';
+export const CLIENT_PLATFORMS: readonly ClientPlatform[] = ['Linux', 'Windows'];
+
 export interface MusicBotSummary {
   id: number;
   name: string;
@@ -55,6 +59,13 @@ export interface MusicBotSummary {
   voteSkipMinVotes: number;
   /** Posts a short !voteskip reminder to the channel on every new track. */
   voteSkipHint: boolean;
+  /** Fair queue: requests take turns per requester instead of first come, first served. */
+  fairQueue: boolean;
+  /** Loudness normalization: songs and radio play at about loudnessTargetLufs; live streams stay unchanged. */
+  normalizeLoudness: boolean;
+  loudnessTargetLufs: number;
+  /** Operating system the bot reports to the server (client info). */
+  clientPlatform: ClientPlatform;
   hasAvatar: boolean;
   /** The bot's TeamSpeak unique ID (client_unique_identifier); null when it has no stored identity. */
   uid: string | null;
@@ -88,6 +99,10 @@ export interface CreateMusicBotRequest {
   voteSkipPercent?: number;
   voteSkipMinVotes?: number;
   voteSkipHint?: boolean;
+  fairQueue?: boolean;
+  normalizeLoudness?: boolean;
+  loudnessTargetLufs?: number;
+  clientPlatform?: ClientPlatform;
 }
 
 export interface UpdateMusicBotRequest {
@@ -108,6 +123,10 @@ export interface UpdateMusicBotRequest {
   voteSkipPercent?: number;
   voteSkipMinVotes?: number;
   voteSkipHint?: boolean;
+  fairQueue?: boolean;
+  normalizeLoudness?: boolean;
+  loudnessTargetLufs?: number;
+  clientPlatform?: ClientPlatform;
 }
 
 // === Song Types ===

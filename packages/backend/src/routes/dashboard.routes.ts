@@ -4,8 +4,9 @@ import type { ConnectionPool } from '../ts-client/connection-pool.js';
 import type { BandwidthSampler } from '../ts-client/bandwidth-sampler.js';
 import type { UserHistorySampler } from '../ts-client/user-history-sampler.js';
 import type { VoiceBotManager } from '../voice/voice-bot-manager.js';
-import { ONLINE_COUNT_SCOPES, type OnlineCountScope } from '@ts6/common';
-import { countOnline, filterNeedsDetails, getOnlineCountFilter, parseOnlineCountFilter, setOnlineCountFilter } from '../utils/online-count.js';
+import { ONLINE_COUNT_SCOPES, ONLINE_GROUPS_LIMIT_MAX, ONLINE_GROUPS_MAX_GROUPS, type OnlineCountScope, type OnlineGroupMembers } from '@ts6/common';
+import { countOnline, filterNeedsDetails, getOnlineCountFilter, isCountedPerson, parseOnlineCountFilter, setOnlineCountFilter } from '../utils/online-count.js';
+import { commaListHasExact } from '../utils/group-match.js';
 import { widgetDataCache } from './widget-public.routes.js';
 
 export const dashboardRoutes: Router = Router({ mergeParams: true });
@@ -111,6 +112,61 @@ function scopeOf(req: Request): OnlineCountScope {
   }
   return scope as OnlineCountScope;
 }
+
+/** "12:5,13:3" -> [{sgid 12, limit 5}, ...]; anything malformed is a 400 rather than a guess. */
+function parseGroupsQuery(value: unknown): Array<{ sgid: number; limit: number }> {
+  const text = typeof value === 'string' ? value : '';
+  if (!text) return [];
+  const parts = text.split(',');
+  if (parts.length > ONLINE_GROUPS_MAX_GROUPS) throw new AppError(400, `At most ${ONLINE_GROUPS_MAX_GROUPS} groups`);
+  return parts.map((part) => {
+    const m = /^(\d{1,9}):(\d{1,2})$/.exec(part);
+    const sgid = Number(m?.[1]);
+    const limit = Number(m?.[2]);
+    if (!m || sgid <= 0 || limit < 1 || limit > ONLINE_GROUPS_LIMIT_MAX) throw new AppError(400, 'groups must look like sgid:limit,sgid:limit');
+    return { sgid, limit };
+  });
+}
+
+// GET /online-groups?groups=sgid:limit,... — the connected members of the server groups a user picked
+// for the "Online by group" tile, with their channel. Who counts follows the dashboard's online filter
+// (never query logins; this app's music bots only if the filter counts them); the first `limit` by
+// nickname are listed, the rest only counted. One clientlist and one channellist, however many groups.
+dashboardRoutes.get('/online-groups', async (req: Request, res: Response, next) => {
+  try {
+    const configId = parseInt(String(req.params.configId));
+    const sid = parseInt(String(req.params.sid));
+    const wanted = parseGroupsQuery(req.query.groups);
+    if (wanted.length === 0) { res.json([]); return; }
+
+    const client = getClient(req);
+    const filter = await getOnlineCountFilter(req.app.locals.prisma, configId, sid, 'dashboard');
+    const [clientList, channelList] = await Promise.all([
+      client.execute(sid, 'clientlist', { '-groups': '', '-uid': '' }),
+      client.execute(sid, 'channellist'),
+    ]);
+    const ownBots = (req.app.locals.voiceBotManager as VoiceBotManager).ownIdentityUids();
+    const people = (Array.isArray(clientList) ? clientList : [])
+      .filter((c: any) => isCountedPerson(c, filter, ownBots))
+      .sort((a: any, b: any) => String(a.client_nickname ?? '').localeCompare(String(b.client_nickname ?? ''), undefined, { sensitivity: 'base' }));
+    const channelNames = new Map((Array.isArray(channelList) ? channelList : []).map((ch: any) => [Number(ch.cid), String(ch.channel_name ?? '')]));
+
+    const result: OnlineGroupMembers[] = wanted.map(({ sgid, limit }) => {
+      const members = people.filter((c: any) => commaListHasExact(String(c.client_servergroups ?? ''), String(sgid)));
+      return {
+        sgid,
+        total: members.length,
+        members: members.slice(0, limit).map((c: any) => ({
+          clid: Number(c.clid),
+          nickname: String(c.client_nickname ?? ''),
+          cid: Number(c.cid),
+          channel: channelNames.get(Number(c.cid)) ?? '',
+        })),
+      };
+    });
+    res.json(result);
+  } catch (err) { next(err); }
+});
 
 // GET /online-filter?scope=dashboard|widgets — which server groups (and whether this app's own
 // music bots) the online-users number leaves out on this virtual server. Admin-only: the mount

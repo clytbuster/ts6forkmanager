@@ -308,6 +308,8 @@ export function createApp(): Express {
     { method: 'GET', path: '/', permission: 'server.view' },
     { method: 'GET', path: '/bandwidth-history', permission: 'server.view' },
     { method: 'GET', path: '/user-history', permission: 'server.view' },
+    // Names the members of server groups: the same right that shows group icons in the channel tree.
+    { method: 'GET', path: '/online-groups', permission: 'groups.view' },
     { method: '*', path: '/online-filter', permission: 'vserver.edit' },
   ]);
   // The statistics page also reads the instance's host information, so it stays admin-only as a whole.

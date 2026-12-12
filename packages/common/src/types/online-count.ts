@@ -17,3 +17,19 @@ export const ONLINE_COUNT_FILTER_DEFAULT: OnlineCountFilter = { excludedGroups: 
 
 /** More than any real server has groups; guards the stored value's size. */
 export const ONLINE_COUNT_MAX_GROUPS = 500;
+
+/** One connected member of a server group, as the "Online by group" dashboard tile lists it. */
+export interface OnlineGroupMember {
+  clid: number;
+  nickname: string;
+  cid: number;
+  /** The channel's name when the list was read. */
+  channel: string;
+}
+
+/** The online members of one server group: the first `limit` by nickname, and how many there are in all. */
+export interface OnlineGroupMembers {
+  sgid: number;
+  total: number;
+  members: OnlineGroupMember[];
+}

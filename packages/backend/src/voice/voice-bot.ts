@@ -12,7 +12,7 @@ import { STREAM_PRESETS, DEFAULT_PRESET, type VideoViewerInfo, type VideoStreamS
 import { downloadVideoForStream, safeUnlinkStreamTemp } from './streaming/video-download.js';
 import { isDebugEnabled } from '../utils/debug-flags.js';
 import type { WebQueryClient } from '../ts-client/webquery-client.js';
-import type { BotFailureKind } from '@ts6/common';
+import type { BotFailureKind, ClientPlatform } from '@ts6/common';
 import { ChannelOccupancy } from './channel-occupancy.js';
 import { DEFAULT_MAX_VIDEO_MINUTES } from '../utils/stream-defaults.js';
 import { AppError } from '../middleware/error-handler.js';
@@ -78,6 +78,8 @@ export interface VoiceBotConfig {
   // when there is none), so an edited API key, host or port reaches a running
   // bot without a restart, and the bot does not open a query connection of its own.
   getWebQuery?: () => WebQueryClient | null;
+  /** Operating system reported to the server on connect; Linux when unset. */
+  clientPlatform?: ClientPlatform;
   /**
    * Minutes the bot keeps playing while no real user is in its channel before it
    * pauses itself (and carries on when somebody comes back); 0 or unset = never.
@@ -92,6 +94,11 @@ export interface VoiceBotConfig {
   getMaxVideoMinutes?: () => Promise<number>;
   /** Live-stream rules from Settings -> Streaming, read at each live start. */
   getLiveSettings?: () => Promise<{ liveAudioEnabled: boolean; liveVideoEnabled: boolean; liveMaxMinutes: number }>;
+  /** Loudness normalization: every song and radio station plays at about loudnessTargetLufs. Off = unchanged signal. */
+  normalizeLoudness?: boolean;
+  loudnessTargetLufs?: number;
+  /** The ffmpeg filter for a track (null = play it unchanged); a file is measured first if it never was. */
+  getLoudnessFilter?: (item: QueueItem, targetLufs: number) => Promise<string | null>;
 }
 
 /** How often a live video stream asks the sidecar whether its source is still delivering. */
@@ -134,6 +141,7 @@ export class VoiceBot extends EventEmitter {
   private songDuration = 0;      // seconds, 0 if unknown
   private songOffset = 0;        // seconds into the song where the current decode started
   private songFramesSent = 0;    // frames sent since songOffset
+  private songFilter: string | null = null; // loudness filter of the current song, kept for resume and seek
   private loopEpoch: number = 0;
 
   private lastVoiceSendAt = 0;       // performance.now() timestamp
@@ -156,6 +164,8 @@ export class VoiceBot extends EventEmitter {
   private _idlePaused = false;
   /** A radio stream that was paused: it has no position to keep, so resuming plays the station again. */
   private _pausedStream: QueueItem | null = null;
+  /** A schedule switched to this station while requests were still queued: it starts once the queue has run out. */
+  private pendingStation: QueueItem | null = null;
 
   // Streaming state (radio)
   private _isStreaming: boolean = false;
@@ -677,6 +687,7 @@ export class VoiceBot extends EventEmitter {
       serverPassword: this.config.serverPassword,
       defaultChannel: this.config.defaultChannel,
       channelPassword: this.config.channelPassword,
+      platform: this.config.clientPlatform,
     };
 
     try {
@@ -702,6 +713,7 @@ export class VoiceBot extends EventEmitter {
 
   async stop(): Promise<void> {
     this._manuallyStopped = true;
+    this.pendingStation = null;
     this.stopIcyPolling();
     this.resetNickname();
     this.resetDescription();
@@ -752,6 +764,9 @@ export class VoiceBot extends EventEmitter {
         ? item.duration
         : await getAudioDuration(item.filePath).catch(() => 0);
       if (epoch !== this.loopEpoch) return; // a newer play/stop took over while ffprobe ran
+      const filter = await this.loudnessFilterFor(item);
+      if (epoch !== this.loopEpoch) return; // ... or while the song was measured
+      this.songFilter = filter;
       this.songDuration = duration;
       await this.startSong(item.filePath, 0);
     } catch (err) {
@@ -805,7 +820,8 @@ export class VoiceBot extends EventEmitter {
     try {
       const source = isLive ? await resolveLiveAudio(item.sourceUrl ?? item.streamUrl) : item.streamUrl;
       if (before !== this.loopEpoch) return; // stopped or replaced while yt-dlp looked the stream up
-      const stream = await this.pipeline.toPcmStream(source);
+      // Live streams are never normalized; a radio station only once its stored value exists
+      const stream = await this.pipeline.toPcmStream(source, isLive ? null : await this.loudnessFilterFor(item));
       if (before !== this.loopEpoch) { stream.kill(); return; }
       this.streamKill = stream.kill;
       this.streamChunks = [];
@@ -948,9 +964,7 @@ export class VoiceBot extends EventEmitter {
     this.emit('statusChange', this._status);
     this.emit('liveEnded', item, reason);
     this.emit('trackEnd', item);
-    const next = this.queue.next();
-    if (next) this.playItem(next).catch((err) => this.emit('error', err));
-    else { this.resetNickname(); this.resetDescription(); }
+    this.playNextInQueue();
   }
 
   pause(): void {
@@ -1018,12 +1032,41 @@ export class VoiceBot extends EventEmitter {
     this._status = 'connected';
     this.emit('statusChange', this._status);
 
+    this.playNextInQueue();
+  }
+
+  /** The current track is over: next one in the queue, else a station a schedule left waiting, else idle. */
+  private playNextInQueue(): void {
     const next = this.queue.next();
     if (next) {
       this.playItem(next).catch((err) => this.emit('error', err));
+    } else if (this.pendingStation) {
+      const station = this.pendingStation;
+      this.pendingStation = null;
+      this.playStream(station).catch((err) => this.emit('error', err));
     } else {
       this.resetNickname();
       this.resetDescription();
+    }
+  }
+
+  /**
+   * Music schedule switch (flow action "Voice Play" in switch mode). The tracks of
+   * the previous schedule entry leave the queue, requests stay. A track that is
+   * playing ends first; a station never ends by itself, so it is replaced right away.
+   * A station target waits behind the requests still queued.
+   */
+  switchSchedule(target: { tracks: QueueItem[] } | { station: QueueItem }): void {
+    this.queue.removeScheduled();
+    this.pendingStation = 'station' in target ? target.station : null;
+    if ('tracks' in target) this.queue.addMany(target.tracks.map((t) => ({ ...t, scheduled: true })));
+    if (this._status === 'playing' && this._nowPlaying?.source === 'radio') {
+      this.skip();
+    } else if (this._status === 'connected') {
+      // An idle bot may hold a stopped track as current: that one is still to be heard
+      const stopped = this.queue.current;
+      if (stopped) this.playItem(stopped).catch((err) => this.emit('error', err));
+      else this.playNextInQueue();
     }
   }
 
@@ -1044,6 +1087,7 @@ export class VoiceBot extends EventEmitter {
   }
 
   stopAudio(): void {
+    this.pendingStation = null;
     this.stopIcyPolling();
     this.stopPlayback();
     this.client.sendVoiceStop();
@@ -1124,7 +1168,7 @@ export class VoiceBot extends EventEmitter {
     this.clearTimer();
     this.stopDecoder();
     const epoch = this.loopEpoch;
-    const stream = this.pipeline.fileToPcmStream(filePath, startSec);
+    const stream = this.pipeline.fileToPcmStream(filePath, startSec, this.songFilter);
     this.streamKill = stream.kill;
     this.songOffset = startSec;
     this.songFramesSent = 0;
@@ -1179,9 +1223,7 @@ export class VoiceBot extends EventEmitter {
           return;
         }
 
-        const next = this.queue.next();
-        if (next) this.playItem(next).catch((err) => this.emit('error', err));
-        else { this.resetNickname(); this.resetDescription(); }
+        this.playNextInQueue();
         return;
       }
 
@@ -1256,11 +1298,23 @@ export class VoiceBot extends EventEmitter {
     this.songDuration = 0;
     this.songOffset = 0;
     this.songFramesSent = 0;
+    this.songFilter = null;
     // Whatever was paused is over now (a new track, Stop, a disconnect): there is nothing left to resume
     this._pausedStream = null;
     this._idlePaused = false;
     this.stopDecoder();
     this._isStreaming = false;
+  }
+
+  /** The loudness filter for a track, or null when normalization is off or the track has no usable measurement. */
+  private async loudnessFilterFor(item: QueueItem): Promise<string | null> {
+    if (!this.config.normalizeLoudness || !this.config.getLoudnessFilter) return null;
+    try {
+      return await this.config.getLoudnessFilter(item, this.config.loudnessTargetLufs ?? -16);
+    } catch (err: any) {
+      console.warn(`[VoiceBot ${this.config.id}] Loudness lookup failed, playing unchanged: ${err?.message ?? err}`);
+      return null;
+    }
   }
 
   // ─── Pause when alone ───────────────────────────────────────

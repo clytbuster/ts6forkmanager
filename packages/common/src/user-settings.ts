@@ -21,9 +21,22 @@ export interface DashboardLayoutSetting {
 
 export interface UserSettings {
   dashboardLayout?: DashboardLayoutSetting;
+  /** Minutes without input after which the channel tree shows a client as idle. */
+  channelTreeIdleMinutes?: number;
+  /** The "Online by group" dashboard tile: the chosen server groups per virtual server ("configId:sid"), in display order. */
+  onlineGroups?: OnlineGroupsSetting;
 }
 
-export const USER_SETTING_KEYS = ['dashboardLayout'] as const satisfies readonly (keyof UserSettings)[];
+/** One group of the "Online by group" tile and how many of its online members it lists before "+N more". */
+export interface OnlineGroupChoice {
+  sgid: number;
+  limit: number;
+}
+
+/** Keyed by "configId:sid": server group ids only mean something on their own virtual server. */
+export type OnlineGroupsSetting = Record<string, OnlineGroupChoice[]>;
+
+export const USER_SETTING_KEYS = ['dashboardLayout', 'channelTreeIdleMinutes', 'onlineGroups'] as const satisfies readonly (keyof UserSettings)[];
 export type UserSettingKey = (typeof USER_SETTING_KEYS)[number];
 
 export function isUserSettingKey(key: string): key is UserSettingKey {
@@ -53,8 +66,48 @@ function parseDashboardLayout(raw: unknown): DashboardLayoutSetting | null {
   return { tiles };
 }
 
+/** The channel tree's idle threshold when the user has not picked one. */
+export const CHANNEL_TREE_IDLE_MINUTES_DEFAULT = 5;
+/** A whole number of minutes from 1 to a day. */
+function parseIdleMinutes(raw: unknown): number | null {
+  return Number.isInteger(raw) && (raw as number) >= 1 && (raw as number) <= 1440 ? (raw as number) : null;
+}
+
+/** Members listed per group when the user has not changed it. */
+export const ONLINE_GROUPS_LIMIT_DEFAULT = 5;
+export const ONLINE_GROUPS_LIMIT_MAX = 50;
+/** Per virtual server; far more than fit on a tile. */
+export const ONLINE_GROUPS_MAX_GROUPS = 20;
+/** Bounds how many servers one user can make the backend store a choice for. */
+export const ONLINE_GROUPS_MAX_SERVERS = 64;
+const SERVER_KEY_PATTERN = /^[1-9]\d{0,8}:[1-9]\d{0,8}$/;
+
+/** The cleaned choice, or null when the value is not usable (wrong shape, duplicate group, out-of-range limit, too many entries). */
+function parseOnlineGroups(raw: unknown): OnlineGroupsSetting | null {
+  if (typeof raw !== 'object' || raw === null || Array.isArray(raw)) return null;
+  const entries = Object.entries(raw as Record<string, unknown>);
+  if (entries.length > ONLINE_GROUPS_MAX_SERVERS) return null;
+  const out: OnlineGroupsSetting = {};
+  for (const [server, list] of entries) {
+    if (!SERVER_KEY_PATTERN.test(server) || !Array.isArray(list) || list.length > ONLINE_GROUPS_MAX_GROUPS) return null;
+    const seen = new Set<number>();
+    const choices: OnlineGroupChoice[] = [];
+    for (const entry of list) {
+      const { sgid, limit } = (entry ?? {}) as Record<string, unknown>;
+      if (!Number.isInteger(sgid) || (sgid as number) <= 0 || seen.has(sgid as number)) return null;
+      if (!Number.isInteger(limit) || (limit as number) < 1 || (limit as number) > ONLINE_GROUPS_LIMIT_MAX) return null;
+      seen.add(sgid as number);
+      choices.push({ sgid: sgid as number, limit: limit as number });
+    }
+    out[server] = choices;
+  }
+  return out;
+}
+
 const PARSERS: { [K in UserSettingKey]: (raw: unknown) => UserSettings[K] | null } = {
   dashboardLayout: parseDashboardLayout,
+  channelTreeIdleMinutes: parseIdleMinutes,
+  onlineGroups: parseOnlineGroups,
 };
 
 /** The cleaned value for `key` (unknown fields dropped), or null when `raw` is not a valid one. */

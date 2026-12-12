@@ -70,7 +70,7 @@ export class AudioPipeline {
    * Stream audio from a URL to raw PCM (for live radio streams).
    * Returns a readable stdout stream + kill function. Does NOT buffer the entire stream.
    */
-  async toPcmStream(url: string): Promise<{ stdout: Readable; process: ChildProcess; kill: () => void }> {
+  async toPcmStream(url: string, audioFilter?: string | null): Promise<{ stdout: Readable; process: ChildProcess; kill: () => void }> {
     // C4: Validate URL before passing to ffmpeg
     const urlCheck = await validateUrl(url, { allowedProtocols: ['http:', 'https:'] });
     if (!urlCheck.valid) {
@@ -82,7 +82,7 @@ export class AudioPipeline {
       "-reconnect_streamed", "1",
       "-reconnect_delay_max", "5",
       "-i", url,
-    ]);
+    ], audioFilter);
   }
 
   /**
@@ -90,21 +90,13 @@ export class AudioPipeline {
    * decoded while they play instead of up front, so a bot never holds a whole
    * song in memory (a 26-minute mix is ~300 MB of PCM).
    */
-  fileToPcmStream(filePath: string, startSec = 0): { stdout: Readable; process: ChildProcess; kill: () => void } {
+  fileToPcmStream(filePath: string, startSec = 0, audioFilter?: string | null): { stdout: Readable; process: ChildProcess; kill: () => void } {
     // -ss before -i seeks the input; for audio that is sample-accurate
-    return this.spawnPcm([...(startSec > 0 ? ["-ss", startSec.toFixed(3)] : []), "-i", filePath]);
+    return this.spawnPcm([...(startSec > 0 ? ["-ss", startSec.toFixed(3)] : []), "-i", filePath], audioFilter);
   }
 
-  private spawnPcm(inputArgs: string[]): { stdout: Readable; process: ChildProcess; kill: () => void } {
-    const ffmpeg = spawn("ffmpeg", [
-      ...inputArgs,
-      "-f", "s16le",
-      "-acodec", "pcm_s16le",
-      "-ar", String(SAMPLE_RATE),
-      "-ac", String(CHANNELS),
-      "-loglevel", "error",
-      "pipe:1",
-    ], { shell: false });
+  private spawnPcm(inputArgs: string[], audioFilter?: string | null): { stdout: Readable; process: ChildProcess; kill: () => void } {
+    const ffmpeg = spawn("ffmpeg", pcmArgs(inputArgs, audioFilter), { shell: false });
     // An unread stderr pipe that fills up (a damaged file logs per frame) would stall ffmpeg
     ffmpeg.stderr.resume();
     return {
@@ -115,4 +107,18 @@ export class AudioPipeline {
       },
     };
   }
+}
+
+/** ffmpeg arguments for decoding to the bot's PCM format; without a filter they are exactly what they always were. */
+export function pcmArgs(inputArgs: string[], audioFilter?: string | null): string[] {
+  return [
+    ...inputArgs,
+    ...(audioFilter ? ["-af", audioFilter] : []),
+    "-f", "s16le",
+    "-acodec", "pcm_s16le",
+    "-ar", String(SAMPLE_RATE),
+    "-ac", String(CHANNELS),
+    "-loglevel", "error",
+    "pipe:1",
+  ];
 }

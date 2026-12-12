@@ -6,6 +6,7 @@ import { BandwidthTile } from './BandwidthTile';
 import { CapacityTile } from './CapacityTile';
 import { BotFlowsTile } from './BotFlowsTile';
 import { SupportQueueTile } from './SupportQueueTile';
+import { OnlineGroupsTile } from './OnlineGroupsTile';
 import type { TileProps } from './tile-types';
 
 interface TileDef {
@@ -29,6 +30,7 @@ const DASHBOARD_TILES: Record<string, TileDef> = {
   capacity: { component: CapacityTile, labelKey: 'pages.dashboard.serverCapacity' },
   botFlows: { component: BotFlowsTile, labelKey: 'pages.dashboard.botFlows', hintKey: 'pages.dashboard.tiles.botFlowsHint' },
   supportQueue: { component: SupportQueueTile, labelKey: 'pages.dashboard.supportQueue.title', hintKey: 'pages.dashboard.tiles.supportQueueHint', permission: 'server.view' },
+  onlineGroups: { component: OnlineGroupsTile, labelKey: 'pages.dashboard.onlineGroups.title', hintKey: 'pages.dashboard.tiles.onlineGroupsHint', permission: 'groups.view' },
 };
 
 /**
@@ -60,6 +62,7 @@ export const DEFAULT_LAYOUT: DashboardTileSetting[] = [
   { id: 'capacity', width: 1 },
   { id: 'botFlows', width: 3 },
   { id: 'supportQueue', width: 2 },
+  { id: 'onlineGroups', width: 1 },
 ];
 
 /**

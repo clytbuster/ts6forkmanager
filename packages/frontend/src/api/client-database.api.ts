@@ -16,10 +16,11 @@ const base = (configId: number, sid: number) =>
 
 export const clientDatabaseApi = {
   /** One block of the listing; `offset` counts the newest profiles already loaded. */
-  list: (configId: number, sid: number, offset: number, limit: number): Promise<ClientDbListPage> =>
-    api.get(`${base(configId, sid)}/list`, { params: { offset, limit } }).then((r) => r.data),
-  search: (configId: number, sid: number, params: ClientDbSearchParams): Promise<ClientDbSearchResult> =>
-    api.get(`${base(configId, sid)}/search`, { params }).then((r) => r.data),
+  /** `withClient`: also read each profile's TeamSpeak version and OS (`client`). */
+  list: (configId: number, sid: number, offset: number, limit: number, withClient = false): Promise<ClientDbListPage> =>
+    api.get(`${base(configId, sid)}/list`, { params: { offset, limit, client: withClient ? 1 : undefined } }).then((r) => r.data),
+  search: (configId: number, sid: number, params: ClientDbSearchParams, withClient = false): Promise<ClientDbSearchResult> =>
+    api.get(`${base(configId, sid)}/search`, { params: { ...params, client: withClient ? 1 : undefined } }).then((r) => r.data),
   details: (configId: number, sid: number, cldbid: number): Promise<ClientDbDetails> =>
     api.get(`${base(configId, sid)}/${cldbid}/details`).then((r) => r.data),
   /** The server groups whose membership can be changed here, with the members of each (group mode). */

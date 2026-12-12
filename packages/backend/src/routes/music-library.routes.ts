@@ -147,6 +147,7 @@ musicLibraryRoutes.delete('/songs/:id', async (req: Request, res: Response, next
         fs.unlinkSync(song.filePath);
       }
     } catch { /* ignore file deletion failure */ }
+    if (stillUsed === 0) await prisma.audioLoudness.deleteMany({ where: { key: song.filePath } });
     res.json({ success: true });
   } catch (err) { next(err); }
 });

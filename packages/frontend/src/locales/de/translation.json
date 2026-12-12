@@ -1884,6 +1884,10 @@
       "descriptionApplied": "Beschreibung (auf alle ausgewählten Clients angewendet)",
       "descriptionUpdateFailed": "Beschreibungen konnten nicht aktualisiert werden",
       "pokeFailed": "Anstupsen fehlgeschlagen",
+      "messageName": "Nachricht an {{name}}",
+      "messageSent": "Nachricht an {{name}} gesendet",
+      "messageFailed": "Nachricht konnte nicht gesendet werden",
+      "send": "Senden",
       "onlineCount_one": "{{count}} online",
       "onlineCount_other": "{{count}} online",
       "selectedCount_one": "{{count}} ausgewählt",
@@ -1928,7 +1932,9 @@
         "match": "Treffer bei",
         "status": "Status",
         "created": "Erstmals gesehen",
-        "loginName": "Login-Name"
+        "loginName": "Login-Name",
+        "clientVersion": "TeamSpeak-Version",
+        "clientPlatform": "Betriebssystem"
       },
       "actions": {
         "details": "Details",
@@ -2046,6 +2052,9 @@
         "identity": "Profil",
         "firstSeen": "Erstmals gesehen",
         "avatar": "Hat einen Avatar",
+        "clientSeenAt": "Version und Betriebssystem zuletzt gesehen am {{date}}.",
+        "clientNotRecorded": "Wird nicht erfasst",
+        "clientNotRecordedHint": "Nur bekannt, solange der Client verbunden ist, oder wenn das Verbindungsjournal diesen Server bei einem seiner Besuche beobachtet hat.",
         "onlineIn": "Gerade verbunden als Client {{clid}} in {{channel}}.",
         "traffic": "Datenverkehr",
         "monthUp": "Hochgeladen diesen Monat",
@@ -3013,7 +3022,8 @@
         "empty-segment": "Der Pfad enthält einen leeren Ordnernamen.",
         "dot-segment": "\".\" und \"..\" sind keine gültigen Namen.",
         "name-too-long": "Der Name ist zu lang (höchstens 255 Bytes).",
-        "path-too-long": "Der Pfad ist zu lang."
+        "path-too-long": "Der Pfad ist zu lang.",
+        "windows-name": "TeamSpeak 6 erlaubt diesen Namen nicht: kein : * ? \" < > |, kein Punkt oder Leerzeichen am Ende und kein Gerätename wie CON, NUL, COM1 oder LPT1 (mit oder ohne Endung)."
       },
       "errors": {
         "network": "Der Server war nicht erreichbar, oder die Verbindung ist während der Übertragung abgebrochen.",
@@ -3021,7 +3031,7 @@
         "notFound": "Die Datei existiert nicht mehr.",
         "nonAscii": "Der TeamSpeak-Server hat diesen Dateinamen abgelehnt. Manche TS6-Server unter Linux können keine Namen mit Umlauten oder anderen Nicht-ASCII-Zeichen speichern - benenne die Datei um und versuche es erneut.",
         "io": "Der TeamSpeak-Server konnte die Datei nicht schreiben (Datei-Ein-/Ausgabefehler). Prüfe den freien Speicher und die Dateirechte auf dem Server.",
-        "invalidPath": "Der TeamSpeak-Server hat den Pfad abgelehnt (etwa weil der Ordner nicht existiert).",
+        "invalidPath": "Der TeamSpeak-Server hat den Pfad abgelehnt (etwa weil der Ordner nicht existiert oder TeamSpeak 6 den Namen nicht erlaubt).",
         "invalidName": "Der TeamSpeak-Server hat den Dateinamen abgelehnt.",
         "tooLarge": "Die Datei ist größer als die maximale Upload-Größe dieser App.",
         "tooLargeFor": "Die Datei ist größer als die maximale Upload-Größe ({{size}}).",
@@ -3140,6 +3150,18 @@
       "serverVersion": "Serverversion",
       "platform": "Plattform",
       "botFlows": "Bot-Flows",
+      "onlineGroups": {
+        "title": "Online nach Gruppe",
+        "choose": "Gruppen wählen",
+        "empty": "Wähle die Servergruppen, deren verbundene Mitglieder du hier sehen willst.",
+        "nobody": "Niemand online",
+        "more_one": "+{{count}} weiterer",
+        "more_other": "+{{count}} weitere",
+        "editHint": "Hake die Gruppen an, die angezeigt werden sollen, und wie viele Mitglieder jede auflistet (1-{{max}}). Die Auswahl wird in deinem Konto für diesen virtuellen Server gespeichert.",
+        "limitFor": "Wie viele Mitglieder von {{name}}",
+        "saved": "Gruppen gespeichert",
+        "saveFailed": "Die Gruppen konnten nicht gespeichert werden"
+      },
       "supportQueue": {
         "title": "Support",
         "waiting": "Wartend",
@@ -3166,6 +3188,7 @@
         "width3": "Ganz",
         "botFlowsHint": "Erscheint nur, wenn dieser Server Bot-Flows hat.",
         "supportQueueHint": "Erscheint nur, wenn auf diesem virtuellen Server eine Support-Warteschlange eingeschaltet ist.",
+        "onlineGroupsHint": "Die verbundenen Mitglieder der Servergruppen, die du auswählst, mit ihrem Channel. Nur für Rollen, die Servergruppen sehen dürfen.",
         "saved": "Dashboard-Layout gespeichert",
         "saveFailed": "Das Layout konnte nicht gespeichert werden",
         "dnd": {
@@ -3810,10 +3833,48 @@
       "selectChannel": "Channel auswählen",
       "useAsTemplate": "Als Vorlage verwenden",
       "query": "Query",
-      "away": "Abwesend",
-      "muted": "Stumm",
+      "status": {
+        "query": "Query-Client",
+        "active": "Aktiv",
+        "away": "Abwesend",
+        "awayWith": "Abwesend: {{message}}",
+        "idle_one": "Seit {{count}} Minute im Leerlauf",
+        "idle_other": "Seit {{count}} Minuten im Leerlauf",
+        "inputMuted": "Mikrofon stumm",
+        "outputMuted": "Lautsprecher stumm",
+        "recording": "Nimmt auf",
+        "moreGroups_one": "{{count}} weitere Gruppe. Alle Gruppen: {{names}}",
+        "moreGroups_other": "{{count}} weitere Gruppen. Alle Gruppen: {{names}}"
+      },
+      "idleAfter": "Leerlauf ab",
+      "idleAfterSaveFailed": "Die Leerlauf-Zeit konnte nicht gespeichert werden",
+      "minutes_one": "{{count}} Min.",
+      "minutes_other": "{{count}} Min.",
+      "actions": {
+        "message": "Private Nachricht",
+        "poke": "Anstupsen",
+        "move": "Verschieben",
+        "info": "Info anzeigen",
+        "groups": "Servergruppen",
+        "profile": "Vollständiges Profil",
+        "kick": "Kicken",
+        "ban": "Bannen"
+      },
+      "card": {
+        "channel": "Channel",
+        "version": "Version",
+        "platform": "Betriebssystem",
+        "ip": "IP",
+        "groups": "Gruppen",
+        "traffic": "Traffic hoch/runter"
+      },
       "createChannel": "Channel erstellen",
       "editSelected": "Auswahl bearbeiten",
+      "deleteSelected": "Auswahl löschen",
+      "bulkDeleteDescription_one": "Diesen Channel löschen? Seine Unter-Channels werden mitgelöscht. Dies kann nicht rückgängig gemacht werden.",
+      "bulkDeleteDescription_other": "Diese {{count}} Channels löschen? Ihre Unter-Channels werden mitgelöscht. Dies kann nicht rückgängig gemacht werden.",
+      "bulkDeleteSuccess_one": "{{count}} Channel gelöscht",
+      "bulkDeleteSuccess_other": "{{count}} Channels gelöscht",
       "channelTree": "Channel-Baum",
       "channelNamesLabel": "Channel-Name(n)",
       "channelNamesPlaceholder": "Neuer Channel\nEin Name pro Zeile, um mehrere auf einmal zu erstellen",
@@ -4308,7 +4369,14 @@
           "songIdLabel": "Song-ID",
           "songIdPlaceholder": "Abzuspielende Song-ID",
           "playlistIdLabel": "Playlist-ID (Alternative)",
-          "playlistIdPlaceholder": "Stattdessen Playlist laden"
+          "playlistIdPlaceholder": "Stattdessen Playlist laden",
+          "radioStationIdLabel": "Radiosender-ID (Alternative)",
+          "radioStationIdPlaceholder": "Stattdessen einen Sender spielen",
+          "modeLabel": "Modus",
+          "modeAppend": "An die Warteschlange anhängen",
+          "modeSwitch": "Umschalten (Musik-Zeitplan)",
+          "modeAppendHint": "Lied und Playlist kommen in die Warteschlange; ein Radiosender startet sofort.",
+          "modeSwitchHint": "Für einen Musik-Zeitplan: Die Titel der vorigen Umschaltung verlassen die Warteschlange, Wünsche bleiben. Ein laufendes Lied spielt zu Ende, ein Sender wird sofort ersetzt. Ein Sender als Ziel startet, sobald die Wünsche gespielt sind."
         },
         "actionVoiceVolume": {
           "volumeLabel": "Lautstärke (0-100)"
@@ -5074,6 +5142,16 @@
         "voteSkipMinVotesError": "Eine ganze Zahl von 1 bis 100.",
         "voteSkipHintLabel": "Hinweis im Channel bei jedem neuen Titel",
         "voteSkipHintHint": "Der Bot schreibt bei jedem neuen Titel eine kurze Zeile in den Channel-Chat, damit die Zuhörer wissen, dass sie ihn wegstimmen können.",
+        "fairQueueLabel": "Faire Warteschlange",
+        "fairQueueHint": "Wünsche mehrerer Leute kommen reihum dran: ein Titel pro Person und Runde, damit niemand hinter der langen Liste eines anderen wartet. Was der Bot selbst einreiht (Flows, Autoplay), zählt als eine Person. „Jetzt abspielen“ zieht weiterhin vor.",
+        "clientPlatformLabel": "Angezeigtes Betriebssystem",
+        "clientPlatformHint": "Erscheint in der Client-Info auf dem TeamSpeak-Server, zusammen mit einer echten TeamSpeak-6-Client-Version. Gilt ab der nächsten Verbindung des Bots.",
+        "normalizeLoudnessLabel": "Lautstärke angleichen",
+        "normalizeLoudnessHint": "Lieder, YouTube-Titel und Radiosender spielen etwa gleich laut. Jedes Lied wird vor dem ersten Abspielen einmal gemessen (etwa 0,3 s pro Minute Audio), ein Radiosender während seiner ersten Minute - bis dahin spielt er unverändert. Ein Limiter fängt nur Spitzen ab, deshalb pumpt nichts. Livestreams bleiben unverändert. Der Lautstärkeregler wirkt wie bisher. Änderungen gelten ab dem nächsten Titel.",
+        "loudnessTargetLabel": "Ziel-Lautheit (LUFS)",
+        "loudnessTargetHint": "-16 ist bei Musik-Streaming üblich; näher an 0 ist lauter, -23 ist der Rundfunk-Standard.",
+        "loudnessTargetError": "Gib eine ganze Zahl von -30 bis -6 ein.",
+        "loudnessProgress": "Bibliothek und Sender werden im Hintergrund gemessen: {{done}} von {{total}}",
         "autoplayOff": "Aus",
         "autoplaySong": "Einen Song abspielen",
         "autoplayRadio": "Einen Radiosender abspielen",
@@ -5226,6 +5304,8 @@
         "botLabel": "Bot:",
         "selectBotPlaceholder": "Bot auswählen",
         "tracksCount": "{{count}} Titel",
+        "fairBadge": "Faire Reihenfolge",
+        "requestedBy": "gewünscht von {{name}}",
         "clear": "Leeren",
         "selectBotHint": "Wähle einen Bot, um seine Warteschlange zu verwalten",
         "queueEmpty": "Warteschlange ist leer",
@@ -5436,6 +5516,17 @@
     }
   },
   "components": {
+    "clientGroups": {
+      "title": "Servergruppen von {{name}}",
+      "hint": "Hake die Gruppen an, in denen der Client sein soll. Jede Änderung wird einzeln gespeichert.",
+      "search": "Gruppen suchen",
+      "pending": "{{add}} hinzufügen, {{remove}} entfernen",
+      "saved_one": "{{count}} Änderung gespeichert",
+      "saved_other": "{{count}} Änderungen gespeichert",
+      "alreadyMember": "Ist bereits in dieser Gruppe",
+      "notMember": "Ist nicht (mehr) in dieser Gruppe",
+      "defaultGroup": "Die Standardgruppe und Query-Gruppen lassen sich nicht zuweisen"
+    },
     "variableTypes": {
       "label": "Typ",
       "text": "Text",
@@ -6070,6 +6161,31 @@
         "intro": "Zusätzliche Platzhalter, die bestimmte Vorlagen aus der Vorlagen-Galerie automatisch auflösen, über die allgemeinen oben hinaus."
       }
     },
+    "channelPerms": {
+      "title": "Zusätzliche Parameter",
+      "hint": "Channel-Rechte, die direkt am Channel gesetzt werden. Ein leeres Feld wird nicht gesetzt; wird ein gesetztes Feld geleert, wird das Recht entfernt.",
+      "notSet": "nicht gesetzt",
+      "filledCount_one": "{{count}} gesetzt",
+      "filledCount_other": "{{count}} gesetzt",
+      "wholeNumbers": "Nur ganze Zahlen von -2147483647 bis 2147483647 sind erlaubt.",
+      "loadFailed": "Die Rechte des Channels konnten nicht geladen werden.",
+      "saveFailed": "Die übrigen Änderungen wurden gespeichert, aber diese Rechte konnten nicht gesetzt werden: {{list}}",
+      "createdButFailed": "Channel erstellt, aber diese Rechte konnten nicht gesetzt werden: {{list}}",
+      "cidUnknown": "die ID des neuen Channels wurde nicht gefunden",
+      "bulkHint": "Ein gefülltes Feld wird auf jeden ausgewählten Channel geschrieben, ein leeres bleibt überall unverändert. Ein Recht entfernen geht nur im Bearbeiten-Dialog eines einzelnen Channels.",
+      "perms": {
+        "i_channel_needed_join_power": "Benötigte Power: Betreten",
+        "i_channel_needed_subscribe_power": "Benötigte Power: Abonnieren",
+        "i_channel_description_view_power": "Power: Beschreibung ansehen",
+        "i_channel_needed_modify_power": "Benötigte Power: Bearbeiten",
+        "i_channel_needed_delete_power": "Benötigte Power: Löschen",
+        "i_ft_needed_file_browse_power": "Benötigte Power: Dateien durchsuchen",
+        "i_ft_needed_file_download_power": "Benötigte Power: Dateien herunterladen",
+        "i_ft_needed_file_upload_power": "Benötigte Power: Dateien hochladen",
+        "i_ft_needed_file_rename_power": "Benötigte Power: Dateien umbenennen",
+        "i_ft_needed_directory_create_power": "Benötigte Power: Ordner anlegen"
+      }
+    },
     "editChannelDialog": {
       "title": "Channel bearbeiten",
       "loadFailed": "Vollständige Channel-Einstellungen konnten nicht geladen werden",
@@ -6639,6 +6755,18 @@
             },
             "message": {
               "label": "Text zum Anstupsen (max. 100 Zeichen)"
+            }
+          }
+        },
+        "musicSchedule": {
+          "name": "Musik-Zeitplan",
+          "description": "Schaltet einen Musikbot zu festen Uhrzeiten zwischen Playlists und Radiosendern um. Wünsche in der Warteschlange bleiben, ein laufendes Lied spielt zu Ende.",
+          "fields": {
+            "botId": {
+              "label": "Musikbot-ID"
+            },
+            "entries": {
+              "label": "Umschaltzeiten, eine pro Zeile: HH:MM playlist <ID> oder HH:MM radio <ID> (max. 12)"
             }
           }
         },

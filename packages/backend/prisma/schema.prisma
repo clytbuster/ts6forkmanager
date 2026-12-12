@@ -602,6 +602,14 @@ model MusicBot {
   voteSkipMinVotes       Int           @default(1)
   // Posts a short "!voteskip" reminder to the channel on every new track (only while vote skip is on)
   voteSkipHint           Boolean       @default(false)
+  // Fair queue: requests are dealt out round by round per requester instead of first come, first served
+  fairQueue              Boolean       @default(false)
+  // Loudness normalization: songs and radio stations play at about targetLufs (one gain per track from a stored
+  // measurement, a limiter catches the peaks). Off by default for every bot. Live streams are never changed.
+  normalizeLoudness      Boolean       @default(false)
+  loudnessTargetLufs     Float         @default(-16)
+  // Operating system the bot reports to the server ("Linux" | "Windows"), each with its own signed client version
+  clientPlatform         String        @default("Linux")
   createdAt       DateTime  @default(now())
   updatedAt       DateTime  @updatedAt
 
@@ -1205,4 +1213,14 @@ model BotSecret {
   updatedAt       DateTime       @updatedAt
 
   @@unique([serverConfigId, virtualServerId, name])
+}
+
+// Measured loudness of an audio file (key = its path) or a radio station (key = its URL), so the
+// normalizing gain is computed once instead of while playing. fileMtimeMs spots a replaced file.
+model AudioLoudness {
+  key          String   @id
+  lufs         Float
+  truePeakDb   Float
+  fileMtimeMs  Float?
+  measuredAt   DateTime @default(now())
 }
