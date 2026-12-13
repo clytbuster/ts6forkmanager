@@ -48,6 +48,7 @@ import { VideoStreamTab } from '@/components/video/VideoStreamTab';
 import { toast } from 'sonner';
 import { BotConnectionNotice, botFailureKindText } from '@/components/bots/BotConnectionNotice';
 import { formatBytes, fileBasename } from '@/lib/utils';
+import { ownPowerFor } from '@/lib/bot-denied';
 import { settingsApi } from '@/api/settings.api';
 import { RESTRICTABLE_COMMANDS, OPEN_BY_DEFAULT_COMMANDS, CLIENT_PLATFORMS } from '@ts6/common';
 import type { MusicBotSummary, PlaybackState, SongInfo, PlaylistSummary, PlaylistDetail, YouTubeSearchResult, RadioStationInfo, RadioPreset, BotCommandPermissionInfo, ClientPlatform } from '@ts6/common';
@@ -178,6 +179,19 @@ function BotPlayerCard({ bot, onEdit, onDelete, onPlay }: {
 
         {/* Connecting, waiting for the next attempt, or done trying - and why */}
         {connection && <BotConnectionNotice connection={connection} />}
+
+        {/* The server refused something the running bot sent; it stays connected */}
+        {isRunning && state?.deniedAction && (() => {
+          // the server names the other side's needed value; the admin raises the bot's own power
+          const needed = state.deniedAction.permission;
+          const power = ownPowerFor(needed);
+          return (
+            <p role="status" className="rounded-md border border-amber-500/40 bg-amber-500/10 p-2 text-[11px] text-muted-foreground break-words">
+              {t(`pages.musicBots.botPlayerCard.connection.denied.${state.deniedAction.action}`, { permission: power ?? needed })}
+              {power && <> {t('pages.musicBots.botPlayerCard.connection.denied.raisePower', { needed })}</>}
+            </p>
+          );
+        })()}
 
         {/* Play button when connected but idle */}
         {isRunning && !state?.nowPlaying && (
