@@ -22,6 +22,7 @@ import (
 	"sync/atomic"
 	"syscall"
 	"time"
+	"unicode"
 )
 
 // Every new viewer connection waits until each server answered or timed out
@@ -130,8 +131,23 @@ func debugLogsEnabled() bool {
 
 func debugf(format string, args ...any) {
 	if debugLogsEnabled() {
-		log.Printf(format, args...)
+		// The whole line, so errors and other values printed with %v are cleaned as well.
+		log.Print(logSafe(fmt.Sprintf(format, args...)))
 	}
+}
+
+// logSafe replaces control characters (line breaks, escape sequences, ...) with "?" in text that came in
+// over the API, so a peer id or source URL cannot start a forged log line of its own.
+func logSafe(s string) string {
+	s = strings.Map(func(r rune) rune {
+		if unicode.IsControl(r) {
+			return '?'
+		}
+		return r
+	}, s)
+	// Already gone after the Map; spelled out because this is the form code scanners recognise as cleaned.
+	s = strings.ReplaceAll(s, "\n", "")
+	return strings.ReplaceAll(s, "\r", "")
 }
 
 // NTP epoch offset: seconds between 1900-01-01 and 1970-01-01
@@ -747,7 +763,7 @@ func (s *Sidecar) CreatePeer(id string) (sdp string, err error) {
 	s.creating[id] = inflight
 	s.peersLock.Unlock()
 
-	log.Printf("[API] Creating NEW peer: %s", id)
+	log.Printf("[API] Creating NEW peer: %s", logSafe(id))
 
 	defer func() {
 		s.peersLock.Lock()
@@ -1270,7 +1286,7 @@ func (s *Sidecar) StartFFmpeg(source string, audioSource string, width int, heig
 		args = append(args, rtpOutputArgs(111, 22222222, s.audioPort)...)
 	}
 
-	log.Printf("[FFmpeg] Starting: source=%s video=:%d audio=:%d", source, s.videoPort, s.audioPort)
+	log.Printf("[FFmpeg] Starting: source=%s video=:%d audio=:%d", logSafe(source), s.videoPort, s.audioPort)
 
 	cmd := exec.Command(getFfmpegPath(), args...)
 	cmd.Stdout = nil
@@ -1414,7 +1430,7 @@ func main() {
 
 		ignored, err := sidecar.SetAnswer(req.ID, req.SDP)
 		if err != nil {
-			log.Printf("[API] SetAnswer error: %v", err)
+			log.Printf("[API] SetAnswer error: %s", logSafe(err.Error()))
 			http.Error(w, err.Error(), 500)
 			return
 		}
@@ -1438,7 +1454,7 @@ func main() {
 		}
 
 		if err := sidecar.AddICECandidate(req.ID, req.Candidate, req.SDPMid, req.SDPMLineIndex); err != nil {
-			log.Printf("[API] AddICE error: %v", err)
+			log.Printf("[API] AddICE error: %s", logSafe(err.Error()))
 			http.Error(w, err.Error(), 500)
 			return
 		}
@@ -1499,7 +1515,7 @@ func main() {
 		if req.Volume != nil {
 			volume = *req.Volume
 		}
-		log.Printf("[API] Setting source: %s (%dx%d @ %dfps, %s, loop=%v, volume=%d%%, separate audio=%v)", req.Source, req.Width, req.Height, req.Framerate, req.Bitrate, loop, volume, req.AudioSource != "")
+		log.Print(logSafe(fmt.Sprintf("[API] Setting source: %s (%dx%d @ %dfps, %s, loop=%v, volume=%d%%, separate audio=%v)", req.Source, req.Width, req.Height, req.Framerate, req.Bitrate, loop, volume, req.AudioSource != "")))
 		sidecar.StartFFmpeg(req.Source, req.AudioSource, req.Width, req.Height, req.Framerate, req.Bitrate, loop, volume, req.Text)
 		json.NewEncoder(w).Encode(map[string]string{"status": "ok"})
 	})

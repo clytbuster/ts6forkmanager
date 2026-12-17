@@ -1,4 +1,5 @@
 import api from './client';
+import type { IdentityRaiseStatus } from '@ts6/common';
 
 // === Music Bot API ===
 
@@ -22,11 +23,21 @@ export const musicBotsApi = {
   list: () => api.get('/music-bots').then((r) => r.data),
   get: (id: number) => api.get(`/music-bots/${id}`).then((r) => r.data),
   create: (data: any) => api.post('/music-bots', data).then((r) => r.data),
+  duplicate: (id: number, data: { name: string; serverConfigId: number; voicePort: number }) =>
+    api.post<{ id: number; defaultChannelCleared: boolean; passwordsCleared: boolean }>(`/music-bots/${id}/duplicate`, data).then((r) => r.data),
   update: (id: number, data: any) => api.put(`/music-bots/${id}`, data).then((r) => r.data),
   delete: (id: number) => api.delete(`/music-bots/${id}`),
   start: (id: number) => api.post(`/music-bots/${id}/start`).then((r) => r.data),
   stop: (id: number) => api.post(`/music-bots/${id}/stop`).then((r) => r.data),
   restart: (id: number) => api.post(`/music-bots/${id}/restart`).then((r) => r.data),
+
+  // Identity (#552): the key only ever goes to the backend; only unique ID and level come back
+  replaceIdentity: (id: number, identity: string) =>
+    api.put(`/music-bots/${id}/identity`, { identity }).then((r) => r.data as { uid: string; securityLevel: number }),
+  identityRaise: (id: number) => api.get(`/music-bots/${id}/identity/raise`).then((r) => r.data as IdentityRaiseStatus),
+  startIdentityRaise: (id: number, targetLevel: number) =>
+    api.post(`/music-bots/${id}/identity/raise`, { targetLevel }).then((r) => r.data as IdentityRaiseStatus),
+  cancelIdentityRaise: (id: number) => api.delete(`/music-bots/${id}/identity/raise`).then((r) => r.data as IdentityRaiseStatus),
 
   // Playback
   playRadio: (id: number, stationId: number) => api.post(`/music-bots/${id}/play-radio`, { stationId }).then((r) => r.data),
@@ -126,11 +137,21 @@ export const musicLibraryApi = {
 
 export const radioStationsApi = {
   list: (configId: number) => api.get(`/servers/${configId}/radio-stations`).then((r) => r.data),
-  presets: (configId: number) => api.get(`/servers/${configId}/radio-stations/presets`).then((r) => r.data),
+
   create: (configId: number, data: { name: string; url: string; genre?: string }) =>
     api.post(`/servers/${configId}/radio-stations`, data).then((r) => r.data),
   delete: (configId: number, id: number) =>
     api.delete(`/servers/${configId}/radio-stations/${id}`).then((r) => r.data),
+};
+
+// The shared station library (#553): built-in + own stations, the same for every server
+type LibraryStationData = { name: string; url: string; genre?: string };
+export const radioLibraryApi = {
+  list: () => api.get('/radio-library').then((r) => r.data),
+  create: (data: LibraryStationData) => api.post('/radio-library', data).then((r) => r.data),
+  update: (id: number, data: LibraryStationData) => api.put(`/radio-library/${id}`, data).then((r) => r.data),
+  delete: (id: number) => api.delete(`/radio-library/${id}`).then((r) => r.data),
+  setHidden: (url: string, hidden: boolean) => api.put('/radio-library/hidden', { url, hidden }).then((r) => r.data),
 };
 
 // === Playlist API ===

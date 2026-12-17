@@ -1,7 +1,8 @@
 import { Router, Request, Response } from 'express';
 import { requirePermission } from '../middleware/rbac.js';
 import { AppError } from '../middleware/error-handler.js';
-import type { VoiceBotManager } from '../voice/voice-bot-manager.js';
+import { IdentityRaiseError, type VoiceBotManager } from '../voice/voice-bot-manager.js';
+import { parseIdentityImport } from '../voice/tslib/index.js';
 import type { Requester } from '../voice/playlist/queue.js';
 import { downloadYouTube, liveOrDownloadedItem } from '../voice/audio/youtube.js';
 import { playerWidgetToken } from './widget-public.routes.js';
@@ -11,7 +12,7 @@ import { DESCRIPTION_PLACEHOLDERS } from '../voice/description-template.js';
 import { getStreamDefaults } from '../utils/stream-defaults.js';
 import { LOUDNESS_TARGET_MIN, LOUDNESS_TARGET_MAX } from '../voice/audio/loudness.js';
 import { mayUseMusicBot } from '../utils/vs-access.js';
-import { CLIENT_PLATFORMS } from '@ts6/common';
+import { CLIENT_PLATFORMS, type ClientPlatform } from '@ts6/common';
 import { validateUrl, ssrfSafeAxiosOptions } from '../utils/url-validator.js';
 import axios from 'axios';
 import multer from 'multer';
@@ -113,6 +114,7 @@ musicBotRoutes.get('/', async (req: Request, res: Response, next) => {
         clientPlatform: b.clientPlatform,
         hasAvatar: b.avatarData != null,
         uid: manager.getIdentityUid(b.id),
+        securityLevel: manager.getIdentityLevel(b.id),
         status: runtime?.status ?? 'stopped',
         connection: runtime?.connection ?? null,
         nowPlaying: runtime?.nowPlaying ?? null,
@@ -152,6 +154,7 @@ musicBotRoutes.get('/:id', async (req: Request, res: Response, next) => {
       avatarData: undefined, // served separately via GET /:id/avatar
       hasAvatar: dbBot.avatarData != null,
       uid: manager.getIdentityUid(id),
+      securityLevel: manager.getIdentityLevel(id),
       status: bot?.status ?? 'stopped',
       connection: manager.getConnectionInfo(id),
       nowPlaying: bot?.nowPlaying ?? null,
@@ -164,8 +167,10 @@ musicBotRoutes.get('/:id', async (req: Request, res: Response, next) => {
 musicBotRoutes.post('/', async (req: Request, res: Response, next) => {
   try {
     const manager: VoiceBotManager = req.app.locals.voiceBotManager;
-    const { name, serverConfigId, nickname, serverPassword, defaultChannel, channelPassword, voicePort, volume, autoStart, descriptionTemplate, autoplayMode, autoplaySongId, autoplayRadioStationId, idlePauseMinutes, voteSkipEnabled, voteSkipPercent, voteSkipMinVotes, voteSkipHint, fairQueue, normalizeLoudness, loudnessTargetLufs, clientPlatform } = req.body;
+    const { name, serverConfigId, nickname, serverPassword, defaultChannel, channelPassword, voicePort, volume, autoStart, descriptionTemplate, autoplayMode, autoplaySongId, autoplayRadioStationId, idlePauseMinutes, voteSkipEnabled, voteSkipPercent, voteSkipMinVotes, voteSkipHint, fairQueue, normalizeLoudness, loudnessTargetLufs, clientPlatform, identity } = req.body;
     if (!name || !serverConfigId) throw new AppError(400, 'name and serverConfigId are required');
+    // #552: an imported identity, checked before anything is created; without one the bot gets a new identity
+    const importedIdentity = identity != null && identity !== '' ? readIdentity(identity) : undefined;
     if (idlePauseMinutes != null) requireIdlePauseMinutes(idlePauseMinutes);
     requireVoteSkip(voteSkipEnabled, voteSkipPercent, voteSkipMinVotes, voteSkipHint);
     if (fairQueue != null && typeof fairQueue !== 'boolean') throw new AppError(400, 'fairQueue must be true or false');
@@ -202,10 +207,83 @@ musicBotRoutes.post('/', async (req: Request, res: Response, next) => {
       normalizeLoudness: normalizeLoudness ?? undefined,
       loudnessTargetLufs: loudnessTargetLufs ?? undefined,
       clientPlatform: clientPlatform ?? undefined,
+      identity: importedIdentity,
     });
     if (normalizeLoudness) manager.loudnessBackfill.start();
 
     res.status(201).json(result);
+  } catch (err) { next(err); }
+});
+
+// POST /:id/duplicate — An independent copy of a bot on the same or another virtual server (#545). The ':id'
+// check covers the source. The copy gets a new identity, keeps settings and avatar, starts with autoStart off and
+// no playlists. Passwords stay only on the same connection, the default channel only on the same virtual server.
+musicBotRoutes.post('/:id/duplicate', async (req: Request, res: Response, next) => {
+  try {
+    const prisma = req.app.locals.prisma;
+    const manager: VoiceBotManager = req.app.locals.voiceBotManager;
+    const src = await prisma.musicBot.findUnique({ where: { id: parseInt(req.params.id as string) } });
+    if (!src) throw new AppError(404, 'Music bot not found');
+    const { name, serverConfigId = src.serverConfigId, voicePort = src.voicePort } = req.body ?? {};
+    if (typeof name !== 'string' || !name.trim()) throw new AppError(400, 'name is required');
+    const target = { serverConfigId: Number(serverConfigId), voicePort: Number(voicePort) };
+    if (!Number.isInteger(target.serverConfigId) || !Number.isInteger(target.voicePort) || target.voicePort < 1 || target.voicePort > 65535) {
+      throw new AppError(400, 'serverConfigId and voicePort must be whole numbers');
+    }
+    if (!(await prisma.tsServerConfig.findUnique({ where: { id: target.serverConfigId }, select: { id: true } }))) {
+      throw new AppError(404, 'Server not found');
+    }
+    if (req.user!.role !== 'admin' && !(await mayUseMusicBot(prisma, req.app.locals.connectionPool, req.user!.id, target))) {
+      throw new AppError(403, 'No access to this virtual server');
+    }
+    const sameConnection = target.serverConfigId === src.serverConfigId;
+    const sameVirtualServer = sameConnection && target.voicePort === src.voicePort;
+
+    // A radio station belongs to one connection: elsewhere take the target's station with the same URL, or add it there (#553)
+    let autoplayRadioStationId = src.autoplayRadioStationId ?? undefined;
+    const srcStation = !sameConnection && autoplayRadioStationId
+      ? await prisma.radioStation.findUnique({ where: { id: autoplayRadioStationId } })
+      : null;
+    if (srcStation) {
+      const onTarget = await prisma.radioStation.findFirst({ where: { serverConfigId: target.serverConfigId, url: srcStation.url } })
+        ?? await prisma.radioStation.create({ data: { name: srcStation.name, url: srcStation.url, genre: srcStation.genre, imageUrl: srcStation.imageUrl, serverConfigId: target.serverConfigId } });
+      autoplayRadioStationId = onTarget.id;
+    }
+
+    const result = await manager.createBot({
+      name: name.trim(),
+      serverConfigId: target.serverConfigId,
+      voicePort: target.voicePort,
+      nickname: src.nickname,
+      serverPassword: sameConnection ? src.serverPassword ?? undefined : undefined,
+      channelPassword: sameConnection ? src.channelPassword ?? undefined : undefined,
+      // Elsewhere empty: the bot joins the server's default channel
+      defaultChannel: sameVirtualServer ? src.defaultChannel ?? undefined : undefined,
+      volume: src.volume,
+      autoStart: false,
+      descriptionTemplate: src.descriptionTemplate ?? undefined,
+      autoplayMode: src.autoplayMode,
+      autoplaySongId: src.autoplaySongId ?? undefined,
+      autoplayRadioStationId,
+      idlePauseMinutes: src.idlePauseMinutes,
+      voteSkipEnabled: src.voteSkipEnabled,
+      voteSkipPercent: src.voteSkipPercent,
+      voteSkipMinVotes: src.voteSkipMinVotes,
+      voteSkipHint: src.voteSkipHint,
+      fairQueue: src.fairQueue,
+      normalizeLoudness: src.normalizeLoudness,
+      loudnessTargetLufs: src.loudnessTargetLufs,
+      clientPlatform: src.clientPlatform as ClientPlatform,
+      avatar: src.avatarData ? { data: new Uint8Array(src.avatarData), mimeType: src.avatarMimeType || 'image/png' } : undefined,
+    });
+    if (src.normalizeLoudness) manager.loudnessBackfill.start();
+
+    res.status(201).json({
+      id: result.id,
+      // What the dialog tells the user to set on the target
+      defaultChannelCleared: !sameVirtualServer && !!src.defaultChannel,
+      passwordsCleared: !sameConnection && !!(src.serverPassword || src.channelPassword),
+    });
   } catch (err) { next(err); }
 });
 
@@ -289,6 +367,64 @@ musicBotRoutes.put('/:id', async (req: Request, res: Response, next) => {
     if (normalizeLoudness) manager.loudnessBackfill.start();
 
     res.json({ success: true });
+  } catch (err) { next(err); }
+});
+
+/** #552: an identity from the request, as a TS identity export (.ini) or its identity value. The error never
+ * repeats the input: it is the private key. */
+function readIdentity(text: unknown) {
+  if (typeof text !== 'string') throw new AppError(400, 'identity must be text');
+  try {
+    return parseIdentityImport(text);
+  } catch (err: any) {
+    throw new AppError(400, err.message, undefined, 'INVALID_IDENTITY');
+  }
+}
+
+function identityRaiseError(err: unknown): unknown {
+  return err instanceof IdentityRaiseError ? new AppError(err.status, err.message) : err;
+}
+
+// PUT /:id/identity — Replace the bot's TeamSpeak identity with an imported one (#552). Only the unique ID
+// and security level come back; the private key never leaves the backend.
+musicBotRoutes.put('/:id/identity', async (req: Request, res: Response, next) => {
+  try {
+    const manager: VoiceBotManager = req.app.locals.voiceBotManager;
+    const id = parseInt(req.params.id as string);
+    if (!manager.getBot(id)) throw new AppError(404, 'Music bot not found');
+    const identity = readIdentity(req.body?.identity);
+    await manager.replaceIdentity(id, identity);
+    res.json({ uid: manager.getIdentityUid(id), securityLevel: manager.getIdentityLevel(id) });
+  } catch (err) { next(identityRaiseError(err)); }
+});
+
+// GET /:id/identity/raise — Progress of raising the security level by hand (#552)
+musicBotRoutes.get('/:id/identity/raise', async (req: Request, res: Response, next) => {
+  try {
+    const manager: VoiceBotManager = req.app.locals.voiceBotManager;
+    const id = parseInt(req.params.id as string);
+    if (!manager.getBot(id)) throw new AppError(404, 'Music bot not found');
+    res.json(manager.getIdentityRaiseStatus(id));
+  } catch (err) { next(err); }
+});
+
+// POST /:id/identity/raise — Start raising the security level to targetLevel (#552); only ever started by a user
+musicBotRoutes.post('/:id/identity/raise', async (req: Request, res: Response, next) => {
+  try {
+    const manager: VoiceBotManager = req.app.locals.voiceBotManager;
+    const id = parseInt(req.params.id as string);
+    if (!manager.getBot(id)) throw new AppError(404, 'Music bot not found');
+    res.status(202).json(manager.startIdentityRaise(id, Number(req.body?.targetLevel)));
+  } catch (err) { next(identityRaiseError(err)); }
+});
+
+// DELETE /:id/identity/raise — Cancel it; the best level reached so far stays saved
+musicBotRoutes.delete('/:id/identity/raise', async (req: Request, res: Response, next) => {
+  try {
+    const manager: VoiceBotManager = req.app.locals.voiceBotManager;
+    const id = parseInt(req.params.id as string);
+    if (!manager.getBot(id)) throw new AppError(404, 'Music bot not found');
+    res.json(await manager.cancelIdentityRaise(id));
   } catch (err) { next(err); }
 });
 
