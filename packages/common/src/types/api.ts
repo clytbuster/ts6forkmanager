@@ -180,40 +180,81 @@ export interface PaginatedResponse<T> {
 
 export type WidgetTheme = 'dark' | 'light' | 'transparent' | 'neon' | 'military' | 'minimal';
 
-export interface WidgetConfig {
-  id: number;
-  name: string;
-  token: string;
-  serverConfigId: number;
-  virtualServerId: number;
+/** "simple" = the embed widget; "page" = the complete public server page (#555). */
+export type WidgetDisplayMode = 'simple' | 'page';
+/** "selected": only the channels in visibleChannels reach any public answer; channels created later stay hidden. */
+export type WidgetChannelVisibility = 'all' | 'selected';
+
+/** The fields of a widget its manager sets when creating or editing it. */
+export interface WidgetSettings {
   theme: WidgetTheme;
   showChannelTree: boolean;
   showClients: boolean;
   hideEmptyChannels: boolean;
   maxChannelDepth: number;
+  displayMode: WidgetDisplayMode;
+  /** Readable path /s/<publicPath>, or null. */
+  publicPath: string | null;
+  channelVisibility: WidgetChannelVisibility;
+  visibleChannels: number[];
+  /** Address for join links; empty = the connection's host. */
+  publicAddress: string;
+  /** Page sections (#555 stage 2) in the mini Markdown of utils/mini-markdown. Off or empty = not on the page. */
+  rulesEnabled: boolean;
+  rules: string;
+  faqEnabled: boolean;
+  faq: WidgetFaqEntry[];
+}
+
+/** One FAQ entry of a public page; the list order is the page order. */
+export interface WidgetFaqEntry {
+  question: string;
+  answer: string;
+}
+
+export const WIDGET_RULES_MAX_LENGTH = 20_000;
+export const WIDGET_FAQ_MAX_ENTRIES = 50;
+export const WIDGET_FAQ_QUESTION_MAX_LENGTH = 200;
+export const WIDGET_FAQ_ANSWER_MAX_LENGTH = 4_000;
+
+export interface WidgetConfig extends WidgetSettings {
+  id: number;
+  name: string;
+  token: string;
+  serverConfigId: number;
+  virtualServerId: number;
+  serverConfig?: { id: number; name: string; host: string };
   createdAt: string;
   updatedAt: string;
 }
 
-export interface CreateWidgetRequest {
+export interface CreateWidgetRequest extends Partial<WidgetSettings> {
   name: string;
   serverConfigId: number;
   virtualServerId?: number;
-  theme?: WidgetTheme;
-  showChannelTree?: boolean;
-  showClients?: boolean;
-  hideEmptyChannels?: boolean;
-  maxChannelDepth?: number;
 }
 
-export interface UpdateWidgetRequest {
+export interface UpdateWidgetRequest extends Partial<WidgetSettings> {
   name?: string;
-  theme?: WidgetTheme;
-  showChannelTree?: boolean;
-  showClients?: boolean;
-  hideEmptyChannels?: boolean;
-  maxChannelDepth?: number;
 }
+
+/** A channel as the widget manager's visibility picker lists it. */
+export interface WidgetChannelOption {
+  cid: number;
+  pid: number;
+  name: string;
+  hasPassword: boolean;
+}
+
+/** A server group worn by a client on a public page; only groups that have an icon. */
+export interface WidgetServerGroup {
+  sgid: number;
+  name: string;
+  iconId: number;
+}
+
+/** A readable public path: 3-40 characters a-z, 0-9 and "-", not starting or ending with "-". */
+export const WIDGET_PUBLIC_PATH_PATTERN = /^[a-z0-9](?:[a-z0-9-]{1,38})[a-z0-9]$/;
 
 export interface WidgetData {
   serverName: string;
@@ -229,6 +270,12 @@ export interface WidgetData {
   showClients: boolean;
   channelTree: WidgetChannelNode[];
   fetchedAt: string;
+  displayMode: WidgetDisplayMode;
+  /** Only with displayMode "page": the groups the clients' `groups` refer to. */
+  serverGroups?: WidgetServerGroup[];
+  /** Only with displayMode "page", and only when switched on and not empty. */
+  rules?: string;
+  faq?: WidgetFaqEntry[];
 }
 
 export interface WidgetChannelNode {
@@ -247,4 +294,6 @@ export interface WidgetClient {
   nickname: string;
   isAway: boolean;
   isMuted: boolean;
+  /** Only with displayMode "page": IDs of the client's server groups that have an icon (see WidgetData.serverGroups). */
+  groups?: number[];
 }

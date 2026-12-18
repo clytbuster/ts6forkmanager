@@ -83,6 +83,21 @@ RUN printf 'server {\n\
         proxy_set_header X-Forwarded-Proto $scheme;\n\
     }\n\
 \n\
+    # A song or video uploaded to the music library. The backend caps it\n\
+    # (MUSIC_UPLOAD_MAX_MB, 500 MB); the 150m above would cut it off much earlier.\n\
+    location ~ ^/api/servers/[0-9]+/music-library/upload$ {\n\
+        client_max_body_size 0;\n\
+        proxy_request_buffering off;\n\
+        proxy_read_timeout 3600s;\n\
+        proxy_send_timeout 3600s;\n\
+        proxy_pass $ts6_backend;\n\
+        proxy_http_version 1.1;\n\
+        proxy_set_header Host $host;\n\
+        proxy_set_header X-Real-IP $remote_addr;\n\
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;\n\
+        proxy_set_header X-Forwarded-Proto $scheme;\n\
+    }\n\
+\n\
     # A backup uploaded on the Backups page. The backend decides how large it may be\n\
     # (the limit set on that page, checked against Content-Length and the real body).\n\
     location = /api/backups/uploads {\n\
@@ -157,7 +172,8 @@ RUN printf 'server {\n\
         proxy_set_header X-Forwarded-Proto $scheme;\n\
     }\n\
 \n\
-    location /widget/ {\n\
+    # The embed widget and the public server page (/s/name) may be framed by other sites.\n\
+    location ~ ^/(widget|s)/ {\n\
         add_header X-Frame-Options "" always;\n\
         add_header Content-Security-Policy "default-src '"'"'self'"'"'; script-src '"'"'self'"'"'; style-src '"'"'self'"'"' '"'"'unsafe-inline'"'"'; font-src '"'"'self'"'"' data:; img-src '"'"'self'"'"' data: blob:; media-src '"'"'self'"'"' blob:; connect-src '"'"'self'"'"'; frame-ancestors *; base-uri '"'"'self'"'"'; form-action '"'"'self'"'"'; object-src '"'"'none'"'"'" always;\n\
         add_header X-Content-Type-Options "nosniff" always;\n\
@@ -169,7 +185,7 @@ RUN printf 'server {\n\
         # index.html is served in place. A last try_files argument of /index.html\n\
         # would be an internal redirect that is matched against location / again,\n\
         # and the response would carry the SAMEORIGIN headers of that block\n\
-        # instead of the ones above, so the widget could not be embedded elsewhere.\n\
+        # instead of the ones above, so these pages could not be embedded elsewhere.\n\
         try_files $uri /index.html =404;\n\
     }\n\
 \n\
