@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { useBots, useCreateBot, useToggleBot, useFlowApprovals } from '@/hooks/use-bots';
 import { useServerStore } from '@/stores/server.store';
+import { useServers } from '@/hooks/use-servers';
 import { botsApi } from '@/api/bots.api';
 import { PageLoader } from '@/components/shared/LoadingSpinner';
 import { EmptyState } from '@/components/shared/EmptyState';
@@ -13,7 +14,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Switch } from '@/components/ui/switch';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { Badge } from '@/components/ui/badge';
-import { Bot, Plus, Pencil, Trash2, Play, Clock, AlertTriangle, LayoutTemplate, Download, Copy, FileUp, ShieldAlert, ShieldCheck, Workflow, ClipboardCheck } from 'lucide-react';
+import { Bot, Plus, Pencil, Trash2, Play, Clock, AlertTriangle, LayoutTemplate, Download, Copy, BookmarkPlus, FileUp, ShieldAlert, ShieldCheck, Workflow, ClipboardCheck } from 'lucide-react';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { ConfirmDialog } from '@/components/shared/ConfirmDialog';
 import { TemplateGallery } from '@/components/bots/TemplateGallery';
@@ -35,8 +36,15 @@ export default function BotList() {
   const isAdmin = useAuthStore((s) => s.user?.role === 'admin');
   const maySecrets = useAuthStore((s) => s.can('secrets.manage'));
   const mayApprove = useAuthStore((s) => s.can('bots.approve'));
+  const mayManage = useAuthStore((s) => s.can('bots.manage'));
   const pendingApprovals = useFlowApprovals(mayApprove).data?.pending.length ?? 0;
   const { data, isLoading } = useBots();
+  const { data: servers } = useServers();
+  // Connection name + virtual server (#589); the id only when the name is not in the list.
+  const serverLabel = (bot: any) => t('pages.botList.serverBadge', {
+    name: (Array.isArray(servers) && servers.find((s: any) => s.id === bot.serverConfigId)?.name) || t('pages.botList.serverHash', { id: bot.serverConfigId }),
+    vs: bot.virtualServerId,
+  });
   const createBot = useCreateBot();
   const toggleBot = useToggleBot();
   const deleteBot = useMutation({ mutationFn: (id: number) => botsApi.delete(id), onSuccess: () => qc.invalidateQueries({ queryKey: ['bots'] }) });
@@ -46,6 +54,9 @@ export default function BotList() {
   const [deleteId, setDeleteId] = useState<number | null>(null);
   const [exportBot, setExportBot] = useState<{ id: number; serverConfigId: number; virtualServerId: number } | null>(null);
   const [showImport, setShowImport] = useState(false);
+  const [libraryBot, setLibraryBot] = useState<{ id: number; serverConfigId: number; virtualServerId: number } | null>(null);
+  /** A template library entry being deployed through the import dialog (#556). */
+  const [deploying, setDeploying] = useState<{ text: string; name: string } | null>(null);
   const [duplicateBot, setDuplicateBot] = useState<{ id: number; name: string; serverConfigId: number; virtualServerId: number } | null>(null);
   const [newName, setNewName] = useState('');
   const [newDesc, setNewDesc] = useState('');
@@ -159,7 +170,9 @@ export default function BotList() {
                     </Badge>
                   )}
                   {bot.serverConfigId && (
-                    <Badge variant="outline" className="text-[10px]">{t('pages.botList.serverHash', { id: bot.serverConfigId })}</Badge>
+                    <Badge variant="outline" className="text-[10px] max-w-full" title={serverLabel(bot)}>
+                      <span className="truncate">{serverLabel(bot)}</span>
+                    </Badge>
                   )}
                   {bot.imported && !bot.approvedAt && (
                     <Badge variant="warning" className="text-[10px] gap-1" title={t(bot.kind === 'subflow' ? 'pages.botList.subflowApprovalHint' : 'pages.botList.approvalPendingHint')}>
@@ -193,6 +206,9 @@ export default function BotList() {
                   </Button>
                   <Button variant="ghost" size="icon" className="h-7 w-7" title={t('components.flowTemplates.exportTitle')} aria-label={t('components.flowTemplates.exportTitle')} onClick={() => setExportBot(bot)}>
                     <Download className="h-3.5 w-3.5" />
+                  </Button>
+                  <Button variant="ghost" size="icon" className="h-7 w-7" title={t('components.flowLibrary.saveTitle')} aria-label={t('components.flowLibrary.saveTitle')} onClick={() => setLibraryBot(bot)}>
+                    <BookmarkPlus className="h-3.5 w-3.5" />
                   </Button>
                   <Button variant="ghost" size="icon" className="h-7 w-7" title={t('components.flowTemplates.duplicate.button')} aria-label={t('components.flowTemplates.duplicate.button')} onClick={() => setDuplicateBot(bot)}>
                     <Copy className="h-3.5 w-3.5" />
@@ -252,13 +268,16 @@ export default function BotList() {
             onError: () => toast.error(t('pages.botList.createFromTemplateFailed')),
           });
         }}
+        onDeployLibrary={mayManage ? (file, name) => { setDeploying({ text: file, name }); setShowImport(true); } : undefined}
       />
+      <ExportTemplateDialog library bot={libraryBot} onOpenChange={(open) => { if (!open) setLibraryBot(null); }} />
 
       <ExportTemplateDialog bot={exportBot} onOpenChange={(open) => { if (!open) setExportBot(null); }} />
       {duplicateBot && <DuplicateFlowDialog bot={duplicateBot} onClose={() => setDuplicateBot(null)} onOpen={(id) => navigate(`/bots/${id}`)} />}
       <ImportTemplateDialog
         open={showImport}
-        onOpenChange={setShowImport}
+        onOpenChange={(open) => { setShowImport(open); if (!open) setDeploying(null); }}
+        initial={deploying}
         serverConfigId={selectedConfigId ?? null}
         sid={selectedSid || 1}
         onImported={(id) => { qc.invalidateQueries({ queryKey: ['bots'] }); navigate(`/bots/${id}`); }}

@@ -448,6 +448,7 @@
       "disabled": "Bot disabled",
       "noDescription": "No description",
       "serverHash": "Server #{{id}}",
+      "serverBadge": "{{name}} · VS {{vs}}",
       "updated": "Updated {{time}}",
       "droppedHint": "In the last 24 hours this flow was already running its maximum number of concurrent executions; further triggers were not run.",
       "approvalPending": "Approval pending",
@@ -2454,7 +2455,7 @@
           "okLiveSession": "OK (over the running event session, without a new login).",
           "port": "Port",
           "virtualServer": "virtual server {{sid}}",
-          "reportTitle": "TS6 Manager connection diagnosis",
+          "reportTitle": "TS6 Orbit connection diagnosis",
           "reportTime": "Time",
           "reportVersion": "Frontend version",
           "status": {
@@ -2813,8 +2814,8 @@
       },
       "restart": {
         "title": "Scheduled Restart",
-        "descriptionPart1": "Periodically restart ts6-manager's own containers to clear memory and ensure a clean runtime state. This does",
-        "descriptionPart2": "restart your TeamSpeak server — only ts6-manager itself. Pick at least one container below to enable it.",
+        "descriptionPart1": "Periodically restart TS6 Orbit's own containers to clear memory and ensure a clean runtime state. This does",
+        "descriptionPart2": "restart your TeamSpeak server — only TS6 Orbit itself. Pick at least one container below to enable it.",
         "restartBackendLabel": "Restart Backend",
         "restartBackendHint": "Bot connections, EventBridge, WebSocket state.",
         "restartSidecarLabel": "Restart Sidecar",
@@ -5112,6 +5113,17 @@
         "remove": "Remove",
         "sizeHint": "PNG/JPEG/GIF/WebP (your TS server's own size limit applies - you'll see a warning if it rejects the file)"
       },
+      "templates": {
+        "button": "Templates",
+        "title": "Music bot templates",
+        "hint": "Bots saved for this whole instance, with their settings, avatar and autoplay station. Deploying creates a new bot with a new identity.",
+        "saveHint": "Saves the settings, the avatar and the autoplay station. The identity, passwords, default channel and playlists are not saved.",
+        "deployHint": "A new, independent bot from \"{{name}}\": new identity, joins the server's default channel, not started on boot. Passwords are set afterwards if the server needs them.",
+        "deployed": "Music bot \"{{name}}\" created from the template",
+        "deployFailed": "Could not deploy the template",
+        "empty": "No templates yet. Save a bot with the bookmark button on its card.",
+        "confirmDelete": "Delete the template \"{{name}}\" from the library? Bots deployed from it stay."
+      },
       "botsTab": {
         "newBot": "New Bot",
         "duplicate": {
@@ -5159,7 +5171,7 @@
           "replaceLabel": "Replace identity",
           "replaceButton": "Replace identity",
           "replaceTitle": "Replace this bot's identity?",
-          "replaceWarning": "The bot gets the unique ID of the new identity. Server groups and permissions given to the old unique ID do not apply to the new one, and TS6 Manager moves none of them over - assign them to the new unique ID yourself. The bot uses the new identity from its next connect on.",
+          "replaceWarning": "The bot gets the unique ID of the new identity. Server groups and permissions given to the old unique ID do not apply to the new one, and TS6 Orbit moves none of them over - assign them to the new unique ID yourself. The bot uses the new identity from its next connect on.",
           "replaceConfirm": "Replace",
           "replaced": "Identity replaced. New unique ID: {{uid}}",
           "replaceFailed": "Could not replace the identity.",
@@ -5845,7 +5857,7 @@
       "online": "ONLINE",
       "userCount": "{{count}} / {{max}} users",
       "uptime": "{{uptime}} uptime",
-      "footer": "TS6 WebUI Widget"
+      "footer": "TS6 Orbit Widget"
     },
     "widgetManager": {
       "title": {
@@ -5993,6 +6005,31 @@
       "noViewers": "No viewers connected",
       "clientHash": "Client #{{id}}",
       "kick": "Kick"
+    },
+    "flowLibrary": {
+      "tab": "My templates",
+      "builtInTab": "Built-in",
+      "hint": "Templates saved for this whole instance. They stay when the original flow or its server is removed.",
+      "empty": "No templates yet. Save a flow with the bookmark button in the flow list.",
+      "byOn": "by {{name}}, {{date}}",
+      "unknownUser": "deleted user",
+      "deploy": "Deploy",
+      "deployTitle": "Deploy template",
+      "deployAdminOnly": "Only an admin deploys a template, like an import.",
+      "takeFile": "Add file",
+      "saveTitle": "Save as template",
+      "saveHint": "Saves the flow and its subflows in the template library. Secrets are emptied, channels and groups are picked again on deploy.",
+      "saveAs": "Save as",
+      "saveNew": "New template",
+      "replace": "Replace \"{{name}}\" (v{{version}})",
+      "save": "Save",
+      "saved": "Template \"{{name}}\" saved (v{{version}})",
+      "saveFailed": "Could not save the template",
+      "deleteTitle": "Delete template",
+      "confirmDelete": "Delete the template \"{{name}}\" from the library? Flows deployed from it stay.",
+      "deleted": "Template deleted",
+      "deleteFailed": "Could not delete the template",
+      "loadFailed": "Could not load the template"
     },
     "templateGallery": {
       "title": "Flow Templates",
@@ -6406,6 +6443,7 @@
       "status": {
         "online": "Online",
         "away": "Away",
+        "idle": "Idle",
         "muted": "Muted"
       },
       "passwordChannel": "Password-protected: join it from TeamSpeak",
@@ -6419,7 +6457,7 @@
       "onlineCount": "{{count}} / {{max}}",
       "joinServer": "Join server",
       "alreadyConnected": "Already connected to this server? Then switch the channel in TeamSpeak itself - TeamSpeak ignores links to a server it is connected to.",
-      "footer": "TS6 Manager public page"
+      "footer": "TS6 Orbit public page"
     }
   },
   "data": {
@@ -6853,10 +6891,20 @@
         },
         "antiVpn": {
           "name": "Anti-VPN",
-          "description": "Checks connecting clients against a VPN detection API and kicks/bans VPN users.",
+          "description": "Checks connecting clients against a VPN detection API and kicks/bans VPN users. Sends every client's IP address to the chosen provider – check that this fits your privacy obligations (wiki: Privacy and Hosting).",
           "fields": {
+            "provider": {
+              "label": "Provider",
+              "custom": "Custom provider"
+            },
+            "apiSecret": {
+              "label": "Secret holding the API key (optional; create it on the Secrets card, allow the provider's host)"
+            },
             "apiUrl": {
-              "label": "API URL (use {{ip}} placeholder)"
+              "label": "API URL (use the {{ip}} placeholder, a key as {{secret.name}})"
+            },
+            "condition": {
+              "label": "Condition for VPN (answer under temp.vpn)"
             },
             "action": {
               "label": "Action for VPN",

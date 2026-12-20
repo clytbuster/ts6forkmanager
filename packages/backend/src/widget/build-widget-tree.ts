@@ -1,23 +1,29 @@
-import type { WidgetChannelNode, WidgetClient, WidgetFaqEntry } from '@ts6/common';
+import { CHANNEL_TREE_IDLE_MINUTES_DEFAULT, type WidgetChannelNode, type WidgetClient, type WidgetFaqEntry } from '@ts6/common';
 
-// Parse TS spacer channel names: [*spacer0]=, [cspacer0]Center Text, [rspacer]Right, etc.
-function parseSpacerInfo(name: string): { isSpacer: boolean; spacerType: WidgetChannelNode['spacerType']; spacerText: string } {
-  const match = name.match(/^\[([lcr]?\*?)spacer\d*\](.*)$/i);
+const LINE_SPACERS: Record<string, WidgetChannelNode['spacerType']> = {
+  '___': 'line', '---': 'dashline', '...': 'dotline',
+  // shortcut: TS6 draws these as dash-dot lines; CSS borders have no dash-dot, so they show dashed
+  '-.-': 'dashline', '-..': 'dashline',
+};
+
+/**
+ * Spacer rules of the TeamSpeak 6 client (client_ui main.js): a permanent top-level channel named
+ * [<prefix>spacer<anything>]<text>. Prefix c/r/l aligns, a name starting with [* repeats the text
+ * across the row, and ___ --- ... -.- -.. draw a line instead of text.
+ */
+export function parseSpacerInfo(name: string, topLevelPermanent: boolean): { isSpacer: boolean; spacerType: WidgetChannelNode['spacerType']; spacerText: string } {
+  const match = topLevelPermanent ? name.match(/^\[([^\]]*)spacer[^\]]*\](.*)$/s) : null;
   if (!match) return { isSpacer: false, spacerType: 'none', spacerText: '' };
 
-  const prefix = match[1].toLowerCase();
+  const prefix = match[1];
   const text = match[2];
-
-  let spacerType: WidgetChannelNode['spacerType'] = 'left';
-  if (text === '---') spacerType = 'dashline';
-  else if (text === '...') spacerType = 'dotline';
-  else if (text === '___' || text === '===' || text === '---' || text === '___') spacerType = 'line';
+  let spacerType: WidgetChannelNode['spacerType'];
+  if (text === '') spacerType = 'none';
+  else if (LINE_SPACERS[text]) spacerType = LINE_SPACERS[text];
+  else if (name.startsWith('[*')) spacerType = 'repeat';
   else if (prefix === 'c') spacerType = 'center';
   else if (prefix === 'r') spacerType = 'right';
-  else if (prefix === '*' || prefix === 'l*' || prefix === '') {
-    if (!text || text === '=' || text.match(/^[=\-_.]+$/)) spacerType = 'line';
-    else spacerType = 'left';
-  }
+  else spacerType = 'left';
 
   return { isSpacer: true, spacerType, spacerText: text };
 }
@@ -97,6 +103,8 @@ export function buildWidgetTree(
         isMuted: Number(c.client_input_muted) === 1,
       };
       if (iconGroups) {
+        // Only "idle or not" leaves the server, never the idle time itself (#592); same rule as the dashboard tree.
+        client.isIdle = !client.isAway && Number(c.client_idle_time) >= CHANNEL_TREE_IDLE_MINUTES_DEFAULT * 60_000;
         client.groups = String(c.client_servergroups ?? '').split(',').map(Number).filter((sgid) => iconGroups.has(sgid));
       }
       clientsByChannel.get(cid)!.push(client);
@@ -110,7 +118,7 @@ export function buildWidgetTree(
   for (const ch of channels) {
     const cid = Number(ch.cid);
     const name = String(ch.channel_name || '');
-    const spacer = parseSpacerInfo(name);
+    const spacer = parseSpacerInfo(name, Number(ch.pid) === 0 && Number(ch.channel_flag_permanent) === 1);
 
     map.set(cid, {
       cid,
