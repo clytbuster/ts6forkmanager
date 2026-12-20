@@ -4,7 +4,7 @@ Every user-visible or behaviour-affecting change of this fork, grouped by the mo
 
 ## December 2026
 
-Versions at the end of the month: **backend 4.0.1 · frontend 4.1.1 · sidecar 4.0.0**
+Versions at the end of the month: **backend 4.0.2 · frontend 4.2.0 · sidecar 4.0.0**
 
 ### New Features
 
@@ -59,6 +59,7 @@ Versions at the end of the month: **backend 4.0.1 · frontend 4.1.1 · sidecar 4
 
 ### Improvements
 
+- **TS6 Orbit branding on the public server page** — The public page now carries the TS6 Orbit logo in its top bar and logo, name and tagline "Beyond Server Management" at the bottom instead of the small text line; both link to the project on GitHub (new tab). The logo comes from the manager itself, nothing is loaded from other sites. *frontend 4.2.0* [#603](https://github.com/DomeNinchen/ts6-orbit/pull/603)
 - **Version 4.0.0 and a refreshed logo** — With the rename to TS6 Orbit, backend, frontend and sidecar all start over at **4.0.0** (4 because the frontend was already at 3.x, so every component still counts upwards and the update notice works as before). They stay versioned independently from here on. The logo gets its final design: the browser tab icon and the logo on the login page, in the sidebar and in the lounge header show the new orbit symbol, the README the full logo. *backend 4.0.0 · frontend 4.0.0 · sidecar 4.0.0* [#588](https://github.com/DomeNinchen/ts6-orbit/pull/588)
 
 - **New name: TS6 Orbit** — The project is now called TS6 Orbit ("Beyond Server Management."): page title, login, sidebar, lounge header, public server page, connection diagnosis report, query console export, Telegram bot texts, the two-factor issuer for newly set up authenticator entries, the ban reason of the Telegram bot and the prefix of commands written to the TeamSpeak server log ("[TS6 Orbit]"), plus the footer of embed widgets and of the login and setup page (formerly "TS6 WebUI") the backend start messages and the nicknames of the bot flows' query connections (`TS6-Orbit-Bot-…`, `TS6-Orbit-Cmd-…`, formerly `TS6-WebUI-…`). The GitHub repository keeps its address for now. *backend 2.177.0, frontend 3.206.0* [#584](https://github.com/DomeNinchen/ts6forkmanager/pull/584), [discussion #559](https://github.com/DomeNinchen/ts6forkmanager/discussions/559)
@@ -87,6 +88,7 @@ Versions at the end of the month: **backend 4.0.1 · frontend 4.1.1 · sidecar 4
 
 ### Bug Fixes
 
+- Fixed channels below a spacer channel, and clients sitting in a spacer, missing from the public server page, the live widget and the widget image (which also had empty space at the bottom); they now show one level below the spacer, with the widget's channel selection still applied. The Channels page now recognises spacers like the TeamSpeak client (`[cspacer]`, `[rspacer]`, … on permanent top-level channels), draws them as spacers and keeps their edit, delete, select and drag actions along with their sub-channels and clients. *backend 4.0.2, frontend 4.1.2* [#602](https://github.com/DomeNinchen/ts6-orbit/pull/602), reported in [#600](https://github.com/DomeNinchen/ts6-orbit/issues/600)
 - Fixed the public server page never showing a client as away, idle or microphone-muted (an idle client stayed green); it now shows Away (moon), Idle after 5 minutes without input (clock, dimmed) and Muted like the dashboard's channel tree, with only "idle or not" made public, never the idle time. The simple widget and its image now show [away] / [muted] as intended. *backend 4.0.1, frontend 4.1.1* [#595](https://github.com/DomeNinchen/ts6-orbit/pull/595), reported in [#592](https://github.com/DomeNinchen/ts6-orbit/issues/592)
 - Fixed the condition example `temp.vpn.security.vpn == 1` in the flow editor's placeholder reference, which never matched because a true answer is not 1; it now reads `== true`. *frontend 4.1.0* [#591](https://github.com/DomeNinchen/ts6-orbit/pull/591)
 - Fixed the flow cards on the Bot Flows page showing the connection as "Server #3" instead of its name; they now show the connection name and virtual server, e.g. "My server 1 · VS 1" (still "Server #3" when the name is not known). *frontend 4.0.1* [#590](https://github.com/DomeNinchen/ts6-orbit/pull/590), reported in [#589](https://github.com/DomeNinchen/ts6-orbit/issues/589) and [#556](https://github.com/DomeNinchen/ts6-orbit/issues/556)

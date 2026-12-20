@@ -15,6 +15,11 @@ import { MiniMarkdown } from './MiniMarkdown';
  * the data carries them - the backend leaves out a section that is switched off or empty.
  */
 type SectionId = 'channels' | 'rules' | 'faq';
+// The project's own branding (logo from the app itself, same origin); the tagline is a brand line and stays English.
+const PROJECT_URL = 'https://github.com/DomeNinchen/ts6-orbit';
+const TAGLINE = 'Beyond Server Management';
+// The project's own branding (logo from the app, same origin); the tagline is a brand line and stays English.
+
 const SECTIONS: { id: SectionId; labelKey: string }[] = [
   { id: 'channels', labelKey: 'components.publicPage.nav.channels' },
   { id: 'rules', labelKey: 'components.publicPage.nav.rules' },
@@ -114,8 +119,6 @@ function ClientRow({ client, depth, ctx }: { client: WidgetClient; depth: number
 function ChannelRow({ node, depth, ctx }: { node: WidgetChannelNode; depth: number; ctx: Ctx }) {
   const { t } = useTranslation();
   const p = ctx.palette;
-  if (node.isspacer) return <SpacerChannel node={node} theme={ctx.data.theme} />;
-
   const rowStyle: CSSProperties = {
     display: 'flex', alignItems: 'center', gap: 6, padding: '4px 6px', paddingLeft: depth * 18 + 6,
     borderRadius: 6, color: p.textPrimary, textDecoration: 'none', fontSize: 13,
@@ -131,7 +134,8 @@ function ChannelRow({ node, depth, ctx }: { node: WidgetChannelNode; depth: numb
 
   return (
     <div>
-      {node.hasPassword ? (
+      {/* A spacer is a channel too: its clients and sub-channels follow below it (#600). */}
+      {node.isspacer ? <SpacerChannel node={node} theme={ctx.data.theme} /> : node.hasPassword ? (
         // A password channel gets no join link: the visitor needs the password anyway, and it is never public.
         <div style={rowStyle} title={t('components.publicPage.passwordChannel')}>{content}</div>
       ) : (
@@ -188,6 +192,9 @@ export function PublicServerPage({ data, apiBase }: { data: WidgetData; apiBase:
               </li>
             ))}
           </ul>
+          <a href={PROJECT_URL} target="_blank" rel="noopener noreferrer" aria-label={t('components.publicPage.projectLink')} title={`TS6 Orbit — ${TAGLINE}`} style={{ marginLeft: 'auto', display: 'flex', flexShrink: 0 }}>
+            <img src="/logo-64.webp" alt="" width={26} height={26} style={{ width: 26, height: 26, objectFit: 'contain' }} />
+          </a>
         </nav>
       </header>
 
@@ -245,8 +252,17 @@ export function PublicServerPage({ data, apiBase }: { data: WidgetData; apiBase:
         </aside>
 
         {/* Under the main column on wide screens, last on narrow ones */}
-        <footer className="order-3 md:col-start-1" style={{ color: p.textSecondary, fontSize: 11, textAlign: 'center', opacity: 0.7 }}>
-          {t('components.publicPage.footer')}
+        <footer className="order-3 md:col-start-1" style={{ display: 'flex', justifyContent: 'center', padding: '6px 0' }}>
+          <a
+            href={PROJECT_URL} target="_blank" rel="noopener noreferrer" aria-label={t('components.publicPage.projectLink')}
+            style={{ display: 'flex', alignItems: 'center', gap: 10, color: p.textSecondary, textDecoration: 'none' }}
+          >
+            <img src="/logo-64.webp" alt="" width={32} height={32} style={{ width: 32, height: 32, objectFit: 'contain' }} />
+            <span style={{ display: 'flex', flexDirection: 'column', lineHeight: 1.25 }}>
+              <span style={{ color: p.textPrimary, fontWeight: 700, fontSize: 14 }}>TS6 Orbit</span>
+              <span style={{ fontSize: 12 }}>{TAGLINE}</span>
+            </span>
+          </a>
         </footer>
       </main>
     </div>
