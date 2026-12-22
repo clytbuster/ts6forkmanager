@@ -4,7 +4,7 @@ Every user-visible or behaviour-affecting change of this fork, grouped by the mo
 
 ## December 2026
 
-Versions at the end of the month: **backend 4.0.2 · frontend 4.2.0 · sidecar 4.0.0**
+Versions at the end of the month: **backend 4.0.3 · frontend 4.3.0 · sidecar 4.0.0**
 
 ### New Features
 
@@ -59,6 +59,8 @@ Versions at the end of the month: **backend 4.0.2 · frontend 4.2.0 · sidecar 4
 
 ### Improvements
 
+- **Section headings of the sidebar in the accent colour** — The small headings in the Cockpit sidebar (Overview, Management, Security, …) now show in the accent colour chosen under **My accent** (or the instance default), a little lighter than the active menu item and at full strength on hover; menu items stay as they were. On the Chalk theme, whose sidebar is dark, the sidebar uses the lighter accent tones of the dark themes, which also makes the active menu item easier to read there. *frontend 4.3.0* [#611](https://github.com/DomeNinchen/ts6-orbit/pull/611), requested in [#579](https://github.com/DomeNinchen/ts6-orbit/issues/579)
+- **Tagline in the Lounge header and on the login page** — "Beyond Server Management" now shows as a small second line below the name TS6 Orbit in the Lounge layout's header and on the login page. Like on the public server page it stays English; on narrow screens the Lounge header hides it together with the name. *frontend 4.2.1* [#610](https://github.com/DomeNinchen/ts6-orbit/pull/610), requested in [#597](https://github.com/DomeNinchen/ts6-orbit/issues/597)
 - **TS6 Orbit branding on the public server page** — The public page now carries the TS6 Orbit logo in its top bar and logo, name and tagline "Beyond Server Management" at the bottom instead of the small text line; both link to the project on GitHub (new tab). The logo comes from the manager itself, nothing is loaded from other sites. *frontend 4.2.0* [#603](https://github.com/DomeNinchen/ts6-orbit/pull/603)
 - **Version 4.0.0 and a refreshed logo** — With the rename to TS6 Orbit, backend, frontend and sidecar all start over at **4.0.0** (4 because the frontend was already at 3.x, so every component still counts upwards and the update notice works as before). They stay versioned independently from here on. The logo gets its final design: the browser tab icon and the logo on the login page, in the sidebar and in the lounge header show the new orbit symbol, the README the full logo. *backend 4.0.0 · frontend 4.0.0 · sidecar 4.0.0* [#588](https://github.com/DomeNinchen/ts6-orbit/pull/588)
 
@@ -76,6 +78,7 @@ Versions at the end of the month: **backend 4.0.2 · frontend 4.2.0 · sidecar 4
 
 ### Security
 
+- **`mysql2` updated to 3.27.0 in the backend** — Raised to a patched release through the existing `pnpm.overrides` entry; the package only comes with the Prisma command-line tool. *backend 4.0.3* [#612](https://github.com/DomeNinchen/ts6-orbit/pull/612)
 - **`golang.org/x/net` updated to 0.65.0 in the sidecar** — Closes two Trivy findings in the video sidecar (fixed in 0.64.0); `golang.org/x/crypto` and `golang.org/x/sys` move along with it. *sidecar 2.6.5* [#570](https://github.com/DomeNinchen/ts6forkmanager/pull/570)
 - **Hardening after a SonarCloud scan** — The **Generate** button for temporary server passwords on the **Tokens** page now draws from the browser's cryptographic random generator, with every character equally likely. The backend image takes Deno from Deno's official image instead of running a downloaded install script, installs yt-dlp's Python packages only as prebuilt wheels, and both images install exactly the versions in the lockfile. Log lines that carry usernames, file names, paths or stream sources no longer pass line breaks or other control characters through. *backend 2.171.2, sidecar 2.6.3–2.6.4, frontend 3.200.2* [#564](https://github.com/DomeNinchen/ts6forkmanager/pull/564), [#566](https://github.com/DomeNinchen/ts6forkmanager/pull/566)
 - **`vite` updated to 8.3.8 in the frontend, `semver` to 7.8.6** — Closes a critical and a medium Dependabot alert (#83, [GHSA-p4f5-76q4-ffq7](https://github.com/advisories/GHSA-p4f5-76q4-ffq7); #82, [GHSA-rfgr-cjwv-66j6](https://github.com/advisories/GHSA-rfgr-cjwv-66j6)). Neither was reachable in the published images: `vite` only runs while the frontend is built (the frontend container serves the finished files through nginx), and `semver` only checks fixed version ranges against the Node.js version, never input from outside. *backend 2.171.1, frontend 3.200.1* [#563](https://github.com/DomeNinchen/ts6forkmanager/pull/563)
