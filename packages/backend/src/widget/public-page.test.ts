@@ -1,11 +1,14 @@
 import { after, test } from 'node:test';
 import assert from 'node:assert/strict';
-import type { AddressInfo } from 'node:net';
+import { gzipSync } from 'node:zlib';
+import { connect, createServer, type AddressInfo } from 'node:net';
+import { createServer as createHttpServer } from 'node:http';
 import express from 'express';
 import { visibleChannelIds } from './build-widget-tree.js';
 import { widgetPublicRoutes, widgetDataCache } from '../routes/widget-public.routes.js';
 import { widgetRoutes } from '../routes/widget.routes.js';
 import { errorHandler } from '../middleware/error-handler.js';
+import { ssrfSafeAxiosOptions } from '../utils/url-validator.js';
 
 /**
  * The public server page (#555): channel visibility is enforced in the backend for every public
@@ -24,6 +27,16 @@ const CHANNELS = [
   { cid: '6', pid: '5', channel_name: 'HiddenKid', channel_flag_password: '0' },
   { cid: '7', pid: '0', channel_name: 'NewChannel', channel_flag_password: '0' },
 ];
+// Banners (#604) by channel: which file each one names. Only given out with -banners, like TS6.
+const image = (cid: number, filename: string) => `ts3image://10.0.0.5?port=9987&channel=${cid}&path=/&filename=${filename}`;
+const BANNERS: Record<string, string> = {
+  1: image(1, 'own.png'), 2: image(5, 'other%20channel.png'), 3: image(2, 'big.png'), 4: image(3, 'in-password-channel.png'),
+  5: image(1, 'own.png'), 6: image(7, 'locked.png'), 7: 'http://tracker.example/x.png',
+};
+const PNG = Buffer.concat([Buffer.from('89504e470d0a1a0a', 'hex'), Buffer.alloc(500, 1)]);
+const FILES: Record<string, Buffer> = { '1/own.png': PNG, '5/other channel.png': PNG, '2/big.png': Buffer.concat([PNG, Buffer.alloc(2 * 1024 * 1024)]), '7/locked.png': PNG };
+/** Needed download power of channel 7, and what the default server group (8) has. */
+const power = { needed: 75, guest: 25 };
 const client = (clid: number, cid: number, nick: string, groups = '8', status: Record<string, string> = {}) => ({
   clid: String(clid), cid: String(cid), client_type: '0', client_nickname: nick, client_away: '0', client_input_muted: '0', client_idle_time: '1000',
   client_servergroups: groups, client_unique_identifier: `uid-${clid}=`, connection_client_ip: '203.0.113.9', client_version: '6.0.0', ...status,
@@ -52,9 +65,9 @@ const prisma = {
     create: async ({ data }: any) => {
       unique(data);
       const w = {
-        id: nextId++, theme: 'dark', showChannelTree: true, showClients: true, hideEmptyChannels: false, maxChannelDepth: 5,
+        id: nextId++, enabled: true, theme: 'dark', showChannelTree: true, showClients: true, hideEmptyChannels: false, showBanners: true, maxChannelDepth: 5,
         displayMode: 'simple', publicPath: null, channelVisibility: 'all', visibleChannels: '[]', publicAddress: '',
-        rulesEnabled: false, rules: '', faqEnabled: false, faq: '[]', ...data,
+        aboutEnabled: false, about: '', rulesEnabled: false, rules: '', faqEnabled: false, faq: '[]', ...data,
       };
       widgets.push(w);
       return withServer(w);
@@ -73,9 +86,14 @@ const prisma = {
 };
 const ts = {
   execute: async (_sid: number, cmd: string, opts?: Record<string, string>) => {
-    if (cmd === 'serverinfo') return [{ virtualserver_name: 'Srv', virtualserver_port: '9987', virtualserver_maxclients: '32', virtualserver_uptime: '1' }];
+    if (cmd === 'serverinfo') return [{ virtualserver_name: 'Srv', virtualserver_port: '9987', virtualserver_maxclients: '32', virtualserver_uptime: '1', virtualserver_default_server_group: '8' }];
     // like TS6: the password flag only comes with -flags
-    if (cmd === 'channellist') return opts && '-flags' in opts ? CHANNELS : CHANNELS.map(({ channel_flag_password: _, ...rest }) => rest);
+    if (cmd === 'channellist') {
+      const rows = opts && '-flags' in opts ? CHANNELS : CHANNELS.map(({ channel_flag_password: _, ...rest }) => rest);
+      return opts && '-banners' in opts ? rows.map((ch) => ({ ...ch, channel_banner_gfx_url: BANNERS[ch.cid], channel_banner_mode: '2' })) : rows;
+    }
+    if (cmd === 'channelpermlist') return opts?.cid === '7' ? [{ permsid: 'i_ft_needed_file_download_power', permvalue: String(power.needed) }] : [];
+    if (cmd === 'servergrouppermlist') return opts?.sgid === '8' ? [{ permsid: 'i_ft_file_download_power', permvalue: String(power.guest) }] : [];
     // like TS6: away / mute / idle only come with -away / -voice / -times (#592)
     if (cmd === 'clientlist') {
       const without = (rows: any[], flag: string, keys: string[]) => (opts && flag in opts ? rows : rows.map((r) => Object.fromEntries(Object.entries(r).filter(([k]) => !keys.includes(k)))));
@@ -86,17 +104,32 @@ const ts = {
   },
 };
 
+// TeamSpeak's file transfer: a ticket over SSH, then the bytes over TCP for its key.
+const ticketsAsked: string[] = [];
+const fileServer = createServer((socket) => {
+  socket.on('error', () => {});
+  socket.once('data', (key) => socket.end(FILES[Buffer.from(key.toString(), 'hex').toString()]));
+}).listen(0, '127.0.0.1');
+const executeCommand = async (_configId: number, _sid: number, command: string) => {
+  const param = (name: string) => new RegExp(`${name}=(\\S*)`).exec(command)?.[1] ?? '';
+  const file = param('cid') + param('name').replace(/\\s/g, ' ').replace(/\\\//g, '/');
+  ticketsAsked.push(file);
+  if (!FILES[file]) return 'status=2051 msg=file\\snot\\sfound';
+  return `ftkey=${Buffer.from(file).toString('hex')} port=${(fileServer.address() as AddressInfo).port} size=${FILES[file].length} ip=127.0.0.1`;
+};
+
 const app = express();
 app.use(express.json({ limit: '10mb' })); // as in app.ts
 app.locals.prisma = prisma;
 app.locals.connectionPool = { getClient: () => ts };
+app.locals.botEngine = { getEventBridge: () => ({ executeCommand }) };
 app.locals.voiceBotManager = { ownIdentityUids: () => new Set<string>() };
 app.use('/api/widget', widgetPublicRoutes);
 app.use('/api/widgets', (req, _res, next) => { (req as any).user = { id: 1, role: 'admin' }; next(); }, widgetRoutes);
 app.use(errorHandler);
 const server = app.listen(0);
 const base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
-after(() => server.close());
+after(() => { server.close(); fileServer.close(); });
 
 const call = async (method: string, path: string, body?: unknown) => {
   const res = await fetch(base + path, { method, headers: { 'content-type': 'application/json' }, body: body ? JSON.stringify(body) : undefined });
@@ -190,7 +223,7 @@ test('settings are validated; a change empties the cache', async () => {
   const w = await call('POST', '/api/widgets', { name: 'V', serverConfigId: 1, displayMode: 'page' });
   for (const body of [
     { displayMode: 'huge' }, { channelVisibility: 'some' }, { visibleChannels: [1, 'x'] }, { visibleChannels: [-1] },
-    { publicAddress: 'host?port=1&cid=2' }, { publicAddress: 'ts3server://x' }, { theme: '__proto__' },
+    { publicAddress: 'host?port=1&cid=2' }, { publicAddress: 'ts3server://x' }, { theme: '__proto__' }, { enabled: 'no' }, { showBanners: 'no' },
   ]) {
     assert.equal((await call('PATCH', `/api/widgets/${w.json.id}`, body)).status, 400, JSON.stringify(body));
   }
@@ -237,6 +270,24 @@ test('rules and FAQ: saved, read back in order, and sent only when on, not empty
   assert.ok(!simple.text.includes('Visible?') && !simple.text.includes('First?'));
 });
 
+test('about us (#583): saved, and sent only when on, not empty and in page mode; limits checked', async () => {
+  const w = await call('POST', '/api/widgets', { name: 'About', serverConfigId: 1, displayMode: 'page' });
+  const patch = (body: any) => call('PATCH', `/api/widgets/${w.json.id}`, body);
+  const about = async () => (await call('GET', `/api/widget/${w.json.token}/data`)).json.about;
+  assert.equal(await about(), undefined);
+  assert.equal((await patch({ aboutEnabled: true, about: '# Hi\nWho we are' })).json.about, '# Hi\nWho we are');
+  assert.equal(await about(), '# Hi\nWho we are');
+  await patch({ aboutEnabled: false });
+  assert.equal(await about(), undefined);
+  assert.equal((await call('GET', '/api/widgets')).json.find((x: any) => x.id === w.json.id).about, '# Hi\nWho we are');
+  await patch({ aboutEnabled: true, about: ' \n ' });
+  assert.equal(await about(), undefined);
+  await patch({ about: 'Hidden?', displayMode: 'simple' });
+  assert.equal(await about(), undefined);
+  for (const body of [{ aboutEnabled: 'yes' }, { about: 5 }, { about: 'x'.repeat(20_001) }]) assert.equal((await patch(body)).status, 400);
+  assert.equal((await patch({ about: 'x'.repeat(20_000) })).status, 200);
+});
+
 test('rules and FAQ: limits and types are checked at the boundary', async () => {
   const w = await call('POST', '/api/widgets', { name: 'Limits', serverConfigId: 1, displayMode: 'page' });
   const entry = { question: 'Q', answer: 'A' };
@@ -266,6 +317,144 @@ test('rules and FAQ: markup in the text is delivered as plain text for the page 
   const data: any = await res.json();
   assert.equal(data.rules, evil);
   assert.equal(data.faq[0].answer, evil);
+});
+
+// --- #582: switched off ---
+
+test('switched off: every public address answers like an unknown widget, cached or in flight; on again brings all back', async () => {
+  const w = (await call('POST', '/api/widgets', { name: 'Switch', serverConfigId: 1, displayMode: 'page', publicPath: 'switch-page' })).json;
+  assert.equal(w.enabled, true);
+  const paths = (token: string, path: string) => [
+    `/${token}/data`, `/${token}/image.svg`, `/${token}/image.png`, `/${token}/icon/123456`, `/s/${path}/data`, `/s/${path}/icon/123456`,
+  ];
+  const answers = async (token: string, path: string) => Promise.all(paths(token, path).map(async (p) => {
+    const { status, text } = await call('GET', `/api/widget${p}`);
+    return { status, text };
+  }));
+  const isUp = async () => assert.deepEqual(
+    await Promise.all([`/${w.token}/data`, `/${w.token}/image.svg`, `/${w.token}/image.png`, '/s/switch-page/data'].map(async (p) => (await call('GET', `/api/widget${p}`)).status)),
+    [200, 200, 200, 200],
+  );
+  await isUp();
+
+  // a request that is still waiting for TeamSpeak while the widget is switched off fills the cache afterwards
+  widgetDataCache.delete(w.token);
+  let release!: () => void;
+  const gate = new Promise<void>((r) => { release = r; });
+  const execute = ts.execute;
+  let asked!: () => void;
+  const reached = new Promise<void>((r) => { asked = r; });
+  ts.execute = async (...args) => { asked(); await gate; return execute(...args); };
+  const waiting = call('GET', `/api/widget/${w.token}/data`);
+  await reached;
+  const off = await call('PATCH', `/api/widgets/${w.id}`, { enabled: false });
+  ts.execute = execute;
+  release();
+  await waiting;
+  assert.ok(widgetDataCache.has(w.token), 'the late answer was cached, so this test covers the case');
+
+  assert.equal(off.status, 200);
+  assert.deepEqual(await answers(w.token, 'switch-page'), await answers('unknown-token', 'unknown-page'));
+  assert.ok((await answers(w.token, 'switch-page')).every((a) => a.status === 404));
+  assert.deepEqual([off.json.enabled, off.json.token, off.json.publicPath, off.json.displayMode], [false, w.token, 'switch-page', 'page']);
+  // the path stays taken, and other settings can be changed without switching the widget on
+  assert.equal((await call('POST', '/api/widgets', { name: 'Thief', serverConfigId: 1, displayMode: 'page', publicPath: 'switch-page' })).status, 409);
+  assert.equal((await call('PATCH', `/api/widgets/${w.id}`, { name: 'Renamed' })).json.enabled, false);
+
+  await call('PATCH', `/api/widgets/${w.id}`, { enabled: true });
+  await isUp();
+});
+
+// --- #604: channel banners ---
+
+test('banners: only those a guest could see too, only of shown channels, and no address reaches the visitor', async () => {
+  const w = (await call('POST', '/api/widgets', { name: 'Banners', serverConfigId: 1, displayMode: 'page', publicPath: 'banner-page' })).json;
+  assert.equal(w.showBanners, true, 'on by default');
+  const data = await call('GET', `/api/widget/${w.token}/data`);
+  const marked: number[] = [];
+  const walk = (nodes: any[]) => nodes.forEach((n) => { if (n.banner) marked.push(n.cid); walk(n.children); });
+  walk(data.json.channelTree);
+  // 4: the file is in a password channel; 7: http, which the client does not load either
+  assert.deepEqual(marked.sort(), [1, 2, 3, 5, 6]);
+  assert.deepEqual(Object.keys(data.json.channelTree[0].banner).sort(), ['key', 'mode']);
+  for (const secret of ['ts3image', 'own.png', 'tracker.example', 'in-password-channel']) assert.ok(!data.text.includes(secret), `${secret} leaked`);
+
+  const get = (cid: number | string, at = w.token) => fetch(`${base}/api/widget/${at}/banner/${cid}`);
+  for (const at of [w.token, 's/banner-page']) {
+    const own = await get(1, at);
+    assert.equal(own.status, 200);
+    assert.equal(own.headers.get('content-type'), 'image/png');
+    assert.match(own.headers.get('content-security-policy') ?? '', /sandbox/);
+    assert.deepEqual(Buffer.from(await own.arrayBuffer()), PNG);
+  }
+  assert.equal((await get(2)).status, 200, 'a file of another open channel');
+  assert.equal((await get(3)).status, 404, 'over 2 MB');
+  ticketsAsked.length = 0;
+  assert.equal((await get(6)).status, 404, 'needs more download power than a guest has');
+  for (const cid of [4, 7, 999, 'abc', '1e0x']) assert.equal((await get(cid)).status, 404, String(cid));
+  assert.deepEqual(ticketsAsked, [], 'refused before TeamSpeak is asked for the file');
+
+  // a channel that is not shown gives no banner, not even one that is already in the cache
+  await call('PATCH', `/api/widgets/${w.id}`, { channelVisibility: 'selected', visibleChannels: [2] });
+  assert.deepEqual([(await get(1)).status, (await get(2)).status], [404, 200]);
+  await call('PATCH', `/api/widgets/${w.id}`, { channelVisibility: 'all', showBanners: false });
+  assert.equal((await get(1)).status, 404);
+  assert.ok(!(await call('GET', `/api/widget/${w.token}/data`)).text.includes('"banner"'));
+  await call('PATCH', `/api/widgets/${w.id}`, { showBanners: true, enabled: false });
+  assert.equal((await get(1)).status, 404);
+});
+
+test('banners: a file that is no picture is refused; enough guest power opens a channel', async () => {
+  BANNERS[1] = image(1, 'page.html');
+  BANNERS[6] = image(7, 'locked2.png');
+  FILES['1/page.html'] = Buffer.from('<html><script>alert(1)</script></html>');
+  FILES['7/locked2.png'] = PNG;
+  power.guest = 75;
+  const w = (await call('POST', '/api/widgets', { name: 'Banners 2', serverConfigId: 1 })).json;
+  assert.equal((await call('GET', `/api/widget/${w.token}/banner/1`)).status, 404);
+  assert.equal((await call('GET', `/api/widget/${w.token}/banner/6`)).status, 200);
+});
+
+test('banners from the web: https only, 2 MB, pictures only, never a private address, also after a redirect', async () => {
+  const hits: string[] = [];
+  const web = createHttpServer((req, res) => {
+    const path = req.url!;
+    hits.push(path);
+    if (path.startsWith('/to?')) return void res.writeHead(302, { location: decodeURIComponent(path.slice(4)) }).end();
+    if (path === '/missing.png') return void res.writeHead(404).end(PNG);
+    if (path === '/big.png') return void res.end(FILES['2/big.png']); // no content-length: stopped while it streams
+    if (path === '/bomb.png') return void res.writeHead(200, { 'content-encoding': 'gzip' }).end(gzipSync(FILES['2/big.png']));
+    res.writeHead(200, { 'content-type': 'text/html' }).end(path === '/page.png' ? '<html></html>' : PNG);
+  }).listen(0, '127.0.0.1');
+  after(() => { web.close(); });
+  // The guards run as in production; only the finished connection to a public address leads to the local server, without TLS.
+  const agent = ssrfSafeAxiosOptions.httpsAgent as any;
+  const createConnection = agent.createConnection;
+  agent.createConnection = () => connect((web.address() as AddressInfo).port, '127.0.0.1');
+  after(() => { agent.createConnection = createConnection; });
+
+  const PUBLIC = 'https://93.184.216.34';
+  const to = (url: string) => `${PUBLIC}/to?${encodeURIComponent(url)}`;
+  const status = async (url: string) => {
+    BANNERS[1] = url;
+    const w = (await call('POST', '/api/widgets', { name: 'Web', serverConfigId: 1 })).json;
+    const data = await call('GET', `/api/widget/${w.token}/data`);
+    assert.ok(!data.text.includes('93.184.216.34'), 'the address leaked');
+    return (await fetch(`${base}/api/widget/${w.token}/banner/1`)).status;
+  };
+  assert.equal(await status(`${PUBLIC}/ok.png`), 200);
+  assert.equal(await status(`${PUBLIC}/ok.png`), 200);
+  assert.deepEqual(hits, ['/ok.png'], 'two widgets, one fetch');
+  assert.equal(await status(to(`${PUBLIC}/after-redirect.png`)), 200);
+  for (const path of ['/missing.png', '/big.png', '/bomb.png', '/page.png']) assert.equal(await status(PUBLIC + path), 404, path);
+
+  hits.length = 0;
+  for (const url of ['https://127.0.0.1/a.png', 'https://localhost/a.png', 'https://10.0.0.5/a.png', 'https://[::1]/a.png', 'https://169.254.169.254/a.png', 'http://93.184.216.34/a.png', 'https://']) {
+    assert.equal(await status(url), 404, url);
+  }
+  assert.deepEqual([...hits], [], 'refused before any connection');
+  for (const target of ['https://127.0.0.1/a.png', 'https://192.168.0.1/a.png', 'http://93.184.216.34/a.png']) assert.equal(await status(to(target)), 404, target);
+  assert.deepEqual(hits.map((h) => h.slice(0, 4)), ['/to?', '/to?', '/to?'], 'no redirect was followed');
 });
 
 // --- #592: client status ---

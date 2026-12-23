@@ -711,10 +711,14 @@ model Widget {
   serverConfigId  Int
   serverConfig    TsServerConfig @relation(fields: [serverConfigId], references: [id], onDelete: Cascade)
   virtualServerId Int            @default(1)
+  // Off = every public address of the widget answers like an unknown one; settings, token and path stay (#582)
+  enabled         Boolean        @default(true)
   theme           String         @default("dark")
   showChannelTree Boolean        @default(true)
   showClients     Boolean        @default(true)
   hideEmptyChannels Boolean      @default(false)
+  // Channel banners in the page and the live widget (#604)
+  showBanners     Boolean        @default(true)
   maxChannelDepth Int            @default(5)
   // "simple" = the embed widget, "page" = the complete public server page (#555)
   displayMode     String         @default("simple")
@@ -725,7 +729,9 @@ model Widget {
   visibleChannels String         @default("[]")
   // Address put into join links; empty = the connection's host
   publicAddress   String         @default("")
-  // Page sections (#555 stage 2): mini-Markdown text; faq = JSON array of { question, answer } in page order
+  // Page sections (#555 stage 2, about #583): mini-Markdown text; faq = JSON array of { question, answer } in page order
+  aboutEnabled    Boolean        @default(false)
+  about           String         @default("")
   rulesEnabled    Boolean        @default(false)
   rules           String         @default("")
   faqEnabled      Boolean        @default(false)

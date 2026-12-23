@@ -442,6 +442,9 @@
       "createFailed": "Bot konnte nicht erstellt werden",
       "fromTemplate": "Aus Vorlage",
       "newBot": "Neuer Bot",
+      "noneHereTitle": "Keine Bot-Flows auf diesem Server",
+      "noneHereDescription": "Auf anderen Servern gibt es Flows: Wähle im Server-Wähler „Alle Server“, um sie zu sehen.",
+      "perServerHint": "Karten, die zu einem einzelnen Server gehören, etwa globale Variablen, erscheinen, sobald du im Server-Wähler einen auswählst.",
       "noneYetTitle": "Noch keine Bot-Flows",
       "noneYetDescription": "Erstelle deinen ersten Automatisierungs-Flow, um loszulegen.",
       "enabled": "Bot aktiviert",
@@ -2952,6 +2955,18 @@
       "colModified": "Geändert",
       "emptyDirectory": "Leeres Verzeichnis",
       "emptyDirectoryDescription": "Keine Dateien in diesem Verzeichnis.",
+      "banner": {
+        "make": "Als Channel-Banner verwenden",
+        "badge": "Channel-Banner",
+        "badgeFolder": "Enthält das Banner",
+        "done": "{{name}} ist jetzt das Banner des Channels",
+        "cleared": "Das Banner des Channels wurde entfernt.",
+        "clearFailed": "Das Banner des Channels konnte nicht entfernt werden und zeigt jetzt auf eine fehlende Datei. Leere es in den Channel-Einstellungen.",
+        "removeWarning": "Damit geht das Banner des Channels verloren: Der Channel hat danach keins mehr.",
+        "replaceTitle": "Banner des Channels ersetzen?",
+        "replaceDescription": "Der Channel hat schon ein Banner, das keine Datei dieses Channels ist. \"{{name}}\" ersetzt diese Adresse:",
+        "replace": "Ersetzen"
+      },
       "moveToAnotherChannel": "In anderen Channel verschieben",
       "uploadFiles": "Dateien hochladen",
       "download": "Herunterladen",
@@ -3106,6 +3121,8 @@
       "noServerDescription": "Wähle oben eine Serververbindung aus, um das Dashboard zu sehen.",
       "connectionFailedTitle": "Verbindung fehlgeschlagen",
       "connectionFailedDescription": "Verbindung zum TeamSpeak-Server fehlgeschlagen. Bitte die Verbindungseinstellungen prüfen.",
+      "stoppedTitle": "Virtueller Server ist gestoppt",
+      "stoppedDescription": "Er läuft gerade nicht. Sobald er gestartet wird, erscheint das Dashboard von selbst wieder.",
       "widgets": "Einbettungs-Widgets",
       "liveMonitoring": "Live-Überwachung",
       "onlineCount": "Online-Zählung",
@@ -3124,6 +3141,7 @@
         "channelsNoPing_one": "{{count}} Channel, Ping gerade nicht messbar.",
         "channelsNoPing_other": "{{count}} Channels, Ping gerade nicht messbar."
       },
+      "serverMonitoring": "Server-Monitoring",
       "onlineUsers": "Online-Nutzer",
       "ofSlots": "von {{max}} Plätzen",
       "channels": "Channels",
@@ -4471,7 +4489,9 @@
           "excludeChannelIdsLabel": "AFK-/ausgeschlossene Channel-IDs (kommagetrennt, optional)",
           "storeNamesAsLabel": "Namen speichern als (optional)",
           "storeNamesAsHint": "Nicknames der gezählten Clients, sortiert, einer pro Zeile - leer, wenn niemand:",
-          "skipAwayLabel": "Als abwesend markierte Clients nicht zählen"
+          "skipAwayLabel": "Als abwesend markierte Clients nicht zählen",
+          "excludeGroupIdsLabel": "Nicht mitgezählte Servergruppen (IDs, kommagetrennt, optional)",
+          "excludeOwnMusicBotsLabel": "Musik-Bots dieses Managers nicht mitzählen"
         },
         "actionExclusiveGroups": {
           "groupIdsLabel": "Servergruppen-IDs, höchste Priorität zuerst",
@@ -5578,6 +5598,10 @@
       "otherRoles": "Dieser Flow lässt andere Rollen über diese Freigabe entscheiden.",
       "noneTitle": "Nichts offen",
       "noneDescription": "Gerade wartet kein Flow auf eine Freigabe.",
+      "noneHereDescription": "Gerade wartet kein Flow des gewählten Servers auf eine Freigabe.",
+      "elsewhere_one": "{{count}} Freigabe wartet auf einem anderen Server.",
+      "elsewhere_other": "{{count}} Freigaben warten auf anderen Servern.",
+      "showAllServers": "Alle Server zeigen",
       "recent": "Zuletzt entschieden",
       "approvedToast": "Bestätigt - der Flow läuft weiter.",
       "rejectedToast": "Abgelehnt - der Flow geht bei „abgelehnt“ weiter.",
@@ -5595,6 +5619,15 @@
     }
   },
   "components": {
+    "areaHeight": {
+      "label": "Höhe",
+      "auto": "Automatisch",
+      "fill": "Fenster füllen",
+      "custom": "Eigene",
+      "pixels": "Höhe in Pixeln ({{min}}-{{max}})",
+      "button": "Höhe von {{name}}",
+      "saveFailed": "Die Höhe konnte nicht gespeichert werden"
+    },
     "clientGroups": {
       "title": "Servergruppen von {{name}}",
       "hint": "Hake die Gruppen an, in denen der Client sein soll. Jede Änderung wird einzeln gespeichert.",
@@ -5764,6 +5797,7 @@
       "saveFailed": "Online-Zählung konnte nicht gespeichert werden"
     },
     "serverSelector": {
+      "allServers": "Alle Server",
       "selectServer": "Server auswählen...",
       "selectVirtualServer": "Virtueller Server..."
     },
@@ -5878,6 +5912,8 @@
       "showChannelTree": "Channel-Baum anzeigen",
       "showClients": "Clients anzeigen",
       "hideEmptyChannels": "Leere Channels ausblenden",
+      "showBanners": "Channel-Banner anzeigen",
+      "showBannersHint": "Im Live-Widget und auf der öffentlichen Seite, nicht in den SVG/PNG-Bildern. Zeigt die Banner, die auch ein Gast in TeamSpeak sieht: Bilder auf dem Server oder unter einer https-Adresse, bis 2 MB.",
       "maxChannelDepth": "Maximale Channel-Tiefe: {{depth}}",
       "regenerateToken": "Token neu generieren",
       "imageUrls": "Bild-URLs",
@@ -5915,14 +5951,16 @@
         "pathInvalid": "Der Pfad darf nur a-z, 0-9 und „-“ enthalten (3-40 Zeichen, nicht mit „-“ beginnend oder endend).",
         "addressInvalid": "Gib nur einen Hostnamen oder eine IP-Adresse ein (ohne Port, ohne „ts3server://“).",
         "saveFailed": "Das Widget konnte nicht gespeichert werden.",
-        "sectionsInvalid": "Regeln oder FAQ konnten nicht gespeichert werden: Prüfe die Längen und ob jeder Eintrag eine Frage und eine Antwort hat.",
+        "sectionsInvalid": "Über uns, Regeln oder FAQ konnten nicht gespeichert werden: Prüfe die Längen und ob jeder Eintrag eine Frage und eine Antwort hat.",
         "faqIncomplete": "Jeder FAQ-Eintrag braucht eine Frage und eine Antwort."
       },
       "pageLinks": "Links zur öffentlichen Seite",
       "pageLinksHint": "Zum Veröffentlichen gehören Domain, HTTPS und dein Reverse-Proxy vor den Manager.",
       "sections": {
-        "title": "Regeln und FAQ",
+        "title": "Über uns, Regeln und FAQ",
         "hint": "Zusätzliche Bereiche der öffentlichen Seite. Ein ausgeschalteter oder leerer Bereich erscheint nicht in der Navigation der Seite.",
+        "aboutEnabled": "Über uns anzeigen",
+        "about": "Über uns",
         "rulesEnabled": "Regeln anzeigen",
         "rules": "Regeln",
         "faqEnabled": "FAQ anzeigen",
@@ -6437,6 +6475,7 @@
       "nav": {
         "label": "Bereiche der Seite",
         "channels": "Kanäle",
+        "about": "Über uns",
         "rules": "Regeln",
         "faq": "FAQ"
       },
@@ -6450,7 +6489,7 @@
       "joinChannel": "„{{name}}“ in TeamSpeak betreten",
       "channelsTitle": "Kanäle",
       "faqTitle": "Häufige Fragen",
-      "treeHint": "Klicke auf einen Kanal, um ihn in TeamSpeak zu betreten. Zeige auf einen Nutzer oder tippe ihn an, um seine Karte zu sehen.",
+      "treeHint": "Klicke auf einen Kanal, um seine Karte mit dem Beitrittslink zu öffnen. Zeige auf einen Nutzer oder tippe ihn an, um seine Karte zu sehen.",
       "noChannels": "Keine Kanäle zum Anzeigen.",
       "address": "Adresse",
       "online": "Online",
@@ -6567,7 +6606,7 @@
           "description": "Sendet eine Willkommensnachricht oder einen Poke, wenn ein Client den Server betritt, mit Opt-out-Befehl und Servergruppen-Ausschlüssen.",
           "variablesHint": [
             "{{event.client_nickname}} - Name des beitretenden Clients",
-            "{{temp.onlineCount}} - echte Nutzer, die gerade online sind (Query-/Bot-Verbindungen nicht mitgezählt)",
+            "{{temp.onlineCount}} - Sprach-Clients, die gerade online sind (Query-Verbindungen zählen nie; Gruppen und Musik-Bots lassen sich unten ausnehmen)",
             "{{temp.dbInfo.0.client_totalconnections}} - Anzahl der bisherigen Verbindungen dieses Clients",
             "{{temp.teamOnline}} - Team-Mitglieder, die gerade online sind (löst nur auf, wenn unten Team-Gruppen gesetzt ist)"
           ],
@@ -6585,6 +6624,17 @@
             "ignoreGroupIds": {
               "label": "Ignorierte Gruppen (kommagetrennt, optional)",
               "placeholder": "z. B. IDs der Musikbot- oder Team-Servergruppen - diese Clients bekommen nie eine Willkommensnachricht"
+            },
+            "countExcludeGroupIds": {
+              "label": "Nicht in {{temp.onlineCount}} gezählte Gruppen (kommagetrennt, optional)",
+              "placeholder": "z. B. 10,11 - bekommen die Nachricht trotzdem"
+            },
+            "countExcludeMusicBots": {
+              "label": "Musik-Bots dieses Managers in {{temp.onlineCount}}",
+              "options": {
+                "0": "Mitzählen",
+                "1": "Nicht mitzählen"
+              }
             },
             "teamGroupIds": {
               "label": "Team-Gruppen für {{temp.teamOnline}} (kommagetrennt, optional)"

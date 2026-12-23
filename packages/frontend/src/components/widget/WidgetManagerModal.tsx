@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { toast } from 'sonner';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -17,6 +18,7 @@ import { OnlineCountFilterEditor } from '@/components/dashboard/OnlineCountFilte
 import { WidgetChannelPicker } from '@/components/widget/WidgetChannelPicker';
 import { WidgetPageSectionsEditor, faqDraft, type FaqDraft } from '@/components/widget/WidgetPageSectionsEditor';
 import { useAuthStore } from '@/stores/auth.store';
+import { cn } from '@/lib/utils';
 import type { WidgetConfig, WidgetTheme, ServerConfig, WidgetDisplayMode, WidgetChannelVisibility } from '@ts6/common';
 import { WIDGET_PUBLIC_PATH_PATTERN, WIDGET_THEME_LABELS } from '@ts6/common';
 import { Copy, ExternalLink, Plus, Trash2, Pencil, RefreshCw, ArrowLeft, Code2, Image } from 'lucide-react';
@@ -31,7 +33,7 @@ function saveErrorText(err: any, t: (key: string) => string): string | null {
   if (code === 'PUBLIC_PATH_TAKEN') return t('components.widgetManager.errors.pathTaken');
   if (code === 'INVALID_PUBLIC_PATH') return t('components.widgetManager.errors.pathInvalid');
   if (code === 'INVALID_PUBLIC_ADDRESS') return t('components.widgetManager.errors.addressInvalid');
-  if (code === 'INVALID_RULES' || code === 'INVALID_FAQ') return t('components.widgetManager.errors.sectionsInvalid');
+  if (code === 'INVALID_ABOUT' || code === 'INVALID_RULES' || code === 'INVALID_FAQ') return t('components.widgetManager.errors.sectionsInvalid');
   return err?.response?.data?.error || t('components.widgetManager.errors.saveFailed');
 }
 
@@ -69,12 +71,15 @@ export function WidgetManagerModal({ open, onOpenChange }: Props) {
   const [showChannelTree, setShowChannelTree] = useState(true);
   const [showClients, setShowClients] = useState(true);
   const [hideEmptyChannels, setHideEmptyChannels] = useState(false);
+  const [showBanners, setShowBanners] = useState(true);
   const [maxChannelDepth, setMaxChannelDepth] = useState(5);
   const [displayMode, setDisplayMode] = useState<WidgetDisplayMode>('simple');
   const [publicPath, setPublicPath] = useState('');
   const [channelVisibility, setChannelVisibility] = useState<WidgetChannelVisibility>('all');
   const [visibleChannels, setVisibleChannels] = useState<number[]>([]);
   const [publicAddress, setPublicAddress] = useState('');
+  const [aboutEnabled, setAboutEnabled] = useState(false);
+  const [about, setAbout] = useState('');
   const [rulesEnabled, setRulesEnabled] = useState(false);
   const [rules, setRules] = useState('');
   const [faqEnabled, setFaqEnabled] = useState(false);
@@ -94,12 +99,15 @@ export function WidgetManagerModal({ open, onOpenChange }: Props) {
     setShowChannelTree(true);
     setShowClients(true);
     setHideEmptyChannels(false);
+    setShowBanners(true);
     setMaxChannelDepth(5);
     setDisplayMode('simple');
     setPublicPath('');
     setChannelVisibility('all');
     setVisibleChannels([]);
     setPublicAddress('');
+    setAboutEnabled(false);
+    setAbout('');
     setRulesEnabled(false);
     setRules('');
     setFaqEnabled(false);
@@ -114,6 +122,8 @@ export function WidgetManagerModal({ open, onOpenChange }: Props) {
     channelVisibility,
     visibleChannels,
     publicAddress: publicAddress.trim(),
+    aboutEnabled,
+    about,
     rulesEnabled,
     rules,
     faqEnabled,
@@ -133,12 +143,15 @@ export function WidgetManagerModal({ open, onOpenChange }: Props) {
     setShowChannelTree(w.showChannelTree);
     setShowClients(w.showClients);
     setHideEmptyChannels(w.hideEmptyChannels ?? false);
+    setShowBanners(w.showBanners);
     setMaxChannelDepth(w.maxChannelDepth);
     setDisplayMode(w.displayMode ?? 'simple');
     setPublicPath(w.publicPath ?? '');
     setChannelVisibility(w.channelVisibility ?? 'all');
     setVisibleChannels(w.visibleChannels ?? []);
     setPublicAddress(w.publicAddress ?? '');
+    setAboutEnabled(w.aboutEnabled ?? false);
+    setAbout(w.about ?? '');
     setRulesEnabled(w.rulesEnabled ?? false);
     setRules(w.rules ?? '');
     setFaqEnabled(w.faqEnabled ?? false);
@@ -163,6 +176,7 @@ export function WidgetManagerModal({ open, onOpenChange }: Props) {
       showChannelTree,
       showClients,
       hideEmptyChannels,
+      showBanners,
       maxChannelDepth,
       ...pageSettings(),
     }).then(() => setView('list'), () => { /* shown under the form */ });
@@ -172,10 +186,13 @@ export function WidgetManagerModal({ open, onOpenChange }: Props) {
     if (!editTarget || !name.trim()) return;
     await updateWidget.mutateAsync({
       id: editTarget.id,
-      data: { name: name.trim(), theme, showChannelTree, showClients, hideEmptyChannels, maxChannelDepth, ...pageSettings() },
+      data: { name: name.trim(), theme, showChannelTree, showClients, hideEmptyChannels, showBanners, maxChannelDepth, ...pageSettings() },
     }).then(() => setView('list'), () => { /* shown under the form */ });
   };
   const saveError = saveErrorText(view === 'create' ? createWidget.error : updateWidget.error, t);
+
+  const handleToggle = (id: number, enabled: boolean) =>
+    updateWidget.mutate({ id, data: { enabled } }, { onError: (err) => toast.error(saveErrorText(err, t)) });
 
   const handleDelete = async (id: number) => {
     await deleteWidget.mutateAsync(id);
@@ -225,8 +242,8 @@ export function WidgetManagerModal({ open, onOpenChange }: Props) {
 
               {widgets.map((w) => (
                 <div key={w.id} className="border rounded-lg p-3 space-y-2">
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-2">
+                  <div className="flex items-center justify-between gap-2">
+                    <div className={cn('flex items-center gap-2', !w.enabled && 'opacity-50')}>
                       <span className="font-medium text-sm">{w.name}</span>
                       <Badge variant="outline" className="text-[10px]">
                         {WIDGET_THEME_LABELS[w.theme] || w.theme}
@@ -238,18 +255,19 @@ export function WidgetManagerModal({ open, onOpenChange }: Props) {
                         <Badge variant="outline" className="text-[10px]">{t('components.widgetManager.visibility.selected')}</Badge>
                       )}
                     </div>
+                    {!w.enabled && <Badge variant="secondary" className="text-[10px] shrink-0">{t('common.disabled')}</Badge>}
                   </div>
-                  <p className="text-xs text-muted-foreground">
+                  <p className={cn('text-xs text-muted-foreground', !w.enabled && 'opacity-50')}>
                     {t('components.widgetManager.serverLabel', { name: w.serverConfig?.name || `#${w.serverConfigId}`, vs: w.virtualServerId })}
                   </p>
                   <div className="flex items-center gap-1.5 flex-wrap">
                     <Button size="sm" variant="outline" className="h-7 text-xs" onClick={() => openEmbed(w)}>
                       <Code2 className="h-3 w-3 mr-1" /> {t('components.widgetManager.embed')}
                     </Button>
-                    <Button size="sm" variant="outline" className="h-7 text-xs" onClick={() => window.open(pageUrl(w), '_blank', 'noopener')}>
+                    <Button size="sm" variant="outline" className="h-7 text-xs" disabled={!w.enabled} onClick={() => window.open(pageUrl(w), '_blank', 'noopener')}>
                       <ExternalLink className="h-3 w-3 mr-1" /> {t('components.widgetManager.preview')}
                     </Button>
-                    <Button size="sm" variant="outline" className="h-7 text-xs" onClick={() => window.open(`/api/widget/${w.token}/image.svg`, '_blank')}>
+                    <Button size="sm" variant="outline" className="h-7 text-xs" disabled={!w.enabled} onClick={() => window.open(`/api/widget/${w.token}/image.svg`, '_blank')}>
                       <Image className="h-3 w-3 mr-1" /> SVG
                     </Button>
                     <Button size="sm" variant="ghost" className="h-7 text-xs" onClick={() => openEdit(w)}>
@@ -258,6 +276,14 @@ export function WidgetManagerModal({ open, onOpenChange }: Props) {
                     <Button size="sm" variant="ghost" className="h-7 text-xs text-destructive" onClick={() => handleDelete(w.id)}>
                       <Trash2 className="h-3 w-3 mr-1" /> {t('common.delete')}
                     </Button>
+                    <Switch
+                      className="ml-auto"
+                      title={t(w.enabled ? 'common.enabled' : 'common.disabled')}
+                      aria-label={`${w.name}: ${t('common.enabled')}`}
+                      checked={w.enabled}
+                      disabled={updateWidget.isPending}
+                      onCheckedChange={(enabled) => handleToggle(w.id, enabled)}
+                    />
                   </div>
                 </div>
               ))}
@@ -390,6 +416,14 @@ export function WidgetManagerModal({ open, onOpenChange }: Props) {
                 <Switch checked={hideEmptyChannels} onCheckedChange={setHideEmptyChannels} />
               </div>
 
+              <div className="space-y-1">
+                <div className="flex items-center justify-between">
+                  <Label htmlFor="widget-show-banners">{t('components.widgetManager.showBanners')}</Label>
+                  <Switch id="widget-show-banners" checked={showBanners} onCheckedChange={setShowBanners} />
+                </div>
+                <p className="text-xs text-muted-foreground">{t('components.widgetManager.showBannersHint')}</p>
+              </div>
+
               {/* The public page always shows the whole tree. */}
               {displayMode === 'simple' && (
                 <div className="space-y-2">
@@ -402,6 +436,7 @@ export function WidgetManagerModal({ open, onOpenChange }: Props) {
                 <>
                   <Separator />
                   <WidgetPageSectionsEditor
+                    aboutEnabled={aboutEnabled} about={about} onAboutEnabled={setAboutEnabled} onAbout={setAbout}
                     rulesEnabled={rulesEnabled} rules={rules} faqEnabled={faqEnabled} faq={faq}
                     onRulesEnabled={setRulesEnabled} onRules={setRules} onFaqEnabled={setFaqEnabled} onFaq={setFaq}
                   />

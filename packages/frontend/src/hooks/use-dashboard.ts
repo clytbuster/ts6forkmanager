@@ -1,6 +1,9 @@
-import { useQuery } from '@tanstack/react-query';
+import { useState } from 'react';
+import { useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
 import { dashboardApi } from '../api/dashboard.api';
 import { useServerStore } from '../stores/server.store';
+import { unreadableServers, type OverviewServer } from '../lib/server-status';
+import { serverCapabilities, useServers } from './use-servers';
 
 export function useDashboard() {
   const { selectedConfigId, selectedSid } = useServerStore();
@@ -10,6 +13,16 @@ export function useDashboard() {
     enabled: !!selectedConfigId && !!selectedSid,
     refetchInterval: 10000,
   });
+}
+
+/**
+ * A query that has no data yet drops its error each time it tries again. This keeps the last one until
+ * data arrives or `key` changes, so an error view does not blink with every attempt.
+ */
+export function useStickyError(query: { data: unknown; error: unknown }, key: string): unknown {
+  const [last, setLast] = useState<{ key: string; error: unknown } | null>(null);
+  if (query.error && (last?.error !== query.error || last?.key !== key)) setLast({ key, error: query.error });
+  return query.error ?? (query.data === undefined && last?.key === key ? last.error : null);
 }
 
 // The last 24 hours of the recorded user count, for the dashboard's history
@@ -40,4 +53,40 @@ export function useBandwidthHistory() {
     enabled: !!selectedConfigId && !!selectedSid,
     refetchInterval: 30000,
   });
+}
+
+export interface OverviewPanel extends Omit<OverviewServer, 'state'> {
+  configId: number;
+  connection: string;
+  state: OverviewServer['state'] | 'loading';
+}
+
+/**
+ * The servers of every connection for the overview, those that are not running or not reachable last;
+ * undefined until the connections are known. Every connection is asked on its own, so a slow one only
+ * keeps its own panel waiting. A failed read is a result here, not an error: otherwise a panel would
+ * go back to loading with every new attempt.
+ */
+export function useServersOverview(): OverviewPanel[] | undefined {
+  const { data: servers, isPending } = useServers();
+  const queryClient = useQueryClient();
+  // Without WebQuery there are no figures: such a connection has no dashboard either.
+  const connections: { id: number; name: string }[] = (Array.isArray(servers) ? servers : []).filter((s: any) => serverCapabilities(s).hasWebQuery);
+  const answers = useQueries({
+    queries: connections.map(({ id, name }) => {
+      const queryKey = ['dashboard-overview', id];
+      return {
+        queryKey,
+        queryFn: (): Promise<OverviewServer[]> => dashboardApi.overview(id)
+          .catch((err) => unreadableServers(queryClient.getQueryData(queryKey), name, err)),
+        refetchInterval: 10_000,
+      };
+    }),
+  });
+  if (isPending) return undefined;
+  const rank = (p: OverviewPanel) => (p.stats ? 0 : p.state === 'loading' ? 1 : 2);
+  return connections
+    .flatMap(({ id, name }, i): OverviewPanel[] => (answers[i].data ?? [{ sid: null, name, state: 'loading' as const, stats: null }])
+      .map((server) => ({ ...server, configId: id, connection: name })))
+    .sort((a, b) => rank(a) - rank(b));
 }

@@ -7,9 +7,30 @@ import type { VoiceBotManager } from '../voice/voice-bot-manager.js';
 import { ONLINE_COUNT_SCOPES, ONLINE_GROUPS_LIMIT_MAX, ONLINE_GROUPS_MAX_GROUPS, type OnlineCountScope, type OnlineGroupMembers } from '@ts6/common';
 import { countOnline, filterNeedsDetails, getOnlineCountFilter, isCountedPerson, parseOnlineCountFilter, setOnlineCountFilter } from '../utils/online-count.js';
 import { commaListHasExact } from '../utils/group-match.js';
+import { readServerOverview } from '../utils/server-overview.js';
+import { grantCovers, grantOf } from '../utils/vs-access.js';
 import { widgetDataCache } from './widget-public.routes.js';
 
 export const dashboardRoutes: Router = Router({ mergeParams: true });
+
+// GET /api/servers/:configId/dashboard-overview — the virtual servers of one connection this user may
+// see, for the dashboard's overview of all servers. Asked per connection, so one that does not answer
+// holds up no other.
+export const dashboardOverviewRoutes: Router = Router({ mergeParams: true });
+
+dashboardOverviewRoutes.get('/', async (req: Request, res: Response, next) => {
+  try {
+    const configId = Number.parseInt(String(req.params.configId));
+    const { prisma, connectionPool: pool, bandwidthSampler: sampler } = req.app.locals;
+    const servers = await readServerOverview({
+      prisma, pool, sampler,
+      ownBotUids: () => (req.app.locals.voiceBotManager as VoiceBotManager).ownIdentityUids(),
+    }, configId);
+    if (req.user!.role === 'admin') { res.json(servers); return; }
+    const grant = await grantOf(prisma, req.user!.id, configId);
+    res.json(servers.filter((s) => grantCovers(grant, s.sid)));
+  } catch (err) { next(err); }
+});
 
 const getClient = (req: Request) => {
   const pool: ConnectionPool = req.app.locals.connectionPool;
@@ -53,6 +74,8 @@ dashboardRoutes.get('/', async (req: Request, res: Response, next) => {
 
     res.json({
       serverName: info.virtualserver_name,
+      // A stopped virtual server still answers every command here, with the status "online virtual".
+      running: info.virtualserver_status === 'online',
       platform: info.virtualserver_platform,
       version: info.virtualserver_version,
       // The admin-set filter applies to the headline number only; slots stay occupied by whoever
@@ -129,7 +152,7 @@ function parseGroupsQuery(value: unknown): Array<{ sgid: number; limit: number }
 }
 
 // GET /online-groups?groups=sgid:limit,... — the connected members of the server groups a user picked
-// for the "Online by group" tile, with their channel. Who counts follows the dashboard's online filter
+// for the "Online by group" tile, with their channel and status. Who counts follows the dashboard's online filter
 // (never query logins; this app's music bots only if the filter counts them); the first `limit` by
 // nickname are listed, the rest only counted. One clientlist and one channellist, however many groups.
 dashboardRoutes.get('/online-groups', async (req: Request, res: Response, next) => {
@@ -142,7 +165,7 @@ dashboardRoutes.get('/online-groups', async (req: Request, res: Response, next) 
     const client = getClient(req);
     const filter = await getOnlineCountFilter(req.app.locals.prisma, configId, sid, 'dashboard');
     const [clientList, channelList] = await Promise.all([
-      client.execute(sid, 'clientlist', { '-groups': '', '-uid': '' }),
+      client.execute(sid, 'clientlist', { '-groups': '', '-uid': '', '-away': '', '-voice': '', '-times': '' }),
       client.execute(sid, 'channellist'),
     ]);
     const ownBots = (req.app.locals.voiceBotManager as VoiceBotManager).ownIdentityUids();
@@ -161,6 +184,11 @@ dashboardRoutes.get('/online-groups', async (req: Request, res: Response, next) 
           nickname: String(c.client_nickname ?? ''),
           cid: Number(c.cid),
           channel: channelNames.get(Number(c.cid)) ?? '',
+          away: Number(c.client_away) === 1,
+          awayMessage: String(c.client_away_message ?? ''),
+          inputMuted: Number(c.client_input_muted) === 1,
+          outputMuted: Number(c.client_output_muted) === 1,
+          idleMs: Number(c.client_idle_time) || 0,
         })),
       };
     });

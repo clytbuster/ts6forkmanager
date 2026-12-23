@@ -39,7 +39,7 @@ import {
 import { useQueryClient } from '@tanstack/react-query';
 import { PageLoader } from '@/components/shared/LoadingSpinner';
 import { EmptyState } from '@/components/shared/EmptyState';
-import { ScrollArea } from '@/components/ui/scroll-area';
+import { HeightArea, HeightSelect } from '@/components/shared/AreaHeight';
 import { cn } from '@/lib/utils';
 import { Hash, Plus, Trash2, Pencil, ChevronRight, ChevronDown, Users, Lock, Volume2, Copy, X, ListChecks } from 'lucide-react';
 import { toast } from 'sonner';
@@ -310,7 +310,7 @@ export default function Channels() {
   const [bulkDeleting, setBulkDeleting] = useState(false);
   const deleteBackup = useBackupStep('channels', 1, !!deleteTarget || showBulkDelete);
   const restoreLink = useRestoreLink();
-  const [editTarget, setEditTarget] = useState<ChannelNode | null>(null);
+  const [editTarget, setEditTarget] = useState<Pick<ChannelNode, 'cid' | 'channel_name'> | null>(null);
   const [newNames, setNewNames] = useState('');
   // The create dialog's extra channel permissions (#526), applied to every new channel
   const canPerms = useAuthStore((s) => s.can('permissions.edit'));
@@ -512,6 +512,14 @@ export default function Channels() {
 
   const handleEditOpen = (node: ChannelNode) => setEditTarget(node);
 
+  // A single ticked channel gets the full dialog with its current values, the bulk one starts empty (#598)
+  const handleEditSelected = () => {
+    if (selected.size !== 1) { setShowBulkEdit(true); return; }
+    const [cid] = selected;
+    const channel = (Array.isArray(channelData) ? channelData : []).find((ch: any) => Number(ch.cid) === cid);
+    setEditTarget({ cid, channel_name: channel?.channel_name ?? `#${cid}` });
+  };
+
   const handleDrop = (draggedCid: number, targetCid: number) => {
     moveChannel.mutate({ cid: draggedCid, data: { cpid: targetCid } }, {
       onSuccess: () => toast.success(t('pages.channels.channelMoved')),
@@ -545,7 +553,7 @@ export default function Channels() {
         <div className="card-hero flex flex-wrap items-center gap-3 rounded-md border border-primary/30 bg-primary/5 px-4 py-2.5">
           <span className="text-sm font-medium">{t('pages.channels.selectedCount', { count: selected.size })}</span>
           <div className="flex-1" />
-          <Button size="sm" variant="outline" onClick={() => setShowBulkEdit(true)}>
+          <Button size="sm" variant="outline" onClick={handleEditSelected}>
             <ListChecks className="h-3.5 w-3.5 mr-1.5" /> {t('pages.channels.editSelected')}
           </Button>
           {canDelete && (
@@ -566,21 +574,24 @@ export default function Channels() {
             <Volume2 className="h-4 w-4 text-primary" />
             {t('pages.channels.channelTree')}
           </CardTitle>
-          <label className="flex items-center gap-2 text-xs text-muted-foreground">
-            {t('pages.channels.idleAfter')}
-            <Select value={String(idleMinutes)} onValueChange={(v) => saveIdleMinutes.mutate(Number(v), { onError: () => toast.error(t('pages.channels.idleAfterSaveFailed')) })}>
-              <SelectTrigger className="h-7 w-[90px] text-xs" aria-label={t('pages.channels.idleAfter')}><SelectValue /></SelectTrigger>
-              <SelectContent>
-                {[...new Set([1, 2, 5, 10, 15, 30, 60, idleMinutes])].sort((a, b) => a - b).map((m) => (
-                  <SelectItem key={m} value={String(m)}>{t('pages.channels.minutes', { count: m })}</SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </label>
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+            <HeightSelect settingKey="channelTreeHeight" />
+            <label className="flex items-center gap-2 text-xs text-muted-foreground">
+              {t('pages.channels.idleAfter')}
+              <Select value={String(idleMinutes)} onValueChange={(v) => saveIdleMinutes.mutate(Number(v), { onError: () => toast.error(t('pages.channels.idleAfterSaveFailed')) })}>
+                <SelectTrigger className="h-7 w-[90px] text-xs" aria-label={t('pages.channels.idleAfter')}><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  {[...new Set([1, 2, 5, 10, 15, 30, 60, idleMinutes])].sort((a, b) => a - b).map((m) => (
+                    <SelectItem key={m} value={String(m)}>{t('pages.channels.minutes', { count: m })}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </label>
+          </div>
         </div>
         </CardHeader>
         <CardContent>
-          <ScrollArea className="h-[600px]">
+          <HeightArea settingKey="channelTreeHeight">
             <div className="space-y-0">
               {tree.map((node) => (
                 <ChannelTreeNode
@@ -602,7 +613,7 @@ export default function Channels() {
                 />
               ))}
             </div>
-          </ScrollArea>
+          </HeightArea>
         </CardContent>
       </Card>
 
