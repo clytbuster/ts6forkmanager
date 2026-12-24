@@ -7,9 +7,9 @@
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Trans, useTranslation } from 'react-i18next';
-import { Link } from 'react-router';
 import { VideoPlayer } from './VideoPlayer';
-import { LiveBadge, LiveThumbnail, liveErrorText, useLiveEndNotice } from '@/components/shared/Live';
+import { LiveBadge, LiveThumbnail, useLiveEndNotice } from '@/components/shared/Live';
+import { LoadError, LoadingSpinner } from '@/components/shared/LoadingSpinner';
 import { useAuthStore } from '@/stores/auth.store';
 import { useSongs } from '@/hooks/use-music-library';
 import {
@@ -28,13 +28,17 @@ import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { settingsApi, type StreamPreset, type StreamQuality } from '@/api/settings.api';
+import { serversApi } from '@/api/servers.api';
+import { useOpenStreamSettings } from '@/hooks/use-servers';
+import type { StreamPreset, StreamQuality } from '@/api/settings.api';
 import type { VideoQueueItem } from '@/api/music.api';
 import type { SongInfo } from '@ts6/common';
 import { fileBasename } from '@/lib/utils';
+import { errorReason } from '@/lib/ts-errors';
+import { toastError } from '@/lib/toast-error';
 
-// Mirrors the server's own preset table, used until the real one arrives (and
-// for anyone who can't read the settings endpoint, which is admin-only).
+// Mirrors the server's own preset table, used until the real one arrives (or
+// if it does not).
 const FALLBACK_PRESETS: StreamPreset[] = [
   { name: '480p', label: '480p', width: 854, height: 480, framerate: 30, bitrate: '1500k' },
   { name: '720p', label: '720p', width: 1280, height: 720, framerate: 60, bitrate: '4000k' },
@@ -54,15 +58,16 @@ interface VideoStreamTabProps {
 export function VideoStreamTab({ botId, botStatus, serverConfigId }: VideoStreamTabProps) {
   const { t } = useTranslation();
   const isAdmin = useAuthStore((s) => s.user?.role === 'admin');
+  const openStreamSettings = useOpenStreamSettings();
   useLiveEndNotice(botId);
   const [sourceUrl, setSourceUrl] = useState('');
 
-  // Starts from whatever an admin configured under Settings -> Streaming, so
+  // Starts from what an admin configured for this connection under Settings -> Streaming, so
   // this form and !stream agree, and stays on the shipped values if that
-  // endpoint isn't readable for this user.
+  // request fails.
   const { data: configured } = useQuery({
-    queryKey: ['stream-defaults'],
-    queryFn: settingsApi.getStreamDefaults,
+    queryKey: ['stream-settings', serverConfigId],
+    queryFn: () => serversApi.getStreamSettings(serverConfigId),
     retry: false,
     staleTime: 5 * 60_000,
   });
@@ -78,7 +83,7 @@ export function VideoStreamTab({ botId, botStatus, serverConfigId }: VideoStream
 
   const { data: videoLibrary } = useSongs(serverConfigId, 'video');
 
-  const { data: streamStatus } = useVideoStreamStatus(botId);
+  const { data: streamStatus, error: statusError } = useVideoStreamStatus(botId);
   const startStream = useStartVideoStream();
   const stopStream = useStopVideoStream();
   const setSource = useSetStreamSource();
@@ -97,9 +102,8 @@ export function VideoStreamTab({ botId, botStatus, serverConfigId }: VideoStream
     startStream.mutate({
       botId,
       source: sourceUrl.trim(),
-      preset: active.preset,
-      framerate: active.framerate,
-      bitrate: active.bitrate.trim(),
+      // Without the connection's values here the backend uses them itself.
+      ...((quality || configured) && { preset: active.preset, framerate: active.framerate, bitrate: active.bitrate.trim() }),
     });
   };
 
@@ -119,7 +123,7 @@ export function VideoStreamTab({ botId, botStatus, serverConfigId }: VideoStream
     if (!sourceUrl.trim()) return;
     queueVideo.mutate(
       { botId, source: sourceUrl.trim(), title: sourceUrl.trim() },
-      { onSuccess: () => setSourceUrl('') },
+      { onSuccess: () => setSourceUrl(''), onError: toastError },
     );
   };
 
@@ -155,7 +159,10 @@ export function VideoStreamTab({ botId, botStatus, serverConfigId }: VideoStream
             </p>
           )}
 
-          {isBotConnected && (
+          {/* Without it nobody knows whether a stream runs: neither offer to start one nor say there is none. */}
+          {isBotConnected && !streamStatus && (statusError ? <LoadError error={statusError} /> : <LoadingSpinner />)}
+
+          {isBotConnected && streamStatus && (
             <>
               <div className="space-y-2">
                 <Label>{t('components.videoStreamTab.sourceUrl')}</Label>
@@ -283,10 +290,10 @@ export function VideoStreamTab({ botId, botStatus, serverConfigId }: VideoStream
               {(startStream.isError || stopStream.isError || setSource.isError) && (
                 <p className="text-sm text-red-500">
                   {[startStream.error, stopStream.error, setSource.error]
-                    .map((e: any) => liveErrorText(e, t) || e?.response?.data?.error || e?.message)
+                    .map((e) => e && errorReason(e, t))
                     .find(Boolean)}
                   {isAdmin && [startStream.error, setSource.error].some((e: any) => e?.response?.data?.code === 'LIVE_VIDEO_DISABLED') && (
-                    <Link to="/settings?tab=streaming" className="ml-2 underline">{t('components.live.openSettings')}</Link>
+                    <button type="button" className="ml-2 underline" onClick={() => openStreamSettings(serverConfigId)}>{t('components.live.openSettings')}</button>
                   )}
                 </p>
               )}
@@ -359,7 +366,7 @@ export function VideoStreamTab({ botId, botStatus, serverConfigId }: VideoStream
       )}
 
       {/* Live Preview */}
-      {isBotConnected && (
+      {isBotConnected && streamStatus && (
         <Card className="card-hero">
           <CardHeader className="pb-3">
             <CardTitle className="text-base">{t('components.videoStreamTab.livePreview')}</CardTitle>

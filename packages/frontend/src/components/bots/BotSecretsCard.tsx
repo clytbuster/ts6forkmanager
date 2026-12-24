@@ -13,8 +13,9 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { ConfirmDialog } from '@/components/shared/ConfirmDialog';
-import { LoadingSpinner } from '@/components/shared/LoadingSpinner';
+import { LoadError, LoadingSpinner } from '@/components/shared/LoadingSpinner';
 import { timeAgo } from '@/lib/utils';
+import { errorReason } from '@/lib/ts-errors';
 
 type Draft = { id?: number; name: string; secret: string; hosts: string; description: string };
 
@@ -28,11 +29,11 @@ export function BotSecretsCard({ configId, sid }: { configId: number; sid: numbe
   const { t } = useTranslation();
   const qc = useQueryClient();
   const key = ['bot-secrets', configId, sid];
-  const { data, isLoading } = useQuery({ queryKey: key, queryFn: () => botSecretsApi.list(configId, sid) });
+  const { data, isLoading, error } = useQuery({ queryKey: key, queryFn: () => botSecretsApi.list(configId, sid) });
   const [draft, setDraft] = useState<Draft | null>(null);
   const [deleting, setDeleting] = useState<BotSecretInfo | null>(null);
 
-  const failed = (err: any) => toast.error(err?.response?.data?.error || t('pages.botList.secrets.saveFailed'));
+  const failed = (err: any) => toast.error(t('pages.botList.secrets.saveFailed'), { description: errorReason(err, t) });
   const save = useMutation({
     mutationFn: (d: Draft) => d.id
       ? botSecretsApi.update(configId, sid, d.id, { ...(d.secret ? { secret: d.secret } : {}), allowedHosts: hostList(d.hosts), description: d.description })
@@ -62,7 +63,7 @@ export function BotSecretsCard({ configId, sid }: { configId: number; sid: numbe
         <p className="text-xs text-muted-foreground">{t('pages.botList.secrets.description', { example: '{{secret.name}}', interpolation: { escapeValue: false } })}</p>
       </CardHeader>
       <CardContent className="space-y-2">
-        {isLoading || !data ? <LoadingSpinner /> : data.length === 0 ? (
+        {error && !data ? <LoadError error={error} /> : isLoading || !data ? <LoadingSpinner /> : data.length === 0 ? (
           <p className="text-xs text-muted-foreground">{t('pages.botList.secrets.empty')}</p>
         ) : (
           <div className="overflow-x-auto">

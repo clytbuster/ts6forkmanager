@@ -9,13 +9,13 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription } from '@/components/ui/dialog';
-import { PageLoader } from '@/components/shared/LoadingSpinner';
+import { LoadError, PageLoader } from '@/components/shared/LoadingSpinner';
 import { EmptyState } from '@/components/shared/EmptyState';
 import { formatUptime, cn } from '@/lib/utils';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import { Server, Play, Square, Users, Clock, Plus, Power, Layers, Check, Trash2, AlertTriangle, DatabaseBackup } from 'lucide-react';
 import { serversApi } from '@/api/servers.api';
-import { tsErrorMessage } from '@/lib/ts-errors';
+import { errorReason } from '@/lib/ts-errors';
 import type { VirtualServerDeleteResult } from '@ts6/common';
 import { useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
@@ -70,7 +70,7 @@ function DeleteCleanupList({ result }: { result: VirtualServerDeleteResult }) {
 export default function VirtualServers() {
   const { t } = useTranslation();
   const { selectedConfigId, selectedSid, setSid } = useServerStore();
-  const { data, isLoading } = useVirtualServers();
+  const { data, isLoading, error } = useVirtualServers();
   const createVirtual = useCreateVirtualServer();
   const qc = useQueryClient();
 
@@ -108,13 +108,14 @@ export default function VirtualServers() {
 
   if (!selectedConfigId) return <EmptyState icon={Server} title={t('pages.noServerSelected')} />;
   if (isLoading) return <PageLoader />;
+  if (error && !data) return <LoadError error={error} />;
 
   const handleStart = async (sid: number) => {
     try {
       await serversApi.startVirtual(selectedConfigId, sid);
       toast.success(t('pages.virtualServers.started'));
       qc.invalidateQueries({ queryKey: ['virtual-servers'] });
-    } catch { toast.error(t('pages.virtualServers.startFailed')); }
+    } catch (err) { toast.error(t('pages.virtualServers.startFailed'), { description: errorReason(err, t) }); }
   };
 
   const handleStop = async (sid: number) => {
@@ -122,7 +123,7 @@ export default function VirtualServers() {
       await serversApi.stopVirtual(selectedConfigId, sid);
       toast.success(t('pages.virtualServers.stopped'));
       qc.invalidateQueries({ queryKey: ['virtual-servers'] });
-    } catch { toast.error(t('pages.virtualServers.stopFailed')); }
+    } catch (err) { toast.error(t('pages.virtualServers.stopFailed'), { description: errorReason(err, t) }); }
   };
 
   const closeDelete = () => {
@@ -143,12 +144,12 @@ export default function VirtualServers() {
       const code = err?.response?.data?.code;
       // Nothing was deleted; the dialog says why and offers to go on without the backup.
       if (code === 'BACKUP_FAILED') { setBackupFailed(err.response.data.details ?? err.response.data.error); return; }
-      toast.error(
-        code === 'SERVER_RUNNING' ? t('pages.virtualServers.deleteRunning')
+      toast.error(t('pages.virtualServers.deleteFailed'), {
+        description: code === 'SERVER_RUNNING' ? t('pages.virtualServers.deleteRunning')
           : code === 'SERVER_NOT_FOUND' ? t('pages.virtualServers.deleteNotFound')
             : code === 2568 ? t('pages.virtualServers.deleteNoPermission')
-              : tsErrorMessage(err, t('pages.virtualServers.deleteFailed'), t),
-      );
+              : errorReason(err, t),
+      });
       if (code === 'SERVER_NOT_FOUND') { setToDelete(null); setTypedName(''); setBackupFailed(null); }
     } finally {
       setDeleting(false);
@@ -171,7 +172,7 @@ export default function VirtualServers() {
         setShowCreate(false);
         setForm({ name: '', maxclients: 32, port: '', autostart: false });
       },
-      onError: (err: any) => toast.error(err?.response?.data?.details || err?.response?.data?.error || t('pages.virtualServers.createFailed')),
+      onError: (err: any) => toast.error(t('pages.virtualServers.createFailed'), { description: errorReason(err, t) }),
     });
   };
 

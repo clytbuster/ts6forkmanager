@@ -14,12 +14,15 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { PageLoader } from '@/components/shared/LoadingSpinner';
+import { LoadError, PageLoader } from '@/components/shared/LoadingSpinner';
 import { EmptyState } from '@/components/shared/EmptyState';
 import { formatDuration, cn } from '@/lib/utils';
+import { errorReason } from '@/lib/ts-errors';
 import { KeyRound, Trash2, Copy, Clock, Plus, Dices } from 'lucide-react';
 import { type ColumnDef } from '@tanstack/react-table';
 import { toast } from 'sonner';
+import { copy } from '@/lib/copy';
+import { toastError } from '@/lib/toast-error';
 
 const DURATION_UNIT_SECONDS: Record<string, number> = { minutes: 60, hours: 3600, days: 86400 };
 
@@ -28,15 +31,15 @@ export default function Tokens() {
   const { selectedConfigId: c, selectedSid: s } = useServerStore();
   const qc = useQueryClient();
 
-  const { data, isLoading } = useQuery({ queryKey: ['tokens', c, s], queryFn: () => tokensApi.list(c!, s!), enabled: !!c && !!s });
-  const deleteToken = useMutation({ mutationFn: (token: string) => tokensApi.delete(c!, s!, token), onSuccess: () => qc.invalidateQueries({ queryKey: ['tokens'] }) });
+  const { data, isLoading, error } = useQuery({ queryKey: ['tokens', c, s], queryFn: () => tokensApi.list(c!, s!), enabled: !!c && !!s });
+  const deleteToken = useMutation({ mutationFn: (token: string) => tokensApi.delete(c!, s!, token), onSuccess: () => qc.invalidateQueries({ queryKey: ['tokens'] }), onError: toastError });
 
-  const { data: tempData, isLoading: loadingTemp } = useQuery({
+  const { data: tempData, isLoading: loadingTemp, error: tempError } = useQuery({
     queryKey: ['temp-passwords', c, s],
     queryFn: () => tempPasswordsApi.list(c!, s!),
     enabled: !!c && !!s,
   });
-  const { data: channelData } = useQuery({
+  const { data: channelData, error: channelsError } = useQuery({
     queryKey: ['channels-for-tokens', c, s],
     queryFn: () => channelsApi.list(c!, s!),
     enabled: !!c && !!s,
@@ -48,12 +51,12 @@ export default function Tokens() {
   const [tokenChannelId, setTokenChannelId] = useState('');
   const [tokenDesc, setTokenDesc] = useState('');
 
-  const { data: serverGroupData } = useQuery({
+  const { data: serverGroupData, error: serverGroupsError } = useQuery({
     queryKey: ['server-groups', c, s],
     queryFn: () => groupsApi.serverGroups(c!, s!),
     enabled: !!c && !!s && showCreateToken,
   });
-  const { data: channelGroupData } = useQuery({
+  const { data: channelGroupData, error: channelGroupsError } = useQuery({
     queryKey: ['channel-groups', c, s],
     queryFn: () => groupsApi.channelGroups(c!, s!),
     enabled: !!c && !!s && showCreateToken,
@@ -66,15 +69,16 @@ export default function Tokens() {
       tokenid2: tokenType === '1' ? Number(tokenChannelId) : 0,
       tokendescription: tokenDesc,
     }),
-    onSuccess: (res: any) => {
+    onSuccess: async (res: any) => {
       const token = Array.isArray(res) ? res[0]?.token : res?.token;
-      if (token) navigator.clipboard.writeText(token);
-      toast.success(token ? t('pages.tokens.createdAndCopied') : t('pages.tokens.created'));
+      // No clipboard on plain http: the token is in the list either way
+      const copied = !!token && !!navigator.clipboard && await navigator.clipboard.writeText(token).then(() => true, () => false);
+      toast.success(copied ? t('pages.tokens.createdAndCopied') : t('pages.tokens.created'));
       qc.invalidateQueries({ queryKey: ['tokens'] });
       setShowCreateToken(false);
       setTokenGroupId(''); setTokenChannelId(''); setTokenDesc('');
     },
-    onError: (err: any) => toast.error(err?.response?.data?.details || err?.response?.data?.error || t('pages.tokens.createFailed')),
+    onError: (err: any) => toast.error(t('pages.tokens.createFailed'), { description: errorReason(err, t) }),
   });
 
   const [showCreate, setShowCreate] = useState(false);
@@ -97,11 +101,12 @@ export default function Tokens() {
       setShowCreate(false);
       setPw(''); setDesc(''); setDurationValue('1'); setDurationUnit('hours'); setTargetCid('0');
     },
-    onError: (err: any) => toast.error(err?.response?.data?.details || err?.response?.data?.error || t('pages.tokens.tempCreateFailed')),
+    onError: (err: any) => toast.error(t('pages.tokens.tempCreateFailed'), { description: errorReason(err, t) }),
   });
   const deleteTemp = useMutation({
     mutationFn: (password: string) => tempPasswordsApi.delete(c!, s!, password),
     onSuccess: () => { toast.success(t('pages.tokens.tempDeleted')); qc.invalidateQueries({ queryKey: ['temp-passwords'] }); },
+    onError: toastError,
   });
 
   const tokens = useMemo(() => (Array.isArray(data) ? data : []), [data]);
@@ -126,7 +131,7 @@ export default function Tokens() {
     { accessorKey: 'token', header: t('pages.tokens.token'), cell: ({ getValue }) => (
       <div className="flex items-center gap-1">
         <span className="font-mono-data text-xs truncate max-w-[200px]">{getValue() as string}</span>
-        <button onClick={() => { navigator.clipboard.writeText(getValue() as string); toast.success(t('common.copied')); }} className="p-1 hover:bg-muted rounded-sm"><Copy className="h-3 w-3 text-muted-foreground" /></button>
+        <button onClick={() => copy(getValue() as string)} className="p-1 hover:bg-muted rounded-sm"><Copy className="h-3 w-3 text-muted-foreground" /></button>
       </div>
     )},
     { accessorKey: 'token_type', header: t('common.type'), cell: ({ getValue }) => <span className="text-xs">{(getValue() as number) === 0 ? t('pages.tokens.serverGroup') : t('pages.tokens.channelGroup')}</span> },
@@ -144,7 +149,7 @@ export default function Tokens() {
     { accessorKey: 'pw_clear', header: t('common.password'), cell: ({ getValue }) => (
       <div className="flex items-center gap-1">
         <span className="font-mono-data text-xs">{getValue() as string}</span>
-        <button onClick={() => { navigator.clipboard.writeText(getValue() as string); toast.success(t('common.copied')); }} className="p-1 hover:bg-muted rounded-sm"><Copy className="h-3 w-3 text-muted-foreground" /></button>
+        <button onClick={() => copy(getValue() as string)} className="p-1 hover:bg-muted rounded-sm"><Copy className="h-3 w-3 text-muted-foreground" /></button>
       </div>
     )},
     { accessorKey: 'desc', header: t('common.description'), cell: ({ getValue }) => <span className="text-xs">{(getValue() as string) || '-'}</span> },
@@ -168,6 +173,7 @@ export default function Tokens() {
 
   if (!c || !s) return <EmptyState icon={KeyRound} title={t('pages.noServerSelected')} />;
   if (isLoading) return <PageLoader />;
+  if (error && !data) return <LoadError error={error} />;
 
   return (
     <div className="space-y-5">
@@ -189,6 +195,8 @@ export default function Tokens() {
         <CardContent>
           {loadingTemp ? (
             <PageLoader />
+          ) : tempError && !tempData ? (
+            <LoadError error={tempError} />
           ) : tempPasswords.length === 0 ? (
             <p className="text-sm text-muted-foreground text-center py-6">{t('pages.tokens.noTempPasswords')}</p>
           ) : (
@@ -216,6 +224,9 @@ export default function Tokens() {
               <Select value={tokenGroupId} onValueChange={setTokenGroupId}>
                 <SelectTrigger className="mt-1"><SelectValue placeholder={t('pages.tokens.chooseGroup')} /></SelectTrigger>
                 <SelectContent>
+                  {tokenType === '0'
+                    ? serverGroupsError && !serverGroupData && <LoadError error={serverGroupsError} />
+                    : channelGroupsError && !channelGroupData && <LoadError error={channelGroupsError} />}
                   {(tokenType === '0' ? serverGroupList : channelGroupList).map((g) => (
                     <SelectItem key={g.id} value={String(g.id)}>
                       <span className="flex items-center gap-1.5">
@@ -233,6 +244,7 @@ export default function Tokens() {
                 <Select value={tokenChannelId} onValueChange={setTokenChannelId}>
                   <SelectTrigger className="mt-1"><SelectValue placeholder={t('pages.clients.chooseChannel')} /></SelectTrigger>
                   <SelectContent>
+                    {channelsError && !channelData && <LoadError error={channelsError} />}
                     {channels.map((ch) => (
                       <SelectItem key={ch.cid} value={String(ch.cid)}>{ch.name}</SelectItem>
                     ))}
@@ -297,6 +309,7 @@ export default function Tokens() {
                 <SelectTrigger className="mt-1"><SelectValue /></SelectTrigger>
                 <SelectContent>
                   <SelectItem value="0">{t('pages.tokens.defaultChannel')}</SelectItem>
+                  {channelsError && !channelData && <LoadError error={channelsError} />}
                   {channels.map((ch) => <SelectItem key={ch.cid} value={String(ch.cid)}>{ch.name}</SelectItem>)}
                 </SelectContent>
               </Select>

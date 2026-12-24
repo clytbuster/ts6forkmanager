@@ -1,13 +1,16 @@
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
+import type { TFunction } from 'i18next';
 import i18n from '@/lib/i18n';
+import { errorReason } from '@/lib/ts-errors';
 import { toast } from 'sonner';
 import { Ban as BanIcon } from 'lucide-react';
 import { BAN_DURATION_DEFAULT, BAN_REASON_MAX_LENGTH, type JournalBanState } from '@ts6/common';
 import { connectionJournalApi } from '@/api/connection-journal.api';
 import { serversApi } from '@/api/servers.api';
 import { serverCapabilities, useServers } from '@/hooks/use-servers';
+import { LoadError } from '@/components/shared/LoadingSpinner';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
@@ -31,10 +34,10 @@ const DURATIONS: Array<{ seconds: number; key: string }> = [
 ];
 
 /** The answer's own words when the backend gave a code, the plain message otherwise. */
-function banErrorMessage(err: any, fallback: string, t: (key: string) => string): string {
-  const code = err?.response?.data?.code as string | undefined;
-  if (code && code.startsWith('ban')) return t(`pages.connectionJournal.ban.errors.${code}`);
-  return err?.response?.data?.details || err?.response?.data?.error || fallback;
+function banErrorMessage(err: any, t: TFunction): string {
+  const code = err?.response?.data?.code;
+  if (typeof code === 'string' && code.startsWith('ban')) return t(`pages.connectionJournal.ban.errors.${code}`);
+  return errorReason(err, t);
 }
 
 /**
@@ -45,7 +48,7 @@ function banErrorMessage(err: any, fallback: string, t: (key: string) => string)
 export function BanDialog({ target, onClose }: { target: BanTarget; onClose: () => void }) {
   const { t } = useTranslation();
   const qc = useQueryClient();
-  const { data: servers } = useServers();
+  const { data: servers, error: serversError } = useServers();
   const connections: Array<{ id: number; name: string }> = (Array.isArray(servers) ? servers : []).filter((s: any) => serverCapabilities(s).hasWebQuery);
 
   const fromTs = !!target.ts && target.ts.virtualServerId !== null && connections.some((c) => c.id === target.ts!.configId);
@@ -58,12 +61,12 @@ export function BanDialog({ target, onClose }: { target: BanTarget; onClose: () 
   const [confirmAdmin, setConfirmAdmin] = useState(false);
 
   const effectiveConfigId = configId ?? connections[0]?.id ?? null;
-  const { data: check, isLoading: checking } = useQuery({
+  const { data: check, isLoading: checking, error: checkError } = useQuery({
     queryKey: ['connection-journal', 'ban-check', target.ip],
     queryFn: () => connectionJournalApi.banCheck(target.ip),
     staleTime: 0,
   });
-  const { data: virtualServers } = useQuery({
+  const { data: virtualServers, error: virtualServersError } = useQuery({
     queryKey: ['virtual-servers', effectiveConfigId],
     queryFn: () => serversApi.listVirtual(effectiveConfigId!),
     enabled: tsOn && effectiveConfigId !== null,
@@ -113,7 +116,7 @@ export function BanDialog({ target, onClose }: { target: BanTarget; onClose: () 
       onClose();
     },
     onError: (err) => {
-      toast.error(banErrorMessage(err, t('pages.connectionJournal.ban.failed'), t as (key: string) => string));
+      toast.error(t('pages.connectionJournal.ban.failed'), { description: banErrorMessage(err, t) });
       // A web ban that went through while the TeamSpeak half failed shows in the lists at once.
       void qc.invalidateQueries({ queryKey: ['connection-journal'] });
     },
@@ -131,6 +134,7 @@ export function BanDialog({ target, onClose }: { target: BanTarget; onClose: () 
 
         <div className="space-y-4" data-testid="ban-dialog">
           {checking && <p className="text-xs text-muted-foreground">{t('common.loading')}</p>}
+          {checkError && !check && <LoadError error={checkError} />}
 
           {refused && (
             <p className="rounded-md border border-destructive/50 bg-destructive/10 px-3 py-2 text-xs text-destructive" data-testid="ban-refused">
@@ -167,6 +171,7 @@ export function BanDialog({ target, onClose }: { target: BanTarget; onClose: () 
                   <span className="block text-xs text-muted-foreground">{t('pages.connectionJournal.ban.ts.hint')}</span>
                 </span>
               </label>
+              {serversError && !servers && <LoadError error={serversError} />}
               {doTs && (
                 <div className="grid grid-cols-2 gap-3">
                   <div>
@@ -186,6 +191,7 @@ export function BanDialog({ target, onClose }: { target: BanTarget; onClose: () 
                         <SelectItem value="all">{t('pages.connectionJournal.ban.ts.allServers')}</SelectItem>
                         {virtualList.map((v) => <SelectItem key={v.id} value={String(v.id)}>{`${v.id} · ${v.name}`}</SelectItem>)}
                         {scope !== 'all' && !virtualList.some((v) => String(v.id) === scope) && <SelectItem value={scope}>{scope}</SelectItem>}
+                        {virtualServersError && !virtualServers && <div className="px-3 py-2"><LoadError error={virtualServersError} /></div>}
                       </SelectContent>
                     </Select>
                   </div>

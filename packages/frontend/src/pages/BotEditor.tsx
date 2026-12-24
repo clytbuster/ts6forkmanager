@@ -6,7 +6,7 @@ import { botsApi } from '@/api/bots.api';
 import { useServers, serverCapabilities } from '@/hooks/use-servers';
 import { SupportQueuePicker } from '@/components/bots/SupportQueuePicker';
 import { APPROVAL_DEFAULT_MINUTES, APPROVAL_MAX_MINUTES, APPROVAL_MIN_MINUTES, APPROVAL_OUTPUTS, EDITABLE_ROLES, DEBOUNCE_MAX_SECONDS, RECORDING_TRIGGER_FIELDS, VARIABLE_TYPES, RETRY_EDITOR_TYPES, RETRY_MAX_ATTEMPTS, SUPPORT_TRIGGER_FIELDS, SWITCH_MAX_CASES, SUBFLOW_DEFAULT_TIMEOUT_SECONDS, SUBFLOW_MAX_TIMEOUT_SECONDS } from '@ts6/common';
-import { PageLoader } from '@/components/shared/LoadingSpinner';
+import { LoadError, PageLoader } from '@/components/shared/LoadingSpinner';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Switch } from '@/components/ui/switch';
@@ -39,6 +39,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/u
 import { ConfirmDialog } from '@/components/shared/ConfirmDialog';
 import { useTranslation } from 'react-i18next';
 import i18n from '@/lib/i18n';
+import { errorReason } from '@/lib/ts-errors';
 import type { TFunction } from 'i18next';
 
 // --- Node type definitions ---
@@ -825,7 +826,7 @@ export default function BotEditor() {
   const { t } = useTranslation();
   const { botId } = useParams();
   const navigate = useNavigate();
-  const { data: bot, isLoading } = useBot(botId ? parseInt(botId) : null);
+  const { data: bot, isLoading, error } = useBot(botId ? parseInt(botId) : null);
   const updateBot = useUpdateBot();
   // What this flow's server connection can do: event and command triggers arrive over SSH, and every
   // action that talks to TeamSpeak goes through WebQuery (voice, HTTP, log, delay, variable and loop nodes do not).
@@ -837,7 +838,7 @@ export default function BotEditor() {
   // Subflows (#41): this one is a subflow; the subflows of its virtual server it may call; the exits and
   // parameters of those its Call nodes name (read from each subflow, shared with useBot's cache).
   const isSubflow = bot?.kind === 'subflow';
-  const { data: allBots } = useBots();
+  const { data: allBots, error: allBotsError } = useBots();
   const subflows = useMemo(() => (Array.isArray(allBots) ? allBots : []).filter((b: any) =>
     b.kind === 'subflow' && b.id !== bot?.id && b.serverConfigId === bot?.serverConfigId && b.virtualServerId === bot?.virtualServerId), [allBots, bot]);
   const calledIds = useMemo(() => [...new Set(nodes.filter((n) => n.type === 'subflow_call').map((n) => Number(n.config?.subflowId)).filter((id) => id > 0))], [nodes]);
@@ -967,7 +968,7 @@ export default function BotEditor() {
         if (code === 'CONFIRM_DELETES') return setConfirmDeletesOpen(true);
         if (code === 'SUBFLOW_CYCLE') return void toast.error(t('pages.botEditor.subflow.cycle'));
         if (code === 'SUBFLOW_NOT_FOUND') return void toast.error(t('pages.botEditor.subflow.notFound'));
-        toast.error(secretErrorMessage(t, err) ?? t('pages.botEditor.flowSaveFailed'));
+        toast.error(t('pages.botEditor.flowSaveFailed'), { description: secretErrorMessage(t, err) ?? errorReason(err, t) });
       },
     });
   };
@@ -1232,6 +1233,7 @@ export default function BotEditor() {
   }, [nodes, exitsKey]);
 
   if (isLoading) return <PageLoader />;
+  if (error && !bot) return <LoadError error={error} />;
 
   return (
     <div className="flex flex-col h-[calc(100vh-8rem)]">
@@ -2682,6 +2684,7 @@ export default function BotEditor() {
                     const setCfg = (key: string, value: unknown) => setNodes((prev) => prev.map((n) => n.id === selectedNode ? { ...n, config: { ...n.config, [key]: value } } : n));
                     const chosen = Number(cfg.subflowId) || 0;
                     const params = subflowParams.get(chosen) ?? [];
+                    const chosenFlow = calledFlows[calledIds.indexOf(chosen)];
                     const values: Record<string, string> = cfg.params && typeof cfg.params === 'object' ? cfg.params : {};
                     // Another subflow: the old one's exits are gone, and so are the connections leaving them.
                     const choose = (v: string) => {
@@ -2699,8 +2702,10 @@ export default function BotEditor() {
                               {subflows.map((sf: any) => <SelectItem key={sf.id} value={String(sf.id)}>{sf.name} · v{sf.version ?? 1}</SelectItem>)}
                             </SelectContent>
                           </Select>
-                          {subflows.length === 0 && <p className="text-[9px] text-muted-foreground mt-1">{t('pages.botEditor.config.subflow.noneYet')}</p>}
+                          {allBotsError && !allBots ? <LoadError error={allBotsError} />
+                            : subflows.length === 0 && <p className="text-[9px] text-muted-foreground mt-1">{t('pages.botEditor.config.subflow.noneYet')}</p>}
                         </div>
+                        {chosenFlow?.error && !chosenFlow.data && <LoadError error={chosenFlow.error} />}
                         {params.map((p) => (
                           <div key={p.name}>
                             <Label className="text-[10px] text-muted-foreground">{p.name} <span className="opacity-60">({t(`components.variableTypes.${p.type || 'text'}`)})</span></Label>

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import i18n from '@/lib/i18n';
+import { errorReason } from '@/lib/ts-errors';
 import { toast } from 'sonner';
 import { Trash2 } from 'lucide-react';
 import { changeLogApi } from '@/api/change-log.api';
@@ -17,7 +18,7 @@ import { Switch } from '@/components/ui/switch';
 export function ChangeLogSettings() {
   const { t } = useTranslation();
   const qc = useQueryClient();
-  const { data, isLoading, isError } = useQuery({ queryKey: ['change-log', 'settings'], queryFn: changeLogApi.getSettings });
+  const { data, isLoading, isError, error } = useQuery({ queryKey: ['change-log', 'settings'], queryFn: changeLogApi.getSettings });
 
   const [enabled, setEnabled] = useState(true);
   const [recordIp, setRecordIp] = useState(true);
@@ -54,7 +55,7 @@ export function ChangeLogSettings() {
       void invalidate();
       toast.success(t('pages.changeLog.settings.saved'));
     },
-    onError: () => toast.error(t('pages.changeLog.settings.saveFailed')),
+    onError: (err) => toast.error(t('pages.changeLog.settings.saveFailed'), { description: errorReason(err, t) }),
   });
 
   const clear = useMutation({
@@ -64,11 +65,11 @@ export function ChangeLogSettings() {
       setConfirmClear(false);
       toast.success(t('pages.changeLog.settings.cleared', { count: deletedCount }));
     },
-    onError: () => toast.error(t('pages.changeLog.settings.clearFailed')),
+    onError: (err) => toast.error(t('pages.changeLog.settings.clearFailed'), { description: errorReason(err, t) }),
   });
 
   if (isLoading) return <PageLoader />;
-  if (isError || !data) return <p className="text-sm text-destructive">{t('pages.changeLog.loadFailed')}</p>;
+  if (isError || !data) return <p className="text-sm text-destructive">{t('pages.changeLog.loadFailed')} {errorReason(error, t)}</p>;
 
   const toggle = (id: string, label: string, hint: string, checked: boolean, onChange: (v: boolean) => void) => (
     <div className="flex items-center justify-between gap-4">

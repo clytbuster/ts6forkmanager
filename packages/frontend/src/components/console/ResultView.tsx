@@ -1,10 +1,11 @@
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Copy, Eye, EyeOff, X } from 'lucide-react';
-import { toast } from 'sonner';
 import { isSecretKey, type ConsoleExecuteResponse } from '@ts6/common';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { LoadError } from '@/components/shared/LoadingSpinner';
+import { copy } from '@/lib/copy';
 import i18n from '@/lib/i18n';
 import { cn, formatBytes } from '@/lib/utils';
 import { groupRecords, hasSecret, toJson, toRawText } from '@/lib/console/format';
@@ -25,17 +26,11 @@ export interface SelectedCell {
   record: Record<string, string>;
 }
 
-/** The browser only offers the clipboard on https and on localhost; elsewhere `navigator.clipboard` does not exist. */
-export function copy(text: string) {
-  const failed = () => toast.error(i18n.t('pages.console.result.copyFailed'));
-  if (!navigator.clipboard) return failed();
-  navigator.clipboard.writeText(text).then(() => toast.success(i18n.t('common.copied')), failed);
-}
-
 function EntityNames({ meaning, configId, sid }: { meaning: Extract<ValueMeaning, { kind: 'entity' }>; configId: number | null; sid: number }) {
   const { t } = useTranslation();
   const list = useEntityList(meaning.entity, configId, sid, true);
   if (list.isLoading) return <span className="text-muted-foreground">{t('common.loading')}</span>;
+  if (list.error && !list.data) return <LoadError error={list.error} />;
   const names = new Map((list.data ?? []).map((item) => [item.id, item.name]));
   return (
     <ul className="space-y-0.5">

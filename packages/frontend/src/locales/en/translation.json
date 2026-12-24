@@ -17,6 +17,7 @@
     "next": "Next",
     "search": "Search",
     "loading": "Loading...",
+    "loadFailed": "Could not be loaded:",
     "refresh": "Refresh",
     "actions": "Actions",
     "name": "Name",
@@ -358,6 +359,7 @@
       "deleted": "Message deleted",
       "sent": "Message sent",
       "sendFailed": "Failed to send message",
+      "markReadFailed": "The message could not be marked as read",
       "message": "Message",
       "noContent": "No content",
       "loadFailed": "The message could not be loaded (it may have been deleted in the meantime)",
@@ -370,7 +372,6 @@
     },
     "setup": {
       "passwordMismatch": "Passwords do not match",
-      "setupFailed": "Setup failed",
       "title": "Initial Setup",
       "subtitle": "Create your administrator account",
       "intro": "This is the first time setup. Create an admin account to get started.",
@@ -753,7 +754,6 @@
         "noDataYet": "No measurements yet",
         "noDataYetHint": "The backend stores one data point every {{interval}} while the connection is reachable. The chart appears as soon as the first one is saved.",
         "loadFailed": "Could not load the history",
-        "loadFailedHint": "Check that the connection is enabled and the backend is running.",
         "settings": {
           "title": "Recording",
           "description": "How often user count, bandwidth and ping are recorded and how long they are kept. Applies to every connection that has recording turned on (Settings → Connections).",
@@ -1059,6 +1059,7 @@
     "connectionJournal": {
       "title": "Connection Journal",
       "subtitle": "Who signed in to this web interface and who joined a TeamSpeak server, from which address, and whether it worked. Visible to admins only; the settings tab says how long it is kept.",
+      "serverScope": "TeamSpeak entries of {{name}} only. Sign-ins to this web interface belong to no server and always show.",
       "source": {
         "web": "Web",
         "ts": "TeamSpeak"
@@ -1207,8 +1208,6 @@
         "anySource": "Any source",
         "country": "Country",
         "anyCountry": "Any country",
-        "server": "Server",
-        "anyServer": "Any server",
         "onlineNow": "Online now",
         "removeAddress": "Remove the address filter",
         "reset": "Reset filters"
@@ -1286,8 +1285,17 @@
         "saved": "Journal settings saved",
         "saveFailed": "Failed to save the journal settings",
         "watchedTitle": "TeamSpeak servers watched",
-        "watchedDescription": "Each connection with \"record who joins\" switched on (Settings → Connections). With an SSH login the app listens to live events and misses nothing; without one it asks the server every 15 seconds and does not see a visit shorter than that, nor why a client left.",
-        "watchedNone": "No TeamSpeak server is watched right now: recording is off, or no connection has it switched on.",
+        "watchedDescription": "Switches the recording of joins on or off. The switch belongs to the connection, so it applies to all its virtual servers; it is the same one as under Settings → Connections. With an SSH login the app listens to live events and misses nothing; without one it asks the server every 15 seconds and does not see a visit shorter than that, nor why a client left.",
+        "journalOff": "The journal is switched off above, so nothing is recorded whatever the switches here say.",
+        "allOn": "Record on all",
+        "allOff": "Record on none",
+        "recordOn": "Record who joins {{name}}",
+        "connectionDisabled": "This connection is disabled, so it is not watched.",
+        "recordingOn": "Joins are recorded: {{names}}",
+        "recordingOff": "Joins are no longer recorded: {{names}}",
+        "turnOffTitle": "Stop recording who joins?",
+        "turnOffDescription": "Nobody who joins is recorded any more on: {{names}}. Raid protection there stops working too, because it relies on these entries. What is stored stays.",
+        "turnOff": "Stop recording",
         "mode": {
           "events": "live events",
           "polling": "every 15 seconds",
@@ -1308,8 +1316,8 @@
         "openSessions_other": "{{count}} clients there now",
         "stored_one": "{{count}} entry is stored.",
         "stored_other": "{{count}} entries are stored.",
-        "clearDescription_one": "This deletes the {{count}} stored entry for good.",
-        "clearDescription_other": "This deletes all {{count}} stored entries for good.",
+        "clearDescription_one": "This deletes the {{count}} stored entry for good, whichever server is chosen above.",
+        "clearDescription_other": "This deletes all {{count}} stored entries for good: of every server and all sign-ins to this web interface, whichever server is chosen above.",
         "cleared_one": "{{count}} entry deleted",
         "cleared_other": "{{count}} entries deleted"
       },
@@ -1465,8 +1473,7 @@
       },
       "errors": {
         "rateLimited": "Too many commands in a short time - TeamSpeak would block this app's address. Try again in {{seconds}} s.",
-        "noConnection": "This server has no active WebQuery connection.",
-        "generic": "The command could not be sent."
+        "noConnection": "This server has no active WebQuery connection."
       },
       "parse": {
         "empty": "Nothing to run.",
@@ -1680,7 +1687,6 @@
       "scope": "Server groups, channel groups, channels and their permissions are compared, each by id: a group deleted and created again shows up as removed and new. Server settings, client permissions and memberships are not compared.",
       "compare": "Compare",
       "comparing": "Comparing...",
-      "failed": "The comparison failed",
       "countLine": "{{added}} new, {{removed}} removed, {{changed}} changed, {{unchanged}} same",
       "noDifferences": "No differences: groups, channels and permissions are the same on both sides.",
       "searchPlaceholder": "Search name, id or permission",
@@ -1695,7 +1701,6 @@
         "title": "Set back to the snapshot",
         "resultTitle": "Result",
         "description": "The ticked permissions and fields are set to their value in the snapshot, under the manager identity's rights; a permission the snapshot did not have is removed. Nothing else is changed.",
-        "failed": "Setting back failed",
         "remove": "remove",
         "running": "Setting back...",
         "confirm": "Set back",
@@ -2039,7 +2044,6 @@
         "anyGroup": "Any group except the default",
         "run": "Search",
         "clear": "Back to the list",
-        "failed": "The search failed",
         "hints": {
           "name": "Text without % matches anywhere in the nickname. TeamSpeak returns at most 50 matches; the filter field below searches everything that is already loaded.",
           "uid": "Text without % matches anywhere in the unique ID. TeamSpeak returns at most 50 matches.",
@@ -2073,9 +2077,7 @@
         "banRule": "Ban rule #{{id}}",
         "banUntil": "until {{date}}",
         "banName": "Name",
-        "unavailable": "Not available (TeamSpeak refused access).",
-        "uidCopied": "Unique ID copied",
-        "copyFailed": "Could not copy"
+        "unavailable": "Not available (TeamSpeak refused access)."
       },
       "ban": {
         "banBy": "Create a ban rule for each",
@@ -2449,7 +2451,6 @@
           "title": "Connection diagnosis: {{name}}",
           "description": "Checks each way from the manager to the server on its own.",
           "running": "Checking …",
-          "failedToRun": "The diagnosis could not be run.",
           "again": "Test again",
           "copy": "Copy report",
           "copyManually": "The browser allows copying over HTTPS only. Select the report here and copy it:",
@@ -2702,6 +2703,7 @@
         "cookiesNotChecked": "Cookies active ({{size}}) — not yet checked",
         "checking": "Checking...",
         "recheck": "Recheck",
+        "checkFailed": "The cookies could not be checked:",
         "uploading": "Uploading...",
         "uploadCookiesFile": "Upload cookies.txt",
         "pasteCookies": "Paste cookies",
@@ -2747,7 +2749,13 @@
         "restoreShippedValues": "Restore shipped values",
         "unsavedChanges": "Unsaved changes",
         "streamDefaultsSaved": "Stream defaults saved",
-        "streamDefaultsSaveFailed": "Failed to save stream defaults"
+        "streamDefaultsSaveFailed": "Failed to save stream defaults",
+        "appliesTo": "For the music bots of this connection: {{names}}. Pick another one, or all servers, at the top of the page.",
+        "appliesToAll": "For the music bots of every connection: {{names}}. A field they do not agree on says \"differs\". Saving only sets what you changed here.",
+        "differs": "differs",
+        "loadFailed": "The stream defaults could not be loaded.",
+        "saveAllTitle": "Save on every connection?",
+        "saveAllDescription": "These settings get the same value on: {{names}}. Everything else stays as it is on each connection."
       },
       "network": {
         "title": "Visitor address",
@@ -2861,6 +2869,8 @@
         "checkingForUpdates": "Checking for updates...",
         "updateAvailable": "Update available",
         "allUpToDate": "All up to date",
+        "upToDateSidecarUnknown": "Backend and frontend are up to date; the sidecar's version could not be read",
+        "lastCheckFailed": "The last check did not work:",
         "checkFailed": "Failed to check for updates",
         "comparisonHintPrefix": "Compares this deployment against GitHub's",
         "comparisonHintSuffix": "branch. Notify-only — nothing here runs an update automatically.",
@@ -2903,7 +2913,6 @@
       "deleteSelected": "Delete selected",
       "unavailableTitle": "Icon Browser Unavailable",
       "unavailableSsh": "Reading the icon pool requires SSH access, because the TeamSpeak WebQuery HTTP API does not support file transfer commands. Please configure SSH credentials (username & password) in the server settings.",
-      "loadFailed": "Failed to load the icon pool.",
       "noMatching": "No matching icons",
       "noIcons": "No icons uploaded",
       "noMatchingDescription": "No icon in this pool matches your search.",
@@ -2948,7 +2957,6 @@
       "unavailableTitle": "File Browser Unavailable",
       "unavailableSsh": "File browsing requires SSH access because the TeamSpeak WebQuery HTTP API does not support file transfer commands. Please configure SSH credentials (username & password) in the server settings.",
       "sshConnectFailed": "Could not connect to TeamSpeak server via SSH. Please check the SSH credentials and port in server settings.",
-      "loadFailed": "Failed to load files. Ensure SSH credentials are configured in server settings.",
       "ts3ErrorCode": "TS3 error code: {{code}}",
       "colName": "Name",
       "colSize": "Size",
@@ -2957,10 +2965,12 @@
       "emptyDirectoryDescription": "No files in this directory.",
       "banner": {
         "make": "Make channel banner",
+        "remove": "Remove channel banner",
         "badge": "Channel banner",
         "badgeFolder": "Contains the banner",
         "done": "{{name}} is now the channel's banner",
         "cleared": "The channel's banner was removed.",
+        "noLonger": "This file is no longer the channel's banner, so nothing was changed.",
         "clearFailed": "The channel's banner could not be removed and now points at a missing file. Clear it in the channel's settings.",
         "removeWarning": "This removes the channel's banner: the channel will have none afterwards.",
         "replaceTitle": "Replace the channel's banner?",
@@ -3045,8 +3055,8 @@
       },
       "errors": {
         "network": "The server could not be reached, or the connection dropped during the transfer.",
-        "exists": "A file with this name already exists.",
-        "notFound": "The file no longer exists.",
+        "exists": "A file or folder with this name already exists.",
+        "notFound": "The file or folder no longer exists.",
         "nonAscii": "The TeamSpeak server refused this file name. Some TS6 servers on Linux cannot store names with umlauts or other non-ASCII characters - rename the file and try again.",
         "io": "The TeamSpeak server could not write the file (file input/output error). Check the free space and the file permissions on the server.",
         "invalidPath": "The TeamSpeak server rejected the path (for example because the folder does not exist, or because TeamSpeak 6 does not allow the name).",
@@ -3057,7 +3067,17 @@
         "folderFailed": "The folder could not be created.",
         "folderTooLarge": "This folder can't be downloaded as one ZIP: it holds too many files and folders, is nested too deeply, or is larger than 4 GiB. Download parts of it instead.",
         "proxyTooLarge": "The upload was rejected by a reverse proxy in front of the app (HTTP 413). Raise its request size limit (nginx: client_max_body_size).",
-        "generic": "The transfer failed."
+        "channelGone": "The channel no longer exists.",
+        "folderGone": "The parent folder no longer exists.",
+        "folderNotCreated": "The TeamSpeak server reported success but did not create the folder.",
+        "targetExists": "The target channel already has a file or folder with this name.",
+        "targetChannelGone": "The target channel no longer exists.",
+        "targetFolderGone": "The target channel has no folder {{folder}}. Create it there first.",
+        "noPermission": "This server connection's query login lacks the required permission on the TeamSpeak server, or its value is too low: {{permission}}",
+        "queryTimeout": "The TeamSpeak server did not answer in time. Reload the page and check whether the action was carried out anyway.",
+        "queryLost": "The SSH connection to the TeamSpeak server was lost before it answered. Reload the page and check whether the action was carried out anyway.",
+        "internal": "An unexpected error occurred in the backend. The exact cause is in the backend's log.",
+        "noReason": "The server answered with HTTP {{status}} without giving a reason."
       },
       "conflict": {
         "title": "File already exists",
@@ -3773,7 +3793,6 @@
       "wrongExportTypeChannel": "This is a channel group export - import it on the Channel Groups page instead",
       "notValidServerExport": "Not a valid server group export file",
       "emptyExportFile": "The file contains no groups to import",
-      "createFailedFallback": "failed to create",
       "importFailedNoGroups": "no groups could be created",
       "importFailed": "Import failed - {{reason}}",
       "importSummary": "Imported {{imported}} of {{total}} group(s), {{permCount}} permission(s)",
@@ -3830,7 +3849,6 @@
       "wrongExportTypeServer": "This is a server group export - import it on the Server Groups page instead",
       "notValidChannelExport": "Not a valid channel group export file",
       "emptyExportFile": "The file contains no groups to import",
-      "createFailedFallback": "failed to create",
       "importFailedNoGroups": "no groups could be created",
       "importFailed": "Import failed - {{reason}}",
       "importSummary": "Imported {{imported}} of {{total}} group(s), {{permCount}} permission(s)",
@@ -4847,7 +4865,6 @@
           "group-not-found": "This server group does not exist (any more).",
           "destination-not-found": "This channel does not exist (any more).",
           "network": "The manager could not be reached.",
-          "tsUnreachable": "The TeamSpeak server could not be reached.",
           "generic": "The check failed."
         },
         "seconds_one": "{{count}} second",
@@ -5039,6 +5056,8 @@
       "tabRadio": "Radio",
       "tabPermissions": "Permissions",
       "shared": {
+        "noneHereTitle": "No music bots on this server",
+        "noneHereDescription": "There are music bots on other servers: choose \"All servers\" in the server selector to see them.",
         "serverPlaceholder": "Server...",
         "playOn": "Play on:",
         "noRunningBots": "No running bots",
@@ -5106,8 +5125,7 @@
         "bbcodeUrlLabel": "BBCode URL (for channel description)",
         "jsonUrlLabel": "JSON URL (for websites/integrations)",
         "tokenLabel": "Token",
-        "copy": "Copy",
-        "copied": "Copied!"
+        "copy": "Copy"
       },
       "playSongDialog": {
         "title": "Play Music",
@@ -5164,6 +5182,7 @@
         "botCreated": "Music bot created",
         "createFailed": "Failed to create bot",
         "botUpdated": "Bot updated",
+        "avatarFailed": "The avatar could not be changed",
         "updateFailed": "Failed to update bot",
         "editBotTitle": "Edit Music Bot",
         "newBotTitle": "New Music Bot",
@@ -5652,8 +5671,8 @@
       "thumbnailAlt": "Preview of the live stream",
       "replayHint": "Starts the channel again - it has to be live right now",
       "errors": {
-        "disabled": "Live streams are switched off. An admin can allow them under Settings → Streaming.",
-        "videoDisabled": "Live streams as video are switched off. An admin can allow them under Settings → Streaming.",
+        "disabled": "Live streams are switched off. An admin can allow them for this server connection under Settings → Streaming.",
+        "videoDisabled": "Live streams as video are switched off. An admin can allow them for this server connection under Settings → Streaming.",
         "offline": "The channel is not live right now."
       },
       "ended": {
@@ -6400,7 +6419,6 @@
       "hint": "Channel permissions set on the channel itself. An empty field is not set; emptying a field that was set removes the permission.",
       "notSet": "not set",
       "wholeNumbers": "Only whole numbers from -2147483647 to 2147483647 are allowed.",
-      "loadFailed": "The channel's permissions could not be loaded.",
       "saveFailed": "The other changes were saved, but these permissions could not be set: {{list}}",
       "createdButFailed": "Channel created, but these permissions could not be set: {{list}}",
       "cidUnknown": "the new channel's ID could not be found",
@@ -6439,7 +6457,6 @@
       "iconRemove": "Remove icon",
       "iconHint": "Saved as the channel permission i_icon_id, so it also shows up under Permissions.",
       "iconSaveFailed": "The channel settings were saved, but the icon could not be changed: {{reason}}",
-      "iconChangeFailed": "The icon could not be changed",
       "topic": "Topic",
       "leaveEmptyToKeep": "Leave empty to keep current",
       "codec": "Codec",
@@ -7358,19 +7375,49 @@
   },
   "errors": {
     "protectedTarget": "In a protected server group - only an admin may do this: {{names}}",
+    "reason": {
+      "timeout": "The manager did not answer in time. It may still be working on it - reload the page and check whether the action was carried out anyway.",
+      "tsRefused": "TeamSpeak refused it: {{message}} (error {{code}})",
+      "connectionUnavailable": "The query connection to this server is not active: the server connection is disabled, or it has no WebQuery API key.",
+      "roleForbidden": "Your role in this app does not allow this.",
+      "entryGone": "This entry no longer exists. Reload the page.",
+      "entryExists": "An entry with these values already exists.",
+      "systemError": "The manager's operating system reported an error: {{detail}}",
+      "botNotConnected": "The bot is not connected to the TeamSpeak server. Start it first.",
+      "noVideoStream": "The bot has no video stream running.",
+      "videoStreamActive": "The bot is already streaming a video.",
+      "videoStreamBusy": "The music bot \"{{detail}}\" is already streaming a video. Only one video stream can run at a time, so stop that one first.",
+      "videoStreamBusyElsewhere": "A music bot on another server is already streaming a video. Only one video stream can run at a time.",
+      "videoStreamStopped": "The stream was stopped while the video was still loading.",
+      "sourceIsLive": "This is a live stream. It can be played, but not saved to the library.",
+      "sourceAgeRestricted": "This video is age-restricted. An admin can add a signed-in cookie file under Settings → YouTube. (yt-dlp: {{detail}})",
+      "sourceLoginRequired": "This video needs a signed-in account (private, or for subscribers or members only). An admin can add a cookie file under Settings → YouTube. (yt-dlp: {{detail}})",
+      "sourceBotCheck": "YouTube takes this server for a bot and wants a sign-in. An admin can add a signed-in cookie file under Settings → YouTube. (yt-dlp: {{detail}})",
+      "sourceNotFound": "This channel or video does not exist. (yt-dlp: {{detail}})",
+      "sourceFailed": "yt-dlp could not load this: {{detail}}",
+      "ytDlpMissing": "yt-dlp could not be started: {{detail}}",
+      "cookieFileInvalid": "This is not a cookies.txt file in Netscape format. Export it again with the browser extension.",
+      "githubUnreachable": "The manager could not reach GitHub ({{detail}}).",
+      "githubTokenRejected": "GitHub rejected the saved token. It may have expired or been revoked.",
+      "githubRateLimit": "GitHub's hourly request limit for this server's address is used up. A token under Settings → Update Status raises it, or try again later.",
+      "githubFailed": "GitHub did not deliver the versions ({{detail}}).",
+      "songFileGone": "The file of this song no longer exists on the server."
+    },
     "ts": {
-      "groupNameExists": "A group with this name already exists",
+      "nothingChanged": "TeamSpeak changed nothing: the entry no longer exists there, or it already was that way",
+      "duplicateEntry": "TeamSpeak already has an entry with this name or password",
       "invalidGroup": "Invalid group - it may have been deleted",
-      "permAlreadySet": "That permission is already set on this group",
-      "unknownPermission": "This server does not recognize one of the permissions in the file",
-      "cannotModifyDefaultGroup": "Cannot modify permissions on a default/template group",
-      "invalidPermValueSize": "Invalid permission value size in the file",
-      "invalidPermValue": "Invalid permission value in the file",
-      "insufficientModifyPower": "Insufficient permission modify power for one of the imported values",
+      "permAlreadySet": "TeamSpeak already has this entry (duplicate entry)",
+      "unknownPermission": "This server does not know one of these permissions",
+      "cannotModifyDefaultGroup": "TeamSpeak does not allow this for a default or template group",
+      "invalidPermValueSize": "Invalid permission value size",
+      "invalidPermValue": "Invalid permission value",
+      "insufficientModifyPower": "The query login's permission modify power is too low for one of these permissions (i_permission_modify_power)",
       "channelIconChannelPower": "This channel requires more channel permission modify power than your account has (i_channel_needed_permission_modify_power).",
       "channelIconMissingPermission": "You are not allowed to change this channel's icon (insufficient client permissions, failed on {{permission}}).",
       "channelIconNoRights": "You are not allowed to change this channel's icon (insufficient client permissions).",
-      "channelIconModifyPower": "Your permission modify power is too low to change icons: this server requires more for i_icon_id than your account has (i_permission_modify_power against i_needed_modify_power_icon_id)."
+      "channelIconModifyPower": "Your permission modify power is too low to change icons: this server requires more for i_icon_id than your account has (i_permission_modify_power against i_needed_modify_power_icon_id).",
+      "addressBlocked": "TeamSpeak refuses every query from this manager's address at the moment. Either the address is banned, or the flood protection stepped in after too many queries in a short time - that block lifts by itself. (TeamSpeak: {{detail}})"
     }
   }
 }

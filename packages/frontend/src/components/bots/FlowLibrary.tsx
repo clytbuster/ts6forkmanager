@@ -7,6 +7,8 @@ import { flowLibraryApi, type LibraryTemplate } from '@/api/bots.api';
 import { useAuthStore } from '@/stores/auth.store';
 import { Button } from '@/components/ui/button';
 import { ConfirmDialog } from '@/components/shared/ConfirmDialog';
+import { LoadError } from '@/components/shared/LoadingSpinner';
+import { errorReason } from '@/lib/ts-errors';
 
 /**
  * "My templates" in the template dialog (#556): the instance's library. Deploying (admin, like an import) hands the
@@ -19,9 +21,9 @@ export function FlowLibraryTab({ onDeploy }: { onDeploy: (file: string, name: st
   const isAdmin = me?.role === 'admin';
   const fileInput = useRef<HTMLInputElement>(null);
   const [toDelete, setToDelete] = useState<LibraryTemplate | null>(null);
-  const { data: entries, isLoading } = useQuery({ queryKey: ['flow-library'], queryFn: flowLibraryApi.list });
+  const { data: entries, isLoading, error } = useQuery({ queryKey: ['flow-library'], queryFn: flowLibraryApi.list });
   const refresh = () => qc.invalidateQueries({ queryKey: ['flow-library'] });
-  const failed = (fallback: string) => (err: any) => toast.error([err?.response?.data?.error ?? t(fallback), ...(err?.response?.data?.details ?? [])].join('\n'));
+  const failed = (title: string) => (err: any) => toast.error(t(title), { description: errorReason(err, t) });
 
   const takeFile = useMutation({
     mutationFn: async (file: File) => flowLibraryApi.saveFile(await file.text()),
@@ -58,6 +60,7 @@ export function FlowLibraryTab({ onDeploy }: { onDeploy: (file: string, name: st
         </>}
       </div>
       {isLoading && <p className="text-xs text-muted-foreground">{t('common.loading')}</p>}
+      {error && !entries && <LoadError error={error} />}
       {entries?.length === 0 && <p className="text-xs text-muted-foreground/70">{t('components.flowLibrary.empty')}</p>}
       <ul className="space-y-2">
         {entries?.map((e) => (

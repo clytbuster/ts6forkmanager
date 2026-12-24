@@ -4,7 +4,7 @@ import { musicRequestsApi } from '@/api/music-requests.api';
 import { useAddressTarget, revealSearchTarget } from '@/lib/search-target';
 import { musicBotsApi } from '@/api/music.api';
 import {
-  useMusicBots, useCreateMusicBot, useDuplicateMusicBot, useUpdateMusicBot, useDeleteMusicBot,
+  useMusicBots, useMusicBotsInScope, useNewBotTarget, useCreateMusicBot, useDuplicateMusicBot, useUpdateMusicBot, useDeleteMusicBot,
   useStartMusicBot, useStopMusicBot, useMusicBotState,
   usePlaySong, usePlayUrl, usePausePlayback, useResumePlayback, useStopPlayback,
   useSkipTrack, usePreviousTrack, useSeek, useSetVolume,
@@ -17,9 +17,9 @@ import {
 import { useSongs, useUploadSong, useDeleteSong, useYouTubeSearch, useYouTubeDownload, useYouTubeInfo, useYouTubeDownloadBatch, useScanMusicLibrary } from '@/hooks/use-music-library';
 import { useRadioStations, useCreateRadioStation, useDeleteRadioStation, usePlayRadio, useRadioLibrary, useSaveLibraryStation, useDeleteLibraryStation, useSetRadioPresetHidden } from '@/hooks/use-radio-stations';
 import { usePlaylists, usePlaylist, useCreatePlaylist, useDeletePlaylist, useAddSongToPlaylist, useRemoveSongFromPlaylist } from '@/hooks/use-playlists';
-import { useServers, serverCapabilities } from '@/hooks/use-servers';
+import { useAllServers, useServers, serverCapabilities } from '@/hooks/use-servers';
 import { useServerStore } from '@/stores/server.store';
-import { PageLoader } from '@/components/shared/LoadingSpinner';
+import { LoadError, PageLoader } from '@/components/shared/LoadingSpinner';
 import { EmptyState } from '@/components/shared/EmptyState';
 import { LiveBadge, LiveThumbnail, useLiveEndNotice, useLiveErrorToast } from '@/components/shared/Live';
 import { ConfirmDialog } from '@/components/shared/ConfirmDialog';
@@ -47,11 +47,13 @@ import {
 import { MusicTemplatesDialog, SaveMusicTemplateDialog } from '@/components/bots/MusicBotTemplates';
 import { VideoStreamTab } from '@/components/video/VideoStreamTab';
 import { toast } from 'sonner';
+import { copy } from '@/lib/copy';
+import { toastError } from '@/lib/toast-error';
 import { BotConnectionNotice, botFailureKindText } from '@/components/bots/BotConnectionNotice';
 import { BotIdentityPanel, IdentityImportInput, isInvalidIdentityError } from '@/components/bots/BotIdentity';
 import { formatBytes, fileBasename } from '@/lib/utils';
 import { ownPowerFor } from '@/lib/bot-denied';
-import { settingsApi } from '@/api/settings.api';
+import { errorReason } from '@/lib/ts-errors';
 import { RESTRICTABLE_COMMANDS, OPEN_BY_DEFAULT_COMMANDS, CLIENT_PLATFORMS, MUSIC_UPLOAD_MAX_MB } from '@ts6/common';
 import type { MusicBotSummary, PlaybackState, SongInfo, PlaylistSummary, PlaylistDetail, YouTubeSearchResult, RadioStationInfo, RadioLibraryEntry, BotCommandPermissionInfo, ClientPlatform } from '@ts6/common';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -102,9 +104,9 @@ function BotPlayerCard({ bot, onEdit, onDuplicate, onSaveTemplate, onDelete, onP
   const { t } = useTranslation();
   const startBot = useStartMusicBot();
   const stopBot = useStopMusicBot();
-  const { data: state } = useMusicBotState(
+  const { data: state, error: stateError } = useMusicBotState(
     bot.status !== 'stopped' ? bot.id : null,
-  ) as { data: PlaybackState | undefined };
+  ) as { data: PlaybackState | undefined; error: Error | null };
 
   const pausePlayback = usePausePlayback();
   const resumePlayback = useResumePlayback();
@@ -154,8 +156,8 @@ function BotPlayerCard({ bot, onEdit, onDuplicate, onSaveTemplate, onDelete, onP
           <div className="flex shrink-0 items-center gap-1">
             <Button variant="ghost" size="icon" className="h-7 w-7" title={t('pages.musicBots.botPlayerCard.playerWidget')}
               onClick={() => {
-                musicBotsApi.playerWidgetToken(bot.id).then(setWidgetData);
                 setShowWidget(true);
+                musicBotsApi.playerWidgetToken(bot.id).then(setWidgetData, (err) => { setShowWidget(false); toastError(err); });
               }}
             >
               <Link className="h-3.5 w-3.5" />
@@ -204,7 +206,8 @@ function BotPlayerCard({ bot, onEdit, onDuplicate, onSaveTemplate, onDelete, onP
         })()}
 
         {/* Play button when connected but idle */}
-        {isRunning && !state?.nowPlaying && (
+        {isRunning && stateError && !state && <LoadError error={stateError} />}
+        {isRunning && state && !state.nowPlaying && (
           <div className="flex gap-2">
             {hasQueue && (
               <Button variant="outline" size="sm" className="flex-1 h-8 text-xs"
@@ -382,10 +385,8 @@ function BotPlayerCard({ bot, onEdit, onDuplicate, onSaveTemplate, onDelete, onP
                   // Say WHY: the backend passes on the server's own words, and a
                   // code for the kind of refusal. "Failed to start bot" alone helps nobody.
                   const data = err?.response?.data;
-                  const description = [botFailureKindText(t, data?.code), data?.error ?? err?.message]
-                    .filter(Boolean)
-                    .join(' ');
-                  toast.error(t('pages.musicBots.botPlayerCard.startFailed'), { description: description || undefined });
+                  const description = [botFailureKindText(t, data?.code), errorReason(err, t)].filter(Boolean).join(' ');
+                  toast.error(t('pages.musicBots.botPlayerCard.startFailed'), { description });
                 },
               })}
               disabled={startBot.isPending}
@@ -412,7 +413,7 @@ function BotPlayerCard({ bot, onEdit, onDuplicate, onSaveTemplate, onDelete, onP
                 <div className="flex gap-1.5 mt-1">
                   <Input readOnly className="h-7 text-[11px] font-mono-data" value={widgetData.bbcodeUrl} />
                   <Button variant="outline" size="sm" className="h-7 text-xs shrink-0"
-                    onClick={() => { navigator.clipboard.writeText(widgetData.bbcodeUrl); toast.success(t('pages.musicBots.botPlayerCard.copied')); }}
+                    onClick={() => copy(widgetData.bbcodeUrl)}
                   >{t('pages.musicBots.botPlayerCard.copy')}</Button>
                 </div>
               </div>
@@ -421,7 +422,7 @@ function BotPlayerCard({ bot, onEdit, onDuplicate, onSaveTemplate, onDelete, onP
                 <div className="flex gap-1.5 mt-1">
                   <Input readOnly className="h-7 text-[11px] font-mono-data" value={widgetData.jsonUrl} />
                   <Button variant="outline" size="sm" className="h-7 text-xs shrink-0"
-                    onClick={() => { navigator.clipboard.writeText(widgetData.jsonUrl); toast.success(t('pages.musicBots.botPlayerCard.copied')); }}
+                    onClick={() => copy(widgetData.jsonUrl)}
                   >{t('pages.musicBots.botPlayerCard.copy')}</Button>
                 </div>
               </div>
@@ -439,8 +440,46 @@ function BotPlayerCard({ bot, onEdit, onDuplicate, onSaveTemplate, onDelete, onP
 
 // ─── Play Song Dialog ─────────────────────────────────────────────────────────
 
-function PlaySongDialog({ botId, onClose, onPlaySong, onPlayUrl, onQueueUrl, pendingUrl, onEnqueue, onLoadPlaylist }: {
+/** The bot a tab works on: the picked one while the header's server has it, else `first`. */
+function useChosenBot(bots: MusicBotSummary[], first: number | undefined) {
+  const [picked, setPicked] = useState<number | null>(null);
+  const botId = bots.some((b) => b.id === picked) ? picked : null;
+  useEffect(() => {
+    if (botId === null && first !== undefined) setPicked(first);
+  }, [botId, first]);
+  return [botId, setPicked] as const;
+}
+
+/** With all servers a bot's name alone may not tell which server it is on. */
+const botOption = (bot: MusicBotSummary, all: boolean) => (all && bot.serverConfig ? `${bot.name} · ${bot.serverConfig.name}` : bot.name);
+
+/** The connection a tab works on: the header's, or with all servers the tab's own choice, which starts at the last single one. */
+function useTabServer() {
+  const { selectedConfigId } = useServerStore();
+  const all = useAllServers();
+  const [picked, setPicked] = useState<number | null>(null);
+  return { configId: (all && picked) || selectedConfigId, picker: all && <TabServerSelect configId={picked || selectedConfigId} onChange={setPicked} /> };
+}
+
+function TabServerSelect({ configId, onChange }: { configId: number | null; onChange: (configId: number) => void }) {
+  const { t } = useTranslation();
+  const { data: servers } = useServers();
+  return (
+    <Select value={String(configId || '')} onValueChange={(v) => onChange(parseInt(v))}>
+      <SelectTrigger className="w-48" aria-label={t('pages.musicBots.botsTab.serverLabel')}><SelectValue placeholder={t('pages.musicBots.shared.serverPlaceholder')} /></SelectTrigger>
+      <SelectContent>
+        {(Array.isArray(servers) ? servers : []).map((s: any) => (
+          <SelectItem key={s.id} value={String(s.id)}>{s.name}</SelectItem>
+        ))}
+      </SelectContent>
+    </Select>
+  );
+}
+
+function PlaySongDialog({ botId, botConfigId, onClose, onPlaySong, onPlayUrl, onQueueUrl, pendingUrl, onEnqueue, onLoadPlaylist }: {
   botId: number | null;
+  /** The bot's connection: its library is shown first. */
+  botConfigId: number | undefined;
   onClose: () => void;
   onPlaySong: (songId: number) => void;
   onPlayUrl: (url: string) => void;
@@ -454,10 +493,13 @@ function PlaySongDialog({ botId, onClose, onPlaySong, onPlayUrl, onQueueUrl, pen
   const { selectedConfigId } = useServerStore();
   const { data: servers } = useServers();
   const [serverId, setServerId] = useState<number | null>(selectedConfigId);
+  useEffect(() => {
+    if (botConfigId) setServerId(botConfigId);
+  }, [botId, botConfigId]);
   const configId = serverId || selectedConfigId;
-  const { data: songs } = useSongs(configId, 'audio');
-  const { data: playlists } = usePlaylists();
-  const { data: history = [] } = useQuery({
+  const { data: songs, error: songsError } = useSongs(configId, 'audio');
+  const { data: playlists, error: playlistsError } = usePlaylists();
+  const { data: history, error: historyError } = useQuery({
     queryKey: ['music-requests', configId],
     queryFn: () => musicRequestsApi.list(configId!),
     enabled: !!configId,
@@ -519,7 +561,7 @@ function PlaySongDialog({ botId, onClose, onPlaySong, onPlayUrl, onQueueUrl, pen
               className="h-8 text-xs"
             />
             <div className="flex-1 max-h-[400px] mt-2 overflow-y-auto">
-              {filtered.length === 0 ? (
+              {songsError && !songs ? <LoadError error={songsError} /> : filtered.length === 0 ? (
                 <p className="text-xs text-muted-foreground text-center py-8">{t('pages.musicBots.playSongDialog.noSongsFound')}</p>
               ) : filtered.map((song) => (
                 <div key={song.id} className="flex items-center gap-2 py-1.5 px-2 hover:bg-muted/30 transition-colors rounded-sm group">
@@ -548,7 +590,7 @@ function PlaySongDialog({ botId, onClose, onPlaySong, onPlayUrl, onQueueUrl, pen
 
         {tab === 'playlists' && (
           <div className="flex-1 max-h-[400px] overflow-y-auto">
-            {playlistList.length === 0 ? (
+            {playlistsError && !playlists ? <LoadError error={playlistsError} /> : playlistList.length === 0 ? (
               <p className="text-xs text-muted-foreground text-center py-8">{t('pages.musicBots.playSongDialog.noPlaylists')}</p>
             ) : playlistList.map((pl) => (
               <div key={pl.id} className="flex items-center gap-2 py-2 px-2 hover:bg-muted/30 transition-colors rounded-sm group">
@@ -569,7 +611,7 @@ function PlaySongDialog({ botId, onClose, onPlaySong, onPlayUrl, onQueueUrl, pen
 
         {tab === 'history' && (
           <div className="flex-1 max-h-[400px] overflow-y-auto">
-            {history.length === 0 ? (
+            {historyError && !history ? <LoadError error={historyError} /> : !history?.length ? (
               <p className="text-xs text-muted-foreground text-center py-8">{t('pages.musicBots.playSongDialog.noHistory')}</p>
             ) : history.map((req: any) => {
               const loading = pendingUrl && pendingUrl.url === req.url ? (pendingUrl.mode ?? 'now') : null;
@@ -627,16 +669,18 @@ function AvatarPicker({ botId, hasAvatar, localFile, onPick, onRemove }: {
   const { t } = useTranslation();
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [remoteUrl, setRemoteUrl] = useState<string | null>(null);
+  const [loadError, setLoadError] = useState<unknown>(null);
   const localUrl = localFile ? URL.createObjectURL(localFile) : null;
 
   useEffect(() => {
+    setLoadError(null);
     if (localFile || !botId || !hasAvatar) { setRemoteUrl(null); return; }
     let revoke: string | null = null;
     musicBotsApi.avatarBlob(botId).then((blob) => {
       const url = URL.createObjectURL(blob);
       revoke = url;
       setRemoteUrl(url);
-    }).catch(() => setRemoteUrl(null));
+    }).catch((err) => { setRemoteUrl(null); setLoadError(err); });
     return () => { if (revoke) URL.revokeObjectURL(revoke); };
   }, [botId, hasAvatar, localFile]);
 
@@ -664,6 +708,7 @@ function AvatarPicker({ botId, hasAvatar, localFile, onPick, onRemove }: {
             </Button>
           )}
         </div>
+        {loadError != null && <LoadError error={loadError} />}
         <p className="text-[11px] text-muted-foreground">{t('pages.musicBots.avatarPicker.sizeHint')}</p>
       </div>
       <input
@@ -678,7 +723,7 @@ function AvatarPicker({ botId, hasAvatar, localFile, onPick, onRemove }: {
 }
 
 /** #545: an independent copy of a music bot on the same or another connection / voice port. */
-function DuplicateMusicBotDialog({ bot, servers, onClose }: { bot: MusicBotSummary; servers: any[]; onClose: () => void }) {
+function DuplicateMusicBotDialog({ bot, servers, serversError, onClose }: { bot: MusicBotSummary; servers: any[]; serversError: Error | null; onClose: () => void }) {
   const { t } = useTranslation();
   const duplicate = useDuplicateMusicBot();
   const [name, setName] = useState(() => t('pages.musicBots.botsTab.duplicate.copyName', { name: bot.name }));
@@ -689,7 +734,7 @@ function DuplicateMusicBotDialog({ bot, servers, onClose }: { bot: MusicBotSumma
 
   const submit = () => duplicate.mutate({ id: bot.id, data: { name: name.trim(), serverConfigId: parseInt(serverConfigId), voicePort } }, {
     onSuccess: () => { toast.success(t('pages.musicBots.botsTab.duplicate.done', { name: name.trim() })); onClose(); },
-    onError: (err: any) => toast.error(err?.response?.data?.error || t('pages.musicBots.botsTab.duplicate.failed')),
+    onError: (err: any) => toast.error(t('pages.musicBots.botsTab.duplicate.failed'), { description: errorReason(err, t) }),
   });
 
   return (
@@ -709,6 +754,7 @@ function DuplicateMusicBotDialog({ bot, servers, onClose }: { bot: MusicBotSumma
             <Select value={serverConfigId} onValueChange={setServerConfigId}>
               <SelectTrigger><SelectValue /></SelectTrigger>
               <SelectContent>
+                {serversError && <LoadError error={serversError} />}
                 {servers.map((s: any) => <SelectItem key={s.id} value={String(s.id)}>{s.name} ({s.host})</SelectItem>)}
               </SelectContent>
             </Select>
@@ -737,8 +783,10 @@ function DuplicateMusicBotDialog({ bot, servers, onClose }: { bot: MusicBotSumma
 
 function BotsTab() {
   const { t } = useTranslation();
-  const { data, isLoading } = useMusicBots();
-  const { data: servers } = useServers();
+  const { data } = useMusicBots();
+  const { bots, elsewhere, isLoading, error } = useMusicBotsInScope();
+  const newBot = useNewBotTarget();
+  const { data: servers, error: serversError } = useServers();
   const { selectedConfigId } = useServerStore();
   const createBot = useCreateMusicBot();
   const updateBot = useUpdateMusicBot();
@@ -746,6 +794,7 @@ function BotsTab() {
   const playSong = usePlaySong();
   const playUrl = usePlayUrl();
   const liveErrorToast = useLiveErrorToast();
+  const connectionOf = (botId: number) => ((data ?? []) as MusicBotSummary[]).find((b) => b.id === botId)?.serverConfigId;
   const enqueueSong = useEnqueue();
   const loadPlaylist = useLoadPlaylist();
   const uploadAvatar = useUploadBotAvatar();
@@ -770,7 +819,6 @@ function BotsTab() {
     normalizeLoudness: false, loudnessTargetLufs: '-16', clientPlatform: 'Linux' as ClientPlatform, identity: '',
   });
 
-  const bots = Array.isArray(data) ? data : [];
   // Whole numbers in the API's ranges; checked on the text so an emptied field is an error, not 0
   const inRange = (v: string, min: number, max: number) => /^\d+$/.test(v.trim()) && Number(v) >= min && Number(v) <= max;
   const voteSkipPercentValid = inRange(form.voteSkipPercent, 0, 100);
@@ -808,10 +856,11 @@ function BotsTab() {
   // Scoped to whichever server this bot belongs to (or is being created for),
   // for the autoplay song/station pickers below.
   const autoplayServerConfigId = editBot ? editBot.serverConfigId : (parseInt(form.serverConfigId) || null);
-  const { data: autoplaySongs } = useSongs(autoplayServerConfigId);
-  const { data: autoplayStations } = useRadioStations(autoplayServerConfigId);
+  const { data: autoplaySongs, error: autoplaySongsError } = useSongs(autoplayServerConfigId);
+  const { data: autoplayStations, error: autoplayStationsError } = useRadioStations(autoplayServerConfigId);
 
   if (isLoading) return <PageLoader />;
+  if (error) return <LoadError error={error} />;
 
   const handleCreate = () => {
     const configId = parseInt(form.serverConfigId);
@@ -825,16 +874,12 @@ function BotsTab() {
     }, {
       onSuccess: (result: { id: number }) => {
         toast.success(t('pages.musicBots.botsTab.botCreated'));
-        if (avatarFile) {
-          uploadAvatar.mutate({ id: result.id, file: avatarFile }, {
-            onSuccess: (r: { warning?: string }) => { if (r?.warning) toast.warning(r.warning); },
-          });
-        }
+        if (avatarFile) uploadAvatar.mutate({ id: result.id, file: avatarFile });
         setShowCreate(false);
         resetForm();
       },
       // An unreadable identity is refused with a reason the user can act on
-      onError: (err: any) => toast.error(isInvalidIdentityError(err) ? t('pages.musicBots.botsTab.identity.invalid') : t('pages.musicBots.botsTab.createFailed')),
+      onError: (err: any) => toast.error(t('pages.musicBots.botsTab.createFailed'), { description: isInvalidIdentityError(err) ? t('pages.musicBots.botsTab.identity.invalid') : errorReason(err, t) }),
     });
   };
 
@@ -847,15 +892,11 @@ function BotsTab() {
     }}, {
       onSuccess: () => {
         toast.success(t('pages.musicBots.botsTab.botUpdated'));
-        if (avatarFile) {
-          uploadAvatar.mutate({ id: editBot.id, file: avatarFile }, {
-            onSuccess: (r: { warning?: string }) => { if (r?.warning) toast.warning(r.warning); },
-          });
-        }
+        if (avatarFile) uploadAvatar.mutate({ id: editBot.id, file: avatarFile });
         else if (avatarRemoved) deleteAvatar.mutate(editBot.id);
         setEditBot(null);
       },
-      onError: () => toast.error(t('pages.musicBots.botsTab.updateFailed')),
+      onError: (err) => toast.error(t('pages.musicBots.botsTab.updateFailed'), { description: errorReason(err, t) }),
     });
   };
 
@@ -878,14 +919,18 @@ function BotsTab() {
           <Button variant="outline" size="sm" onClick={() => setShowTemplates(true)}>
             <LayoutTemplate className="h-4 w-4 mr-1" /> {t('pages.musicBots.templates.button')}
           </Button>
-          <Button size="sm" onClick={() => { resetForm(); setShowCreate(true); }}>
+          <Button size="sm" onClick={() => { resetForm(); setForm((f) => ({ ...f, ...newBot.start })); setShowCreate(true); }}>
             <Plus className="h-4 w-4 mr-1" /> {t('pages.musicBots.botsTab.newBot')}
           </Button>
         </div>
       </div>
 
       {bots.length === 0 ? (
-        <EmptyState icon={Music} title={t('pages.musicBots.botsTab.noBotsYetTitle')} description={t('pages.musicBots.botsTab.noBotsYetDescription')} />
+        <EmptyState
+          icon={Music}
+          title={t(elsewhere ? 'pages.musicBots.shared.noneHereTitle' : 'pages.musicBots.botsTab.noBotsYetTitle')}
+          description={t(elsewhere ? 'pages.musicBots.shared.noneHereDescription' : 'pages.musicBots.botsTab.noBotsYetDescription')}
+        />
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
           {bots.map((bot: MusicBotSummary) => (
@@ -933,9 +978,9 @@ function BotsTab() {
         </div>
       )}
 
-      {duplicateBot && <DuplicateMusicBotDialog bot={duplicateBot} servers={serverList} onClose={() => setDuplicateBot(null)} />}
+      {duplicateBot && <DuplicateMusicBotDialog bot={duplicateBot} servers={serverList} serversError={servers ? null : serversError} onClose={() => setDuplicateBot(null)} />}
       {templateBot && <SaveMusicTemplateDialog bot={templateBot} onClose={() => setTemplateBot(null)} />}
-      {showTemplates && <MusicTemplatesDialog servers={serverList} onClose={() => setShowTemplates(false)} />}
+      {showTemplates && <MusicTemplatesDialog servers={serverList} serversError={servers ? null : serversError} onClose={() => setShowTemplates(false)} />}
 
       {/* Create / Edit Dialog */}
       <Dialog open={showCreate || editBot !== null} onOpenChange={(open) => { if (!open) { setShowCreate(false); setEditBot(null); } }}>
@@ -962,12 +1007,13 @@ function BotsTab() {
               <Label className="text-xs">{t('pages.musicBots.shared.name')}</Label>
               <Input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} placeholder={t('pages.musicBots.botsTab.namePlaceholder')} />
             </div>
-            {!editBot && (
+            {!editBot && newBot.pick && (
               <div>
                 <Label className="text-xs">{t('pages.musicBots.botsTab.serverLabel')}</Label>
-                <Select value={form.serverConfigId} onValueChange={(v) => setForm({ ...form, serverConfigId: v })}>
+                <Select value={form.serverConfigId} onValueChange={(v) => setForm({ ...form, ...newBot.on(v) })}>
                   <SelectTrigger><SelectValue placeholder={t('pages.musicBots.botsTab.selectServerPlaceholder')} /></SelectTrigger>
                   <SelectContent>
+                    {serversError && !servers && <LoadError error={serversError} />}
                     {serverList.map((s: any) => (
                       <SelectItem key={s.id} value={String(s.id)}>{s.name} ({s.host})</SelectItem>
                     ))}
@@ -1081,6 +1127,7 @@ function BotsTab() {
                 <Select value={form.autoplaySongId} onValueChange={(v) => setForm({ ...form, autoplaySongId: v })}>
                   <SelectTrigger className="mt-1.5"><SelectValue placeholder={t('pages.musicBots.botsTab.chooseSongPlaceholder')} /></SelectTrigger>
                   <SelectContent>
+                    {autoplaySongsError && !autoplaySongs && <LoadError error={autoplaySongsError} />}
                     {((autoplaySongs as SongInfo[] | undefined) ?? [])
                       .filter((s) => s.mediaType === 'audio')
                       .map((s) => (
@@ -1093,6 +1140,7 @@ function BotsTab() {
                 <Select value={form.autoplayRadioStationId} onValueChange={(v) => setForm({ ...form, autoplayRadioStationId: v })}>
                   <SelectTrigger className="mt-1.5"><SelectValue placeholder={t('pages.musicBots.botsTab.chooseStationPlaceholder')} /></SelectTrigger>
                   <SelectContent>
+                    {autoplayStationsError && !autoplayStations && <LoadError error={autoplayStationsError} />}
                     {((autoplayStations as RadioStationInfo[] | undefined) ?? []).map((s) => (
                       <SelectItem key={s.id} value={String(s.id)}>{s.name}</SelectItem>
                     ))}
@@ -1269,12 +1317,13 @@ function BotsTab() {
       {/* Play Song Dialog */}
       <PlaySongDialog
         botId={showPlayDialog}
+        botConfigId={showPlayDialog ? connectionOf(showPlayDialog) : undefined}
         onClose={() => setShowPlayDialog(null)}
         onPlaySong={(songId) => {
           if (showPlayDialog) {
             playSong.mutate({ botId: showPlayDialog, songId }, {
               onSuccess: () => { toast.success(t('pages.musicBots.botsTab.playing')); setShowPlayDialog(null); },
-              onError: () => toast.error(t('pages.musicBots.botsTab.playSongFailed')),
+              onError: (err) => toast.error(t('pages.musicBots.botsTab.playSongFailed'), { description: errorReason(err, t) }),
             });
           }
         }}
@@ -1282,7 +1331,7 @@ function BotsTab() {
           if (showPlayDialog) {
             playUrl.mutate({ botId: showPlayDialog, url, mode: 'now' }, {
               onSuccess: () => { toast.success(t('pages.musicBots.botsTab.playingUrl')); setShowPlayDialog(null); },
-              onError: (err) => { if (!liveErrorToast(err)) toast.error(t('pages.musicBots.botsTab.playUrlFailed')); },
+              onError: (err) => { if (!liveErrorToast(err, connectionOf(showPlayDialog))) toast.error(t('pages.musicBots.botsTab.playUrlFailed'), { description: errorReason(err, t) }); },
             });
           }
         }}
@@ -1295,7 +1344,7 @@ function BotsTab() {
               onSuccess: (res) => toast.success(
                 res?.queued ? t('pages.musicBots.botsTab.addedToQueuePosition', { position: res.position }) : t('pages.musicBots.botsTab.playingUrl'),
               ),
-              onError: (err) => { if (!liveErrorToast(err)) toast.error(t('pages.musicBots.botsTab.queueUrlFailed')); },
+              onError: (err) => { if (!liveErrorToast(err, connectionOf(showPlayDialog))) toast.error(t('pages.musicBots.botsTab.queueUrlFailed'), { description: errorReason(err, t) }); },
             });
           }
         }}
@@ -1304,7 +1353,7 @@ function BotsTab() {
             enqueueSong.mutate({ botId: showPlayDialog, songId }, {
               // An idle bot starts the track straight away instead of queueing it
               onSuccess: (res) => toast.success(res?.queued === false ? t('pages.musicBots.botsTab.playing') : t('pages.musicBots.botsTab.addedToQueue')),
-              onError: () => toast.error(t('pages.musicBots.botsTab.enqueueFailed')),
+              onError: (err) => toast.error(t('pages.musicBots.botsTab.enqueueFailed'), { description: errorReason(err, t) }),
             });
           }
         }}
@@ -1312,7 +1361,7 @@ function BotsTab() {
           if (showPlayDialog) {
             loadPlaylist.mutate({ botId: showPlayDialog, playlistId, clearFirst: true }, {
               onSuccess: () => { toast.success(t('pages.musicBots.botsTab.playlistLoaded')); setShowPlayDialog(null); },
-              onError: () => toast.error(t('pages.musicBots.botsTab.loadPlaylistFailed')),
+              onError: (err) => toast.error(t('pages.musicBots.botsTab.loadPlaylistFailed'), { description: errorReason(err, t) }),
             });
           }
         }}
@@ -1325,12 +1374,9 @@ function BotsTab() {
 
 function LibraryTab() {
   const { t } = useTranslation();
-  const { selectedConfigId } = useServerStore();
-  const { data: servers } = useServers();
-  const [libServerId, setLibServerId] = useState<number | null>(selectedConfigId);
-  const configId = libServerId || selectedConfigId;
+  const { configId, picker } = useTabServer();
 
-  const { data: songs, isLoading, isFetching } = useSongs(configId);
+  const { data: songs, isLoading, isFetching, error } = useSongs(configId);
   const uploadSong = useUploadSong();
   const deleteSong = useDeleteSong();
   const scanLibrary = useScanMusicLibrary();
@@ -1340,29 +1386,14 @@ function LibraryTab() {
   const ytInfo = useYouTubeInfo();
   const ytBatchDownload = useYouTubeDownloadBatch();
 
-  const { data: bots } = useMusicBots();
-  const runningBots = (Array.isArray(bots) ? bots : []).filter(
-    (b: MusicBotSummary) => b.status !== 'stopped' && b.status !== 'error'
-  );
-  const [selectedBotId, setSelectedBotId] = useState<number | null>(null);
-  // Auto-select first running bot
-  useEffect(() => {
-    if (!selectedBotId && runningBots.length > 0) {
-      setSelectedBotId(runningBots[0].id);
-    }
-  }, [runningBots, selectedBotId]);
+  const { bots, all, loaded: botsLoaded, error: botsError } = useMusicBotsInScope();
+  const runningBots = bots.filter((b) => b.status !== 'stopped' && b.status !== 'error');
+  const [selectedBotId, setSelectedBotId] = useChosenBot(bots, (runningBots.find((b) => b.serverConfigId === configId) ?? runningBots[0])?.id);
 
   const playSong = usePlaySong();
   const enqueueSong = useEnqueue();
   const { data: streamStatus } = useVideoStreamStatus(selectedBotId);
   const isStreaming = streamStatus?.streaming ?? false;
-  // Same admin-configured quality defaults the Video tab's own Start button uses.
-  const { data: streamDefaults } = useQuery({
-    queryKey: ['stream-defaults'],
-    queryFn: settingsApi.getStreamDefaults,
-    retry: false,
-    staleTime: 5 * 60_000,
-  });
   const startStream = useStartVideoStream();
   const setStreamSource = useSetStreamSource();
   const queueVideo = useQueueVideo();
@@ -1371,7 +1402,7 @@ function LibraryTab() {
     if (!selectedBotId) return;
     playSong.mutate({ botId: selectedBotId, songId: song.id }, {
       onSuccess: () => toast.success(t('pages.musicBots.libraryTab.playingTitle', { title: song.title })),
-      onError: () => toast.error(t('pages.musicBots.botsTab.playSongFailed')),
+      onError: (err) => toast.error(t('pages.musicBots.botsTab.playSongFailed'), { description: errorReason(err, t) }),
     });
   };
 
@@ -1381,7 +1412,7 @@ function LibraryTab() {
       onSuccess: (res) => toast.success(res?.queued === false
         ? t('pages.musicBots.libraryTab.playingTitle', { title: song.title })
         : t('pages.musicBots.libraryTab.addedToQueueTitle', { title: song.title })),
-      onError: () => toast.error(t('pages.musicBots.libraryTab.addToQueueFailed')),
+      onError: (err) => toast.error(t('pages.musicBots.libraryTab.addToQueueFailed'), { description: errorReason(err, t) }),
     });
   };
 
@@ -1394,18 +1425,15 @@ function LibraryTab() {
     if (isStreaming) {
       setStreamSource.mutate({ botId: selectedBotId, source }, {
         onSuccess: () => toast.success(t('pages.musicBots.libraryTab.switchedStreamTo', { title: song.title })),
-        onError: () => toast.error(t('pages.musicBots.libraryTab.switchStreamFailed')),
+        onError: (err) => toast.error(t('pages.musicBots.libraryTab.switchStreamFailed'), { description: errorReason(err, t) }),
       });
     } else {
       startStream.mutate({
         botId: selectedBotId,
         source,
-        preset: streamDefaults?.preset,
-        framerate: streamDefaults?.framerate,
-        bitrate: streamDefaults?.bitrate,
       }, {
         onSuccess: () => toast.success(t('pages.musicBots.libraryTab.streamingTitle', { title: song.title })),
-        onError: () => toast.error(t('pages.musicBots.libraryTab.startStreamFailed')),
+        onError: (err) => toast.error(t('pages.musicBots.libraryTab.startStreamFailed'), { description: errorReason(err, t) }),
       });
     }
   };
@@ -1414,7 +1442,7 @@ function LibraryTab() {
     if (!selectedBotId) return;
     queueVideo.mutate({ botId: selectedBotId, source: fileBasename(song.filePath), title: song.title }, {
       onSuccess: () => toast.success(t('pages.musicBots.libraryTab.addedToStreamQueue', { title: song.title })),
-      onError: () => toast.error(t('pages.musicBots.libraryTab.addToStreamQueueFailed')),
+      onError: (err) => toast.error(t('pages.musicBots.libraryTab.addToStreamQueueFailed'), { description: errorReason(err, t) }),
     });
   };
 
@@ -1432,7 +1460,6 @@ function LibraryTab() {
   const [selectedUrlIds, setSelectedUrlIds] = useState<Set<string>>(new Set());
   const [batchProgress, setBatchProgress] = useState<string | null>(null);
 
-  const serverList = Array.isArray(servers) ? servers : [];
   const songList = (Array.isArray(songs) ? songs : []) as SongInfo[];
   const byType = typeFilter === 'all' ? songList : songList.filter((s) => s.mediaType === typeFilter);
   const filtered = filter
@@ -1472,7 +1499,7 @@ function LibraryTab() {
       formData.append('mediaType', mediaType);
       uploadSong.mutate({ configId, formData }, {
         onSuccess: () => toast.success(t('pages.musicBots.libraryTab.uploadedFile', { name: file.name })),
-        onError: (err: any) => err?.response?.status === 413 ? tooLarge() : toast.error(t('pages.musicBots.libraryTab.uploadFileFailed', { name: file.name })),
+        onError: (err: any) => err?.response?.status === 413 ? tooLarge() : toast.error(t('pages.musicBots.libraryTab.uploadFileFailed', { name: file.name }), { description: errorReason(err, t) }),
       });
     });
     e.target.value = '';
@@ -1485,7 +1512,7 @@ function LibraryTab() {
         setYtResults(Array.isArray(data) ? data : data?.results || []);
         setShowYt(true);
       },
-      onError: () => toast.error(t('pages.musicBots.libraryTab.youtubeSearchFailed')),
+      onError: (err) => toast.error(t('pages.musicBots.libraryTab.youtubeSearchFailed'), { description: errorReason(err, t) }),
     });
   };
 
@@ -1493,7 +1520,7 @@ function LibraryTab() {
     if (!configId) return;
     ytDownload.mutate({ configId, url }, {
       onSuccess: () => toast.success(t('pages.musicBots.libraryTab.downloadStarted')),
-      onError: () => toast.error(t('pages.musicBots.libraryTab.downloadFailed')),
+      onError: (err) => toast.error(t('pages.musicBots.libraryTab.downloadFailed'), { description: errorReason(err, t) }),
     });
   };
 
@@ -1514,7 +1541,7 @@ function LibraryTab() {
           setSelectedUrlIds(new Set(data.items.map((i: any) => i.id)));
         }
       },
-      onError: () => toast.error(t('pages.musicBots.libraryTab.loadUrlInfoFailed')),
+      onError: (err) => toast.error(t('pages.musicBots.libraryTab.loadUrlInfoFailed'), { description: errorReason(err, t) }),
     });
   };
 
@@ -1527,11 +1554,11 @@ function LibraryTab() {
       onSuccess: (data: any) => {
         setBatchProgress(null);
         toast.success(t('pages.musicBots.libraryTab.downloadedCount', { done: data.downloaded, total: data.total }));
-        if (data.errors?.length) toast.error(t('pages.musicBots.libraryTab.failedCount', { count: data.errors.length }));
+        if (data.errors?.length) toast.error(t('pages.musicBots.libraryTab.failedCount', { count: data.errors.length }), { description: data.errors.slice(0, 3).join(' · ') });
         setUrlInfo(null);
         setYtUrl('');
       },
-      onError: () => { setBatchProgress(null); toast.error(t('pages.musicBots.libraryTab.batchDownloadFailed')); },
+      onError: (err) => { setBatchProgress(null); toast.error(t('pages.musicBots.libraryTab.batchDownloadFailed'), { description: errorReason(err, t) }); },
     });
   };
 
@@ -1557,14 +1584,7 @@ function LibraryTab() {
     <div className="space-y-4">
       {/* Server selector + actions */}
       <div className="flex items-center gap-2 flex-wrap">
-        <Select value={String(configId)} onValueChange={(v) => setLibServerId(parseInt(v))}>
-          <SelectTrigger className="w-48"><SelectValue placeholder={t('pages.musicBots.shared.serverPlaceholder')} /></SelectTrigger>
-          <SelectContent>
-            {serverList.map((s: any) => (
-              <SelectItem key={s.id} value={String(s.id)}>{s.name}</SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
+        {picker}
         <div className="flex items-center gap-1 rounded-md border p-0.5">
           {(['all', 'audio', 'video'] as const).map((typeKey) => (
             <Button
@@ -1588,12 +1608,12 @@ function LibraryTab() {
           value={selectedBotId ? String(selectedBotId) : ''}
           onValueChange={(v) => setSelectedBotId(parseInt(v))}
         >
-          <SelectTrigger className="w-auto min-w-44">
-            <SelectValue placeholder={runningBots.length === 0 ? t('pages.musicBots.shared.noRunningBots') : t('pages.musicBots.shared.selectBotPlaceholder')} />
+          <SelectTrigger className="w-auto min-w-44 max-w-full">
+            <SelectValue placeholder={botsLoaded && runningBots.length === 0 ? t('pages.musicBots.shared.noRunningBots') : t('pages.musicBots.shared.selectBotPlaceholder')} />
           </SelectTrigger>
           <SelectContent>
-            {runningBots.map((b: MusicBotSummary) => (
-              <SelectItem key={b.id} value={String(b.id)}>{b.name}</SelectItem>
+            {runningBots.map((b) => (
+              <SelectItem key={b.id} value={String(b.id)}>{botOption(b, all)}</SelectItem>
             ))}
           </SelectContent>
         </Select>
@@ -1622,7 +1642,7 @@ function LibraryTab() {
                 if (result.healed > 0) parts.push(t('pages.musicBots.libraryTab.fixedTitles', { count: result.healed }));
                 toast.success(parts.length > 0 ? parts.join(', ') : t('pages.musicBots.libraryTab.noNewFilesFound'));
               },
-              onError: () => toast.error(t('pages.musicBots.libraryTab.scanFailed')),
+              onError: (err) => toast.error(t('pages.musicBots.libraryTab.scanFailed'), { description: errorReason(err, t) }),
             });
           }}
           title={t('pages.musicBots.libraryTab.scanHint')}
@@ -1783,14 +1803,14 @@ function LibraryTab() {
         </Card>
       )}
 
-      {runningBots.length === 0 && (
+      {botsError ? <LoadError error={botsError} /> : botsLoaded && runningBots.length === 0 && (
         <div className="rounded-md bg-amber-500/10 border border-amber-500/20 p-3">
           <p className="text-xs text-amber-500">{t('pages.musicBots.libraryTab.startBotToPlayHint')}</p>
         </div>
       )}
 
       {/* Song List */}
-      {isLoading ? <PageLoader /> : filtered.length === 0 ? (
+      {isLoading ? <PageLoader /> : error && !songs ? <LoadError error={error} /> : filtered.length === 0 ? (
         <EmptyState icon={Music} title={t('pages.musicBots.libraryTab.noFilesYetTitle')} description={t('pages.musicBots.libraryTab.noFilesYetDescription')} />
       ) : (
         <div className="border rounded-lg overflow-x-auto">
@@ -1914,14 +1934,14 @@ function LibraryTab() {
 
 function PlaylistsTab() {
   const { t } = useTranslation();
-  const { selectedConfigId } = useServerStore();
-  const { data, isLoading } = usePlaylists();
+  const { configId, picker } = useTabServer();
+  const { data, isLoading, error } = usePlaylists();
   const createPlaylist = useCreatePlaylist();
   const deletePlaylist = useDeletePlaylist();
   const addSong = useAddSongToPlaylist();
   const removeSong = useRemoveSongFromPlaylist();
 
-  const { data: songs } = useSongs(selectedConfigId, 'audio');
+  const { data: songs, error: songsError } = useSongs(configId, 'audio');
 
   const [showCreate, setShowCreate] = useState(false);
   const [newName, setNewName] = useState('');
@@ -1930,7 +1950,7 @@ function PlaylistsTab() {
   const [showAddSong, setShowAddSong] = useState(false);
   const [songFilter, setSongFilter] = useState('');
 
-  const { data: detail } = usePlaylist(selectedId) as { data: PlaylistDetail | undefined };
+  const { data: detail, error: detailError } = usePlaylist(selectedId) as { data: PlaylistDetail | undefined; error: Error | null };
 
   const playlists = (Array.isArray(data) ? data : []) as PlaylistSummary[];
   const songList = (Array.isArray(songs) ? songs : []) as SongInfo[];
@@ -1940,11 +1960,12 @@ function PlaylistsTab() {
   const handleCreate = () => {
     createPlaylist.mutate({ name: newName }, {
       onSuccess: () => { toast.success(t('pages.musicBots.playlistsTab.playlistCreated')); setShowCreate(false); setNewName(''); },
-      onError: () => toast.error(t('pages.musicBots.playlistsTab.createPlaylistFailed')),
+      onError: (err) => toast.error(t('pages.musicBots.playlistsTab.createPlaylistFailed'), { description: errorReason(err, t) }),
     });
   };
 
   if (isLoading) return <PageLoader />;
+  if (error && !data) return <LoadError error={error} />;
 
   return (
     <div className="space-y-4">
@@ -2019,7 +2040,7 @@ function PlaylistsTab() {
               )}
             </CardContent>
           </Card>
-        ) : (
+        ) : detailError ? <LoadError error={detailError} /> : (
           <div className="flex items-center justify-center text-xs text-muted-foreground py-16">
             {t('pages.musicBots.playlistsTab.selectPlaylistHint')}
           </div>
@@ -2047,13 +2068,14 @@ function PlaylistsTab() {
       <Dialog open={showAddSong} onOpenChange={setShowAddSong}>
         <DialogContent className="max-w-lg">
           <DialogHeader><DialogTitle>{t('pages.musicBots.playlistsTab.addSongsToPlaylistTitle')}</DialogTitle></DialogHeader>
+          {picker}
           <Input
             value={songFilter}
             onChange={(e) => setSongFilter(e.target.value)}
             placeholder={t('pages.musicBots.shared.filterSongsPlaceholder')}
           />
           <ScrollArea className="max-h-72">
-            {availableSongs.length === 0 ? (
+            {songsError && !songs ? <LoadError error={songsError} /> : availableSongs.length === 0 ? (
               <p className="text-xs text-muted-foreground text-center py-8">{t('pages.musicBots.playlistsTab.noSongsAvailable')}</p>
             ) : availableSongs.map((song) => (
               <div key={song.id} className="flex items-center gap-2 py-1.5 hover:bg-muted/30 transition-colors rounded-sm px-2">
@@ -2104,22 +2126,16 @@ function PlaylistsTab() {
 
 function RadioTab() {
   const { t } = useTranslation();
-  const { selectedConfigId } = useServerStore();
-  const { data: servers } = useServers();
-  const [serverId, setServerId] = useState<number | null>(selectedConfigId);
-  const configId = serverId || selectedConfigId;
+  const { configId, picker } = useTabServer();
 
-  const { data: stations, isLoading } = useRadioStations(configId);
+  const { data: stations, isLoading, error } = useRadioStations(configId);
   const createStation = useCreateRadioStation();
   const deleteStation = useDeleteRadioStation();
   const playRadio = usePlayRadio();
 
-  const { data: bots } = useMusicBots();
-  const runningBots = (Array.isArray(bots) ? bots : []).filter(
-    (b: MusicBotSummary) => b.status !== 'stopped' && b.status !== 'error'
-  );
-
-  const [selectedBotId, setSelectedBotId] = useState<number | null>(null);
+  const { bots, all, loaded: botsLoaded, error: botsError } = useMusicBotsInScope();
+  const runningBots = bots.filter((b) => b.status !== 'stopped' && b.status !== 'error');
+  const [selectedBotId, setSelectedBotId] = useChosenBot(bots, (runningBots.find((b) => b.serverConfigId === configId) ?? runningBots[0])?.id);
   const [showAdd, setShowAdd] = useState(false);
   const [showPresets, setShowPresets] = useState(false);
   const [addForm, setAddForm] = useState({ name: '', url: '', genre: '' });
@@ -2128,24 +2144,16 @@ function RadioTab() {
   const [deleteId, setDeleteId] = useState<number | null>(null);
   const [libraryDeleteId, setLibraryDeleteId] = useState<number | null>(null);
   const [showHidden, setShowHidden] = useState(false);
-  const { data: library } = useRadioLibrary(showPresets);
+  const { data: library, error: libraryError } = useRadioLibrary(showPresets);
   const saveLibraryStation = useSaveLibraryStation();
   const deleteLibraryStation = useDeleteLibraryStation();
   const setPresetHidden = useSetRadioPresetHidden();
 
-  const serverList = Array.isArray(servers) ? servers : [];
   const stationList = (Array.isArray(stations) ? stations : []) as RadioStationInfo[];
   const libraryList = Array.isArray(library) ? library : [];
   const visibleLibrary = libraryList.filter((e) => !e.hidden);
   const hiddenLibrary = libraryList.filter((e) => e.hidden);
   const onThisServer = new Set(stationList.map((s) => s.url));
-
-  // Auto-select first running bot
-  useEffect(() => {
-    if (!selectedBotId && runningBots.length > 0) {
-      setSelectedBotId(runningBots[0].id);
-    }
-  }, [runningBots, selectedBotId]);
 
   const openStationForm = (target: 'server' | number | null, entry?: RadioLibraryEntry) => {
     setFormTarget(target);
@@ -2160,13 +2168,13 @@ function RadioTab() {
     if (formTarget !== 'server') {
       saveLibraryStation.mutate({ id: formTarget, data }, {
         ...done,
-        onError: (err: any) => toast.error(err?.response?.status === 409 ? t('pages.musicBots.radioTab.libraryUrlTaken') : t('pages.musicBots.radioTab.addStationFailed')),
+        onError: (err: any) => toast.error(t('pages.musicBots.radioTab.addStationFailed'), { description: err?.response?.status === 409 ? t('pages.musicBots.radioTab.libraryUrlTaken') : errorReason(err, t) }),
       });
       return;
     }
     createStation.mutate({ configId, data }, {
       ...done,
-      onError: () => toast.error(t('pages.musicBots.radioTab.addStationFailed')),
+      onError: (err) => toast.error(t('pages.musicBots.radioTab.addStationFailed'), { description: errorReason(err, t) }),
     });
   };
 
@@ -2177,7 +2185,7 @@ function RadioTab() {
       data: { name: preset.name, url: preset.url, genre: preset.genre ?? undefined },
     }, {
       onSuccess: () => toast.success(t('pages.musicBots.radioTab.addedName', { name: preset.name })),
-      onError: () => toast.error(t('pages.musicBots.radioTab.addFailedName', { name: preset.name })),
+      onError: (err) => toast.error(t('pages.musicBots.radioTab.addFailedName', { name: preset.name }), { description: errorReason(err, t) }),
     });
   };
 
@@ -2188,7 +2196,7 @@ function RadioTab() {
     }
     playRadio.mutate({ botId: selectedBotId, stationId }, {
       onSuccess: () => toast.success(t('pages.musicBots.radioTab.playingRadio')),
-      onError: () => toast.error(t('pages.musicBots.radioTab.playRadioFailed')),
+      onError: (err) => toast.error(t('pages.musicBots.radioTab.playRadioFailed'), { description: errorReason(err, t) }),
     });
   };
 
@@ -2200,28 +2208,20 @@ function RadioTab() {
     <div className="space-y-4">
       {/* Server + Bot selector */}
       <div className="flex items-center gap-2 flex-wrap">
-        <Select value={String(configId)} onValueChange={(v) => setServerId(parseInt(v))}>
-          <SelectTrigger className="w-48"><SelectValue placeholder={t('pages.musicBots.shared.serverPlaceholder')} /></SelectTrigger>
-          <SelectContent>
-            {serverList.map((s: any) => (
-              <SelectItem key={s.id} value={String(s.id)}>{s.name}</SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-
-        <Separator orientation="vertical" className="h-6" />
+        {picker}
+        {picker && <Separator orientation="vertical" className="h-6" />}
 
         <Label className="text-xs text-muted-foreground">{t('pages.musicBots.shared.playOn')}</Label>
         <Select
           value={selectedBotId ? String(selectedBotId) : ''}
           onValueChange={(v) => setSelectedBotId(parseInt(v))}
         >
-          <SelectTrigger className="w-auto min-w-48">
-            <SelectValue placeholder={runningBots.length === 0 ? t('pages.musicBots.shared.noRunningBots') : t('pages.musicBots.shared.selectBotPlaceholder')} />
+          <SelectTrigger className="w-auto min-w-48 max-w-full">
+            <SelectValue placeholder={botsLoaded && runningBots.length === 0 ? t('pages.musicBots.shared.noRunningBots') : t('pages.musicBots.shared.selectBotPlaceholder')} />
           </SelectTrigger>
           <SelectContent>
-            {runningBots.map((b: MusicBotSummary) => (
-              <SelectItem key={b.id} value={String(b.id)}>{b.name}</SelectItem>
+            {runningBots.map((b) => (
+              <SelectItem key={b.id} value={String(b.id)}>{botOption(b, all)}</SelectItem>
             ))}
           </SelectContent>
         </Select>
@@ -2236,14 +2236,14 @@ function RadioTab() {
         </Button>
       </div>
 
-      {runningBots.length === 0 && (
+      {botsError ? <LoadError error={botsError} /> : botsLoaded && runningBots.length === 0 && (
         <div className="rounded-md bg-amber-500/10 border border-amber-500/20 p-3">
           <p className="text-xs text-amber-500">{t('pages.musicBots.radioTab.startBotToPlayHint')}</p>
         </div>
       )}
 
       {/* Station List */}
-      {isLoading ? <PageLoader /> : stationList.length === 0 ? (
+      {isLoading ? <PageLoader /> : error && !stations ? <LoadError error={error} /> : stationList.length === 0 ? (
         <EmptyState icon={Radio} title={t('pages.musicBots.radioTab.noStationsTitle')} description={t('pages.musicBots.radioTab.noStationsDescription')} />
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3">
@@ -2324,7 +2324,7 @@ function RadioTab() {
             <DialogDescription>{t('pages.musicBots.radioTab.presetsDescription')}</DialogDescription>
           </DialogHeader>
           <div className="flex-1 max-h-[400px] overflow-y-auto">
-            {visibleLibrary.length === 0 ? (
+            {libraryError && !library ? <LoadError error={libraryError} /> : visibleLibrary.length === 0 ? (
               <p className="text-xs text-muted-foreground text-center py-8">{t('pages.musicBots.radioTab.noPresetsAvailable')}</p>
             ) : visibleLibrary.map((preset) => (
               <div key={preset.url} className="group flex items-center gap-3 px-2 py-2 hover:bg-muted/50 transition-colors rounded-sm">
@@ -2430,24 +2430,19 @@ function RadioTab() {
 
 function VideoTab() {
   const { t } = useTranslation();
-  const { data } = useMusicBots();
-  const bots = Array.isArray(data) ? data : [];
-  const [selectedBotId, setSelectedBotId] = useState<number | null>(null);
+  const { bots, all, elsewhere, isLoading, error } = useMusicBotsInScope();
+  const [selectedBotId, setSelectedBotId] = useChosenBot(bots, bots.find((b) => b.status !== 'stopped' && b.status !== 'error')?.id);
 
-  // Auto-select first running bot
-  const runningBots = bots.filter((b: MusicBotSummary) => b.status !== 'stopped' && b.status !== 'error');
-  useEffect(() => {
-    if (!selectedBotId && runningBots.length > 0) {
-      setSelectedBotId(runningBots[0].id);
-    }
-  }, [runningBots, selectedBotId]);
-
-  const selectedBot = bots.find((b: MusicBotSummary) => b.id === selectedBotId);
+  const selectedBot = bots.find((b) => b.id === selectedBotId);
 
   return (
     <div className="space-y-4">
-      {bots.length === 0 ? (
-        <EmptyState icon={Video} title={t('pages.musicBots.videoTab.noBotsTitle')} description={t('pages.musicBots.videoTab.noBotsDescription')} />
+      {isLoading ? <PageLoader /> : error ? <LoadError error={error} /> : bots.length === 0 ? (
+        <EmptyState
+          icon={Video}
+          title={t(elsewhere ? 'pages.musicBots.shared.noneHereTitle' : 'pages.musicBots.videoTab.noBotsTitle')}
+          description={t(elsewhere ? 'pages.musicBots.shared.noneHereDescription' : 'pages.musicBots.videoTab.noBotsDescription')}
+        />
       ) : (
         <>
           {/* Bot selector */}
@@ -2457,13 +2452,13 @@ function VideoTab() {
               value={selectedBotId ? String(selectedBotId) : ''}
               onValueChange={(v) => setSelectedBotId(parseInt(v))}
             >
-              <SelectTrigger className="w-64">
+              <SelectTrigger className="w-full min-w-0 max-w-64">
                 <SelectValue placeholder={t('pages.musicBots.videoTab.chooseBotPlaceholder')} />
               </SelectTrigger>
               <SelectContent>
-                {bots.map((b: MusicBotSummary) => (
+                {bots.map((b) => (
                   <SelectItem key={b.id} value={String(b.id)}>
-                    {b.name} — {b.status}
+                    {botOption(b, all)} — {b.status}
                   </SelectItem>
                 ))}
               </SelectContent>
@@ -2471,7 +2466,7 @@ function VideoTab() {
           </div>
 
           {selectedBot ? (
-            <VideoStreamTab botId={selectedBot.id} botStatus={selectedBot.status} serverConfigId={selectedBot.serverConfigId} />
+            <VideoStreamTab key={selectedBot.serverConfigId} botId={selectedBot.id} botStatus={selectedBot.status} serverConfigId={selectedBot.serverConfigId} />
           ) : (
             <p className="text-sm text-muted-foreground">{t('pages.musicBots.videoTab.selectBotHint')}</p>
           )}
@@ -2485,26 +2480,17 @@ function VideoTab() {
 
 function QueueTab() {
   const { t } = useTranslation();
-  const { data: bots } = useMusicBots();
-  const [selectedBot, setSelectedBot] = useState<number | null>(null);
-  const { data: state } = useMusicBotState(selectedBot);
+  const { bots, all, elsewhere, isLoading: botsLoading, error: botsError } = useMusicBotsInScope();
+  const [selectedBot, setSelectedBot] = useChosenBot(bots, (bots.find((b) => b.status !== 'stopped') ?? bots[0])?.id);
+  const { data: state, isLoading: stateLoading, error: stateError } = useMusicBotState(selectedBot);
   const removeFromQueue = useRemoveFromQueue();
   const clearQueue = useClearQueue();
   const playFromQueue = usePlayFromQueue();
   const moveQueueItem = useMoveQueueItem();
   useLiveEndNotice(selectedBot);
 
-  const botList = Array.isArray(bots) ? bots : [];
   const queue: any[] = state?.queue ?? [];
   const currentIndex: number = state?.currentIndex ?? -1;
-
-  // Auto-select first running bot
-  useEffect(() => {
-    if (!selectedBot && botList.length > 0) {
-      const running = botList.find((b: any) => b.status !== 'stopped');
-      setSelectedBot(running?.id ?? botList[0]?.id ?? null);
-    }
-  }, [botList, selectedBot]);
 
   return (
     <div className="space-y-4">
@@ -2514,8 +2500,8 @@ function QueueTab() {
         <Select value={selectedBot ? String(selectedBot) : ''} onValueChange={(v) => setSelectedBot(parseInt(v))}>
           <SelectTrigger className="w-48 h-8 text-xs"><SelectValue placeholder={t('pages.musicBots.queueTab.selectBotPlaceholder')} /></SelectTrigger>
           <SelectContent>
-            {botList.map((b: any) => (
-              <SelectItem key={b.id} value={String(b.id)}>{b.name}</SelectItem>
+            {bots.map((b) => (
+              <SelectItem key={b.id} value={String(b.id)}>{botOption(b, all)}</SelectItem>
             ))}
           </SelectContent>
         </Select>
@@ -2536,7 +2522,12 @@ function QueueTab() {
         )}
       </div>
 
-      {!selectedBot ? (
+      {botsLoading || stateLoading ? <PageLoader />
+        : botsError ? <LoadError error={botsError} />
+        : stateError && !state ? <LoadError error={stateError} />
+        : elsewhere ? (
+        <EmptyState icon={Music} title={t('pages.musicBots.shared.noneHereTitle')} description={t('pages.musicBots.shared.noneHereDescription')} />
+      ) : !selectedBot ? (
         <EmptyState icon={Music} title={t('pages.musicBots.queueTab.selectBotHint')} />
       ) : queue.length === 0 ? (
         <EmptyState icon={ListMusic} title={t('pages.musicBots.queueTab.queueEmpty')} />
@@ -2633,10 +2624,8 @@ function QueueTab() {
 
 function PermissionsTab() {
   const { t } = useTranslation();
-  const { selectedConfigId } = useServerStore();
   const { data: servers } = useServers();
-  const [serverId, setServerId] = useState<number | null>(selectedConfigId);
-  const configId = serverId || selectedConfigId;
+  const { configId, picker } = useTabServer();
   const serverList = Array.isArray(servers) ? servers : [];
   // A connection without an API key has no WebQuery: the server groups cannot be listed here, and the bot
   // cannot look up a sender's groups either, so there is nothing to assign (see the notice below).
@@ -2645,7 +2634,7 @@ function PermissionsTab() {
   // Music bots assume a single virtual server per TS instance throughout
   // this app (see the sid=1 comment in voice/voice-bot.ts) - group IDs here
   // follow the same assumption.
-  const { data: groupsData } = useQuery({
+  const { data: groupsData, error: groupsError } = useQuery({
     queryKey: ['server-groups-for-command-perms', configId],
     queryFn: () => groupsApi.serverGroups(configId!, 1),
     enabled: !!configId && !noWebQuery,
@@ -2655,7 +2644,7 @@ function PermissionsTab() {
   // they'd never actually match anyone here either.
   const groups = (Array.isArray(groupsData) ? groupsData : []).filter((g: any) => Number(g.type) === 1);
 
-  const { data: permData, isLoading } = useCommandPermissions(configId);
+  const { data: permData, isLoading, error: permError } = useCommandPermissions(configId);
   const setCommandPerm = useSetCommandPermission(configId);
   const clearCommandPerm = useClearCommandPermission(configId);
   const setAdminGroups = useSetAdminGroups(configId);
@@ -2684,35 +2673,22 @@ function PermissionsTab() {
       : setCommandPerm.mutateAsync({ command: editingCommand, allowedGroupIds: ids.join(',') });
     mutation.then(
       () => { toast.success(t('pages.musicBots.permissionsTab.permissionUpdated')); setEditingCommand(null); },
-      () => toast.error(t('pages.musicBots.permissionsTab.permissionUpdateFailed')),
+      (err) => toast.error(t('pages.musicBots.permissionsTab.permissionUpdateFailed'), { description: errorReason(err, t) }),
     );
   };
 
   const toggleAdminGroup = (sgid: string) => {
     const next = new Set(adminGroupIds);
     next.has(sgid) ? next.delete(sgid) : next.add(sgid);
-    setAdminGroups.mutate([...next], { onError: () => toast.error(t('pages.musicBots.permissionsTab.adminGroupsUpdateFailed')) });
+    setAdminGroups.mutate([...next], { onError: (err) => toast.error(t('pages.musicBots.permissionsTab.adminGroupsUpdateFailed'), { description: errorReason(err, t) }) });
   };
 
   if (!configId) return <EmptyState icon={ShieldCheck} title={t('pages.noServerSelected')} />;
 
-  const serverSelect = (
-    <div className="flex items-center gap-2">
-      <Select value={String(configId)} onValueChange={(v) => setServerId(Number(v))}>
-        <SelectTrigger className="h-8 w-56 text-xs"><SelectValue /></SelectTrigger>
-        <SelectContent>
-          {serverList.map((s: any) => (
-            <SelectItem key={s.id} value={String(s.id)}>{s.name}</SelectItem>
-          ))}
-        </SelectContent>
-      </Select>
-    </div>
-  );
-
   if (noWebQuery) {
     return (
       <div className="space-y-4">
-        {serverSelect}
+        {picker}
         <Card className="card-hero">
           <CardHeader className="pb-2">
             <CardTitle className="text-sm font-medium text-muted-foreground flex items-center gap-2">
@@ -2727,9 +2703,18 @@ function PermissionsTab() {
     );
   }
 
+  if (permError && !permData) {
+    return (
+      <div className="space-y-4">
+        {picker}
+        <LoadError error={permError} />
+      </div>
+    );
+  }
+
   return (
     <div className="space-y-4">
-      {serverSelect}
+      {picker}
 
       <Card className="card-hero">
         <CardHeader className="pb-2">
@@ -2741,7 +2726,7 @@ function PermissionsTab() {
           <p className="text-xs text-muted-foreground mb-3">
             {t('pages.musicBots.permissionsTab.adminBypassHint')}
           </p>
-          {groups.length === 0 ? (
+          {groupsError && !groupsData ? <LoadError error={groupsError} /> : groups.length === 0 ? (
             <p className="text-sm text-muted-foreground">{t('pages.musicBots.shared.noServerGroupsFound')}</p>
           ) : (
             <div className="flex flex-wrap gap-x-4 gap-y-2">
@@ -2749,6 +2734,7 @@ function PermissionsTab() {
                 <label key={g.sgid} className="flex items-center gap-2 text-sm cursor-pointer">
                   <Checkbox
                     checked={adminGroupIds.has(String(g.sgid))}
+                    disabled={!permData}
                     onCheckedChange={() => toggleAdminGroup(String(g.sgid))}
                   />
                   {g.name}
@@ -2826,7 +2812,8 @@ function PermissionsTab() {
                   {g.name}
                 </label>
               ))}
-              {groups.length === 0 && <p className="text-sm text-muted-foreground">{t('pages.musicBots.shared.noServerGroupsFound')}</p>}
+              {groupsError && !groupsData ? <LoadError error={groupsError} />
+                : groups.length === 0 && <p className="text-sm text-muted-foreground">{t('pages.musicBots.shared.noServerGroupsFound')}</p>}
             </div>
           </ScrollArea>
           <DialogFooter>
@@ -2844,6 +2831,10 @@ function PermissionsTab() {
 export default function MusicBots() {
   const { t } = useTranslation();
   const [tab, setTab] = useState('bots');
+  const all = useAllServers();
+  const { selectedConfigId } = useServerStore();
+  // These tabs belong to one connection: another one starts them afresh, so nothing picked or typed carries over.
+  const server = all ? 'all' : selectedConfigId;
   // ?bot= from the global search: the bots tab, scrolled to that bot's card.
   useAddressTarget('bot', true, (id) => {
     setTab('bots');
@@ -2872,10 +2863,10 @@ export default function MusicBots() {
         <TabsContent value="bots"><BotsTab /></TabsContent>
         <TabsContent value="queue"><QueueTab /></TabsContent>
         <TabsContent value="video"><VideoTab /></TabsContent>
-        <TabsContent value="library"><LibraryTab /></TabsContent>
+        <TabsContent value="library"><LibraryTab key={server} /></TabsContent>
         <TabsContent value="playlists"><PlaylistsTab /></TabsContent>
-        <TabsContent value="radio"><RadioTab /></TabsContent>
-        <TabsContent value="permissions"><PermissionsTab /></TabsContent>
+        <TabsContent value="radio"><RadioTab key={server} /></TabsContent>
+        <TabsContent value="permissions"><PermissionsTab key={server} /></TabsContent>
       </Tabs>
     </div>
   );

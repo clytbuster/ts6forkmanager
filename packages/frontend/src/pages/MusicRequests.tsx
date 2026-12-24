@@ -6,7 +6,7 @@ import type { MusicBotSummary } from '@ts6/common';
 import { musicRequestsApi } from '@/api/music-requests.api';
 import { useMusicBots, usePlayUrl } from '@/hooks/use-music-bots';
 import { useServerStore } from '@/stores/server.store';
-import { PageLoader } from '@/components/shared/LoadingSpinner';
+import { LoadError, PageLoader } from '@/components/shared/LoadingSpinner';
 import { EmptyState } from '@/components/shared/EmptyState';
 import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -15,6 +15,7 @@ import { ScrollArea } from '@/components/ui/scroll-area';
 import { formatDistanceToNow } from 'date-fns';
 import { cn } from '@/lib/utils';
 import { getDateFnsLocale } from '@/lib/date-fns-locale';
+import { errorReason } from '@/lib/ts-errors';
 import { LiveBadge, useLiveErrorToast } from '@/components/shared/Live';
 
 // The same states the play-url route accepts.
@@ -24,12 +25,12 @@ export default function MusicRequests() {
     const { t, i18n } = useTranslation();
     const { selectedConfigId: c } = useServerStore();
 
-    const { data: requests = [], isLoading } = useQuery({
+    const { data: requests, isLoading, error } = useQuery({
         queryKey: ['music-requests', c],
         queryFn: () => musicRequestsApi.list(c!),
         enabled: !!c,
     });
-    const { data: bots } = useMusicBots();
+    const { data: bots, error: botsError } = useMusicBots();
     const playUrl = usePlayUrl();
     const liveErrorToast = useLiveErrorToast();
     const [chosenBotId, setChosenBotId] = useState<number | null>(null);
@@ -46,7 +47,7 @@ export default function MusicRequests() {
             onSuccess: (res) => toast.success(
                 res?.queued ? t('pages.musicBots.botsTab.addedToQueuePosition', { position: res.position }) : t('pages.musicBots.botsTab.playingUrl'),
             ),
-            onError: (err) => { if (!liveErrorToast(err)) toast.error(t(mode === 'queue' ? 'pages.musicBots.botsTab.queueUrlFailed' : 'pages.musicBots.botsTab.playUrlFailed')); },
+            onError: (err) => { if (!liveErrorToast(err, c ?? undefined)) toast.error(t(mode === 'queue' ? 'pages.musicBots.botsTab.queueUrlFailed' : 'pages.musicBots.botsTab.playUrlFailed'), { description: errorReason(err, t) }); },
         });
     };
 
@@ -75,13 +76,15 @@ export default function MusicRequests() {
                             ))}
                         </SelectContent>
                     </Select>
-                ) : (
+                ) : botsError && !bots ? <LoadError error={botsError} /> : bots && (
                     <p className="text-xs text-muted-foreground">{t('pages.musicRequests.noConnectedBot')}</p>
                 )}
             </div>
 
             <div className="card-hero h-[600px] overflow-hidden border border-border rounded-lg bg-card shadow-xs relative">
-                {requests.length === 0 ? (
+                {error && !requests ? (
+                    <div className="p-4"><LoadError error={error} /></div>
+                ) : !requests?.length ? (
                     <div className="absolute inset-0 flex items-center justify-center">
                         <EmptyState
                             icon={Music}

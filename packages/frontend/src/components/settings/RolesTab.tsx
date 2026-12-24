@@ -1,13 +1,13 @@
 import { useState } from 'react';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { Pencil, Plus, RotateCcw, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { ESCALATING_PERMISSIONS, USER_PERMISSIONS, type UserPermission, type UserRole } from '@ts6/common';
 import { rolesApi } from '@/api/bots.api';
-import { useRoleSetup } from '@/hooks/use-roles';
 import { roleLabel } from '@/lib/roles';
-import { PageLoader } from '@/components/shared/LoadingSpinner';
+import { errorReason } from '@/lib/ts-errors';
+import { LoadError, PageLoader } from '@/components/shared/LoadingSpinner';
 import { ConfirmDialog } from '@/components/shared/ConfirmDialog';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -24,16 +24,11 @@ type Editing =
 
 const k = 'pages.settings.roles';
 
-const errorText = (err: any, fallback: string) => {
-  const data = err?.response?.data;
-  return data?.error ? (data.details ? `${data.error}: ${data.details}` : data.error) : fallback;
-};
-
 /** Settings > Roles: change what the fixed roles may do, and set up custom roles (admin only). */
 export function RolesTab() {
   const { t } = useTranslation();
   const qc = useQueryClient();
-  const { data } = useRoleSetup();
+  const { data, error } = useQuery({ queryKey: ['roles'], queryFn: rolesApi.list });
   const [editing, setEditing] = useState<Editing | null>(null);
   const [resetRole, setResetRole] = useState<UserRole | null>(null);
   const [deleteRole, setDeleteRole] = useState<{ id: number; name: string } | null>(null);
@@ -47,22 +42,23 @@ export function RolesTab() {
       ? rolesApi.setFixed(e.role, e.permissions)
       : e.id === undefined ? rolesApi.createCustom(e.name.trim(), e.permissions) : rolesApi.updateCustom(e.id, e.name.trim(), e.permissions),
     onSuccess: () => { done(t(`${k}.saved`)); setEditing(null); },
-    onError: (err) => toast.error(errorText(err, t(`${k}.saveFailed`))),
+    onError: (err) => toast.error(t(`${k}.saveFailed`), { description: errorReason(err, t) }),
   });
   const reset = useMutation({
     mutationFn: (role: UserRole) => rolesApi.resetFixed(role),
     onSuccess: () => done(t(`${k}.resetDone`)),
-    onError: (err) => toast.error(errorText(err, t(`${k}.saveFailed`))),
+    onError: (err) => toast.error(t(`${k}.saveFailed`), { description: errorReason(err, t) }),
   });
   const remove = useMutation({
     mutationFn: (id: number) => rolesApi.deleteCustom(id),
     onSuccess: () => done(t(`${k}.deleted`)),
     onError: (err: any) => {
       const data = err?.response?.data;
-      toast.error(data?.code === 'ROLE_IN_USE' ? t(`${k}.inUse`, { users: data.details }) : errorText(err, t(`${k}.deleteFailed`)));
+      toast.error(t(`${k}.deleteFailed`), { description: data?.code === 'ROLE_IN_USE' ? t(`${k}.inUse`, { users: data.details }) : errorReason(err, t) });
     },
   });
 
+  if (error && !data) return <LoadError error={error} />;
   if (!data) return <PageLoader />;
 
   const usersLine = (users: string[]) => users.length ? t(`${k}.usersCount`, { count: users.length }) : t(`${k}.noUsers`);

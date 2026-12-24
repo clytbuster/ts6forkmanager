@@ -11,12 +11,14 @@ import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { ConfirmDialog } from '@/components/shared/ConfirmDialog';
 import { EmptyState } from '@/components/shared/EmptyState';
+import { LoadError } from '@/components/shared/LoadingSpinner';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { useVirtualServerInfo } from '@/hooks/use-servers';
 import { MessageSquare, UserRound, Camera, AlertTriangle, Download, Upload, GitCompare } from 'lucide-react';
 import { Link } from 'react-router';
 import { toast } from 'sonner';
+import { errorReason } from '@/lib/ts-errors';
 
 export default function Miscellaneous() {
   const { t } = useTranslation();
@@ -34,7 +36,7 @@ export default function Miscellaneous() {
   });
 
   // Identity
-  const { data: identity } = useQuery({
+  const { data: identity, error: identityError } = useQuery({
     queryKey: ['identity', selectedConfigId, selectedSid],
     queryFn: () => serversApi.getIdentity(selectedConfigId!, selectedSid),
     enabled: !!selectedConfigId,
@@ -46,7 +48,7 @@ export default function Miscellaneous() {
       toast.success(t('pages.misc.identityUpdated'));
       qc.invalidateQueries({ queryKey: ['identity', selectedConfigId, selectedSid] });
     },
-    onError: (err: any) => toast.error(err?.response?.data?.details || err?.response?.data?.error || t('pages.misc.identityUpdateFailed')),
+    onError: (err: any) => toast.error(t('pages.misc.identityUpdateFailed'), { description: errorReason(err, t) }),
   });
 
 
@@ -65,14 +67,14 @@ export default function Miscellaneous() {
       URL.revokeObjectURL(url);
       toast.success(t('pages.misc.snapshotCreated'));
     },
-    onError: (err: any) => toast.error(err?.response?.data?.details || err?.response?.data?.error || t('pages.misc.snapshotCreateFailed')),
+    onError: (err: any) => toast.error(t('pages.misc.snapshotCreateFailed'), { description: errorReason(err, t) }),
   });
   const [restoreFile, setRestoreFile] = useState<File | null>(null);
   const [showRestoreConfirm, setShowRestoreConfirm] = useState(false);
   const [typedName, setTypedName] = useState('');
   // Files in channels survive only with -keepfiles (without it they are gone after the deploy).
   const [keepFiles, setKeepFiles] = useState(true);
-  const { data: vsInfo } = useVirtualServerInfo();
+  const { data: vsInfo, error: vsError } = useVirtualServerInfo();
   const vsName: string = (Array.isArray(vsInfo) ? vsInfo[0] : vsInfo)?.virtualserver_name ?? '';
   const deploySnapshot = useMutation({
     mutationFn: (data: any) => serversApi.deploySnapshot(selectedConfigId!, selectedSid!, data),
@@ -84,7 +86,7 @@ export default function Miscellaneous() {
       qc.invalidateQueries({ queryKey: ['virtual-server-info'] });
     },
     onError: (err: any) => {
-      toast.error(err?.response?.data?.details || err?.response?.data?.error || t('pages.misc.snapshotRestoreFailed'));
+      toast.error(t('pages.misc.snapshotRestoreFailed'), { description: errorReason(err, t) });
       setShowRestoreConfirm(false);
     },
   });
@@ -98,7 +100,7 @@ export default function Miscellaneous() {
       setShowPermResetConfirm(false);
     },
     onError: (err: any) => {
-      toast.error(err?.response?.data?.details || err?.response?.data?.error || t('pages.misc.permissionsResetFailed'));
+      toast.error(t('pages.misc.permissionsResetFailed'), { description: errorReason(err, t) });
       setShowPermResetConfirm(false);
     },
   });
@@ -112,7 +114,7 @@ export default function Miscellaneous() {
     const mutation = msgTarget === 'all' ? sendGlobal : sendToServer;
     mutation.mutate(msgText, {
       onSuccess: () => { toast.success(t('pages.misc.messageSent')); setMsgText(''); },
-      onError: (err: any) => toast.error(err?.response?.data?.details || err?.response?.data?.error || t('pages.misc.messageSendFailed')),
+      onError: (err: any) => toast.error(t('pages.misc.messageSendFailed'), { description: errorReason(err, t) }),
     });
   };
 
@@ -180,6 +182,7 @@ export default function Miscellaneous() {
             <p className="text-[11px] text-muted-foreground">
               {t('pages.misc.identityDescription')}
             </p>
+            {identityError && !identity && <LoadError error={identityError} />}
             <div>
               <Label className="text-xs">{t('pages.misc.current', { name: identity?.client_nickname || '...' })}</Label>
               <div className="flex gap-2 mt-1">
@@ -247,6 +250,7 @@ export default function Miscellaneous() {
             <Checkbox id="deploy-keep-files" checked={keepFiles} onCheckedChange={(v) => setKeepFiles(v === true)} data-testid="snapshot-keep-files" />
             <Label htmlFor="deploy-keep-files" className="text-xs leading-snug">{t('pages.misc.deployKeepFiles')}</Label>
           </div>
+          {vsError && !vsInfo && <LoadError error={vsError} />}
           <div className="space-y-1">
             <Label htmlFor="deploy-confirm-name" className="text-xs">{t('pages.misc.deployTypeName', { name: vsName })}</Label>
             <Input id="deploy-confirm-name" value={typedName} onChange={(e) => setTypedName(e.target.value)} autoComplete="off" data-testid="snapshot-confirm-name" />

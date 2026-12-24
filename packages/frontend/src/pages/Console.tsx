@@ -25,6 +25,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { EmptyState } from '@/components/shared/EmptyState';
+import { LoadError } from '@/components/shared/LoadingSpinner';
 import { AuditLogPanel } from '@/components/console/AuditLogPanel';
 import { CommandHelp } from '@/components/console/CommandHelp';
 import { ConsoleInput } from '@/components/console/ConsoleInput';
@@ -53,6 +54,7 @@ import { useEventListener, type ActiveListening } from '@/lib/console/use-event-
 import { useAuthStore } from '@/stores/auth.store';
 import { useServerStore } from '@/stores/server.store';
 import { cn } from '@/lib/utils';
+import { errorReason } from '@/lib/ts-errors';
 
 /** The transcript keeps this many entries; older ones scroll out of memory, not just out of sight. */
 const MAX_ENTRIES = 200;
@@ -102,8 +104,8 @@ export default function Console() {
   const { selectedConfigId: configId, selectedSid } = useServerStore();
   const userId = useAuthStore((s) => s.user?.id ?? 0);
   const queryClient = useQueryClient();
-  const { data: servers } = useServers();
-  const { data: virtualServers } = useVirtualServers();
+  const { data: servers, error: serversError } = useServers();
+  const { data: virtualServers, error: virtualServersError } = useVirtualServers();
 
   // The virtual server commands run on. 0 is the instance itself, where `serverlist`, `instanceinfo` and the like live.
   // The server store keeps the sid the way the header's select hands it over - as text - so it is made a number here.
@@ -301,7 +303,7 @@ export default function Console() {
       case 'PARSE_ERROR':
         return t(`pages.console.parse.${data.parseError?.code ?? 'invalid_command'}`, { detail: data.parseError?.detail ?? '' });
       default:
-        return data?.error || (error as Error)?.message || t('pages.console.errors.generic');
+        return errorReason(error, t);
     }
   };
 
@@ -462,6 +464,7 @@ export default function Console() {
                         #{vs.virtualserver_id} {vs.virtualserver_name}
                       </SelectItem>
                     ))}
+                    {virtualServersError && !virtualServers && <div className="px-3 py-2"><LoadError error={virtualServersError} /></div>}
                   </SelectContent>
                 </Select>
 
@@ -489,7 +492,7 @@ export default function Console() {
                           #{client.id} {client.name}
                         </SelectItem>
                       ))}
-                      {voiceClients.length === 0 && (
+                      {clients.error && !clients.data ? <div className="px-3 py-2"><LoadError error={clients.error} /></div> : voiceClients.length === 0 && (
                         <div className="px-3 py-2 text-xs text-muted-foreground">{t('pages.console.mode.noClients')}</div>
                       )}
                     </SelectContent>
@@ -541,7 +544,7 @@ export default function Console() {
                 </div>
               </div>
 
-              {eventsOpen && (
+              {eventsOpen && (serversError && !servers ? <LoadError error={serversError} /> : (
                 <EventsPanel
                   configId={configId}
                   sid={sid}
@@ -555,7 +558,7 @@ export default function Console() {
                   onStop={() => startListening([], '', listener.active?.sid ?? sid)}
                   onSave={saveEvents}
                 />
-              )}
+              ))}
 
               <div
                 ref={transcriptRef}

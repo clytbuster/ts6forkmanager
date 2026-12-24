@@ -12,7 +12,7 @@ import i18n from '@/lib/i18n';
 import { supportQueueApi } from '@/api/support-queue.api';
 import { useServerStore } from '@/stores/server.store';
 import { useAuthStore } from '@/stores/auth.store';
-import { tsErrorMessage } from '@/lib/ts-errors';
+import { errorReason } from '@/lib/ts-errors';
 import { formatTempDate } from '@/components/temporary-groups/TemporaryGroups';
 import { SupportQueueSettingsDialog } from '@/components/support-queue/SupportQueueSettingsDialog';
 import { Badge } from '@/components/ui/badge';
@@ -24,7 +24,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { ConfirmDialog } from '@/components/shared/ConfirmDialog';
 import { EmptyState } from '@/components/shared/EmptyState';
-import { PageLoader } from '@/components/shared/LoadingSpinner';
+import { LoadError, PageLoader } from '@/components/shared/LoadingSpinner';
 
 // The queue refreshes every 3 s (the backend looks at TeamSpeak every 5 s); wait times count up every second.
 const REFRESH_MS = 3000;
@@ -72,7 +72,7 @@ function errorText(err: any, t: TFunction): string {
     const details = err?.response?.data?.details;
     return t(`pages.support.errors.${code}`) + (code.startsWith('TAKE_FAILED') && details ? ` (${details})` : '');
   }
-  return tsErrorMessage(err, t('components.bulkResult.unknownError'), t);
+  return errorReason(err, t);
 }
 
 /** Ticks every second while mounted, so wait times move between refreshes. */
@@ -227,7 +227,9 @@ export default function Support() {
             <CardTitle className="text-base">{t('pages.support.historyTitle')}</CardTitle>
           </CardHeader>
           <CardContent>
-            {history.length === 0 ? (
+            {historyQ.error && !historyQ.data ? (
+              <LoadError error={historyQ.error} />
+            ) : history.length === 0 ? (
               <p className="text-sm text-muted-foreground">{t('pages.support.emptyHistory')}</p>
             ) : (
               <ul className="divide-y divide-border text-sm">

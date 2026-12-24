@@ -21,21 +21,22 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '
 import { ConfirmDialog } from '@/components/shared/ConfirmDialog';
 import { BackupStep, useBackupStep } from '@/components/shared/BackupStep';
 import { useRestoreLink } from '@/components/snapshot/use-restore-link';
-import { PageLoader } from '@/components/shared/LoadingSpinner';
+import { LoadError, PageLoader } from '@/components/shared/LoadingSpinner';
 import { EmptyState } from '@/components/shared/EmptyState';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Checkbox } from '@/components/ui/checkbox';
 import { cn } from '@/lib/utils';
-import { tsErrorMessage } from '@/lib/ts-errors';
+import { errorReason } from '@/lib/ts-errors';
 import { reportBulk, settledOutcomes } from '@/components/shared/BulkResultDialog';
 import { ShieldCheck, Search, User, Plus, Trash2, Download, Upload } from 'lucide-react';
 import { toast } from 'sonner';
+import { toastError } from '@/lib/toast-error';
 
 export default function ChannelGroups() {
   const { t } = useTranslation();
   const { selectedConfigId: c, selectedSid: s } = useServerStore();
   const qc = useQueryClient();
-  const { data, isLoading } = useChannelGroups();
+  const { data, isLoading, error } = useChannelGroups();
   const createGroup = useCreateChannelGroup();
   const deleteGroup = useDeleteChannelGroup();
 
@@ -71,7 +72,7 @@ export default function ChannelGroups() {
     setBulkDeleting(false);
     setShowBulkDelete(false);
     reportBulk(t('pages.channelGroups.deleteSelected'), t('pages.channelGroups.bulkDeleteSuccess', { count: results.length }),
-      settledOutcomes(targets, results, (err) => tsErrorMessage(err, t('components.bulkResult.unknownError'), t)),
+      settledOutcomes(targets, results, (err) => errorReason(err, t)),
       restoreLink(results.map((r) => (r.status === 'fulfilled' ? r.value : undefined)), targets.map((g) => `channelGroup:${g.id}`)));
     setCheckedIds(new Set());
   };
@@ -110,8 +111,8 @@ export default function ChannelGroups() {
       a.click();
       URL.revokeObjectURL(url);
       toast.success(t('pages.channelGroups.exportedCount', { count: exported.length }));
-    } catch {
-      toast.error(t('pages.channelGroups.exportFailed'));
+    } catch (err) {
+      toast.error(t('pages.channelGroups.exportFailed'), { description: errorReason(err, t) });
     } finally {
       setExporting(false);
     }
@@ -153,7 +154,7 @@ export default function ChannelGroups() {
           const created = await createGroup.mutateAsync(g.name);
           cgid = Number(created?.[0]?.cgid ?? created?.cgid);
         } catch (err) {
-          skipped.push(`"${g.name}" (${tsErrorMessage(err, t('pages.channelGroups.createFailedFallback'), t)})`);
+          skipped.push(`"${g.name}" (${errorReason(err, t)})`);
           continue;
         }
         imported++;
@@ -181,12 +182,12 @@ export default function ChannelGroups() {
     }
   };
 
-  const { data: onlineClients } = useQuery({
+  const { data: onlineClients, error: onlineError } = useQuery({
     queryKey: ['clients-for-cg', c, s],
     queryFn: () => clientsApi.list(c!, s!),
     enabled: !!c && !!s && tab === 'by-client',
   });
-  const { data: offlineClients } = useQuery({
+  const { data: offlineClients, error: offlineError } = useQuery({
     queryKey: ['clients-db-for-cg', c, s],
     queryFn: () => clientsApi.database(c!, s!, 0, 500),
     enabled: !!c && !!s && tab === 'by-client' && showOffline,
@@ -196,7 +197,7 @@ export default function ChannelGroups() {
     queryFn: () => channelsApi.list(c!, s!),
     enabled: !!c && !!s && tab === 'by-client',
   });
-  const { data: clientGroups, isLoading: loadingClientGroups } = useQuery({
+  const { data: clientGroups, isLoading: loadingClientGroups, error: clientGroupsError } = useQuery({
     queryKey: ['channel-groups-by-client', c, s, selectedClient?.cldbid],
     queryFn: () => groupsApi.channelGroupsByClient(c!, s!, selectedClient!.cldbid),
     enabled: !!c && !!s && !!selectedClient,
@@ -208,7 +209,7 @@ export default function ChannelGroups() {
       toast.success(t('pages.channelGroups.channelGroupUpdated'));
       qc.invalidateQueries({ queryKey: ['channel-groups-by-client'] });
     },
-    onError: () => toast.error(t('pages.channelGroups.channelGroupUpdateFailed')),
+    onError: (err) => toast.error(t('pages.channelGroups.channelGroupUpdateFailed'), { description: errorReason(err, t) }),
   });
 
   // Bulk-assign: put several of this client's channels on the same group at
@@ -225,7 +226,7 @@ export default function ChannelGroups() {
       setBulkCgid('');
       qc.invalidateQueries({ queryKey: ['channel-groups-by-client'] });
     },
-    onError: () => toast.error(t('pages.channelGroups.channelGroupsUpdateFailed')),
+    onError: (err) => toast.error(t('pages.channelGroups.channelGroupsUpdateFailed'), { description: errorReason(err, t) }),
   });
 
   const clientCandidates = useMemo(() => {
@@ -248,6 +249,7 @@ export default function ChannelGroups() {
   }, [channelData]);
 
   const groups = Array.isArray(data) ? data : [];
+  const clientsError = (!onlineClients && onlineError) || (showOffline && !offlineClients && offlineError);
   const assignments = Array.isArray(clientGroups) ? clientGroups : [];
   // Only regular groups (type 1) can actually be assigned to a client -
   // TeamSpeak rejects its own built-in template groups with "invalid group
@@ -256,6 +258,7 @@ export default function ChannelGroups() {
 
   if (!c || !s) return <EmptyState icon={ShieldCheck} title={t('pages.noServerSelected')} />;
   if (isLoading) return <PageLoader />;
+  if (error && !data) return <LoadError error={error} />;
 
   return (
     <div className="space-y-5">
@@ -368,7 +371,7 @@ export default function ChannelGroups() {
                       <span className="truncate">{cl.name}</span>
                     </button>
                   ))}
-                  {clientCandidates.length === 0 && <p className="text-xs text-muted-foreground text-center py-4">{t('pages.channelGroups.noClientsFound')}</p>}
+                  {clientsError ? <LoadError error={clientsError} /> : clientCandidates.length === 0 && <p className="text-xs text-muted-foreground text-center py-4">{t('pages.channelGroups.noClientsFound')}</p>}
                 </div>
               </ScrollArea>
             </CardContent>
@@ -387,6 +390,8 @@ export default function ChannelGroups() {
                 </div>
               ) : loadingClientGroups ? (
                 <div className="flex items-center justify-center h-[400px]"><PageLoader /></div>
+              ) : clientGroupsError && !clientGroups ? (
+                <div className="p-3"><LoadError error={clientGroupsError} /></div>
               ) : assignments.length === 0 ? (
                 <div className="flex items-center justify-center h-[400px]">
                   <EmptyState icon={User} title={t('pages.channelGroups.noAssignmentsTitle')} description={t('pages.channelGroups.noAssignmentsDescription')} />
@@ -494,7 +499,7 @@ export default function ChannelGroups() {
           <DialogFooter>
             <Button variant="outline" onClick={() => setShowCreate(false)}>{t('common.cancel')}</Button>
             <Button
-              onClick={() => createGroup.mutate(newName, { onSuccess: () => { toast.success(t('pages.channelGroups.groupCreated')); setShowCreate(false); setNewName(''); } })}
+              onClick={() => createGroup.mutate(newName, { onSuccess: () => { toast.success(t('pages.channelGroups.groupCreated')); setShowCreate(false); setNewName(''); }, onError: toastError })}
               disabled={!newName.trim() || createGroup.isPending}
             >
               {t('common.create')}

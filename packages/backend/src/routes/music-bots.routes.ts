@@ -2,6 +2,7 @@ import { Router, Request, Response } from 'express';
 import { requirePermission } from '../middleware/rbac.js';
 import { AppError } from '../middleware/error-handler.js';
 import { IdentityRaiseError, type VoiceBotManager } from '../voice/voice-bot-manager.js';
+import { botNotConnected, VideoStreamBusyError } from '../voice/voice-bot.js';
 import { parseIdentityImport } from '../voice/tslib/index.js';
 import type { Requester } from '../voice/playlist/queue.js';
 import { downloadYouTube, liveOrDownloadedItem } from '../voice/audio/youtube.js';
@@ -602,7 +603,6 @@ musicBotRoutes.delete('/:id', async (req: Request, res: Response, next) => {
  * 500 an unhandled Error turns into. */
 function connectFailure(err: any, manager: VoiceBotManager, id: number): Error {
   if (err instanceof AppError) return err;
-  if (err?.message === 'Bot is already running') return new AppError(409, err.message);
   return new AppError(502, err?.message || 'Connecting to the TeamSpeak server failed', undefined, manager.getBot(id)?.failureKind ?? 'other');
 }
 
@@ -678,7 +678,7 @@ musicBotRoutes.post('/:id/play', async (req: Request, res: Response, next) => {
     const bot = manager.getBot(id);
     if (!bot) throw new AppError(404, 'Music bot not found');
     if (bot.status !== 'connected' && bot.status !== 'playing' && bot.status !== 'paused') {
-      throw new AppError(400, 'Bot is not connected');
+      throw botNotConnected();
     }
 
     const song = await prisma.song.findFirst({ where: { id: parseInt(songId), ...onCallersServers(req) } });
@@ -723,7 +723,7 @@ musicBotRoutes.post('/:id/play-url', async (req: Request, res: Response, next) =
     const bot = manager.getBot(id);
     if (!bot) throw new AppError(404, 'Music bot not found');
     if (bot.status !== 'connected' && bot.status !== 'playing' && bot.status !== 'paused') {
-      throw new AppError(400, 'Bot is not connected');
+      throw botNotConnected();
     }
 
     const { filePath, info } = await downloadYouTube(url, MUSIC_DIR, { allowLive: true });
@@ -772,7 +772,7 @@ musicBotRoutes.post('/:id/play-radio', async (req: Request, res: Response, next)
     const bot = manager.getBot(id);
     if (!bot) throw new AppError(404, 'Music bot not found');
     if (bot.status !== 'connected' && bot.status !== 'playing' && bot.status !== 'paused') {
-      throw new AppError(400, 'Bot is not connected');
+      throw botNotConnected();
     }
 
     const station = await prisma.radioStation.findFirst({ where: { id: parseInt(stationId), ...onCallersServers(req) } });
@@ -1123,12 +1123,23 @@ musicBotRoutes.post('/:id/stream/start', async (req: Request, res: Response, nex
     if (!bot) throw new AppError(404, 'Music bot not found');
     const { source, preset, framerate, bitrate, volume } = req.body;
     if (!source) throw new AppError(400, 'source is required');
-    // Volume has no control in the interface: it comes from the stream
-    // defaults unless an API caller states one outright.
-    const defaults = await getStreamDefaults(req.app.locals.prisma);
-    await bot.startVideoStream(source, preset, framerate, bitrate, undefined, volume ?? defaults.volume);
+    // What the caller leaves out comes from the connection's streaming settings. A named preset brings its own
+    // frame rate and bitrate, as with !stream; the volume has no control in the interface.
+    const defaults = await getStreamDefaults(req.app.locals.prisma, bot.currentConfig.serverConfigId);
+    await bot.startVideoStream(
+      source,
+      preset ?? defaults.preset,
+      framerate ?? (preset ? undefined : defaults.framerate),
+      bitrate ?? (preset ? undefined : defaults.bitrate),
+      undefined,
+      volume ?? defaults.volume,
+    );
     res.json({ success: true, status: bot.videoStreamStatus });
-  } catch (err) { next(err); }
+  } catch (err) {
+    if (!(err instanceof VideoStreamBusyError)) return next(err);
+    const mayKnow = req.user!.role === 'admin' || await mayUseMusicBot(req.app.locals.prisma, req.app.locals.connectionPool, req.user!.id, err.holder).catch(() => false);
+    next(mayKnow ? err.named() : err);
+  }
 });
 
 // POST /:id/stream/stop — Stop video stream

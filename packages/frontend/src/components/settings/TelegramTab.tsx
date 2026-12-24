@@ -5,7 +5,7 @@ import { toast } from 'sonner';
 import { Trash2 } from 'lucide-react';
 import { TELEGRAM_DEFAULT_API_BASE, type TelegramLinkInfo } from '@ts6/common';
 import { telegramApi } from '@/api/telegram.api';
-import { PageLoader } from '@/components/shared/LoadingSpinner';
+import { LoadError, PageLoader } from '@/components/shared/LoadingSpinner';
 import { ConfirmDialog } from '@/components/shared/ConfirmDialog';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -13,6 +13,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
+import { errorReason } from '@/lib/ts-errors';
 
 const k = 'pages.settings.telegram';
 
@@ -23,7 +24,7 @@ const k = 'pages.settings.telegram';
 export function TelegramTab() {
   const { t } = useTranslation();
   const qc = useQueryClient();
-  const { data, isLoading, isError } = useQuery({
+  const { data, isLoading, isError, error } = useQuery({
     queryKey: ['telegram-settings'],
     queryFn: telegramApi.settings,
     // The status changes on its own while the bot connects.
@@ -53,7 +54,7 @@ export function TelegramTab() {
       setToken('');
       toast.success(t(`${k}.saved`));
     },
-    onError: (err: any) => toast.error(err?.response?.data?.error || t(`${k}.saveFailed`)),
+    onError: (err: any) => toast.error(t(`${k}.saveFailed`), { description: errorReason(err, t) }),
   });
 
   const removeLink = useMutation({
@@ -63,11 +64,11 @@ export function TelegramTab() {
       setRemoving(null);
       toast.success(t(`${k}.linkRemoved`));
     },
-    onError: (err: any) => toast.error(err?.response?.data?.error || t(`${k}.saveFailed`)),
+    onError: (err: any) => toast.error(t(`${k}.saveFailed`), { description: errorReason(err, t) }),
   });
 
   if (isLoading) return <PageLoader />;
-  if (isError || !data) return <p className="text-sm text-destructive">{t(`${k}.loadFailed`)}</p>;
+  if (isError || !data) return <p className="text-sm text-destructive">{t(`${k}.loadFailed`)} {errorReason(error, t)}</p>;
 
   const { status, settings } = data;
   const stateVariant = status.state === 'running' ? 'default' : status.state === 'error' ? 'destructive' : 'secondary';
@@ -125,7 +126,7 @@ export function TelegramTab() {
               <Button variant="outline" className="text-destructive hover:text-destructive" disabled={save.isPending}
                 onClick={() => { setEnabled(false); telegramApi.saveSettings({ enabled: false, apiBaseUrl, token: null })
                   .then((view) => { qc.setQueryData(['telegram-settings'], view); toast.success(t(`${k}.tokenRemoved`)); })
-                  .catch((err: any) => toast.error(err?.response?.data?.error || t(`${k}.saveFailed`))); }}>
+                  .catch((err: any) => toast.error(t(`${k}.saveFailed`), { description: errorReason(err, t) })); }}>
                 {t(`${k}.removeToken`)}
               </Button>
             )}
@@ -138,6 +139,7 @@ export function TelegramTab() {
           <CardTitle className="text-sm font-medium">{t(`${k}.linksTitle`)}</CardTitle>
         </CardHeader>
         <CardContent className="space-y-2">
+          {links.error && !links.data && <LoadError error={links.error} />}
           {links.data && links.data.length === 0 && <p className="text-xs text-muted-foreground">{t(`${k}.noLinks`)}</p>}
           {links.data?.map((link) => (
             <div key={link.userId} className="flex items-center justify-between gap-3 rounded-md border border-border px-3 py-2 text-xs">

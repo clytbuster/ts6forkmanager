@@ -1,12 +1,12 @@
 import { useState, useMemo, useEffect } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { usersApi } from '@/api/bots.api';
+import { rolesApi, usersApi } from '@/api/bots.api';
 import { authApi } from '@/api/auth.api';
 import { serversApi } from '@/api/servers.api';
-import { settingsApi, RECOMMENDED_ACCENT, type ScheduledRestartConfig, type OidcSettings, type OidcSettingsInput, type MusicCacheSettings, type StreamDefaults, type StreamPreset, type AccentPreset, type BaseTheme, DESIGNS, type Design } from '@/api/settings.api';
+import { settingsApi, RECOMMENDED_ACCENT, type ScheduledRestartConfig, type OidcSettings, type OidcSettingsInput, type MusicCacheSettings, type AccentPreset, type BaseTheme, DESIGNS, type Design } from '@/api/settings.api';
 import { ACCENT_PRESETS, DARK_THEME_PRESETS, LIGHT_THEME_PRESETS, accentLabel, baseThemeLabel } from '@/lib/themes';
 import { useAuthStore } from '@/stores/auth.store';
-import { PageLoader } from '@/components/shared/LoadingSpinner';
+import { LoadError, PageLoader } from '@/components/shared/LoadingSpinner';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -22,11 +22,12 @@ import { NetworkTab } from '@/components/settings/NetworkTab';
 import { RolePermissions } from '@/components/settings/RolePermissions';
 import { useRoleSetup } from '@/hooks/use-roles';
 import { RolesTab } from '@/components/settings/RolesTab';
+import { StreamingTab } from '@/components/settings/StreamingTab';
 import { TelegramTab } from '@/components/settings/TelegramTab';
 import { TelegramLinkCard } from '@/components/settings/TelegramLinkCard';
 import { Settings as SettingsIcon, Server, Plus, Trash2, Pencil, TestTube, Check, X, KeyRound, Upload, FileText, AlertTriangle, RefreshCw, Search, Monitor, Bot } from 'lucide-react';
 import { toast } from 'sonner';
-import { compareVersions, type ConnectionDiagnosis } from '@ts6/common';
+import { compareVersions, type CheckFailure, type ConnectionDiagnosis } from '@ts6/common';
 import { ConnectionDiagnosisDialog } from '@/components/shared/ConnectionDiagnosisDialog';
 import { useUpdateCheck, useRecheckUpdate } from '@/hooks/use-update-check';
 import { useYtCookieCheck, useRecheckYtCookies } from '@/hooks/use-yt-cookie-check';
@@ -37,8 +38,10 @@ import { useLanguagePreference } from '@/hooks/use-language';
 import i18n, { SUPPORTED_LANGUAGES, nativeLanguageName } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 import { settingsTabsFor, resolveSettingsTab } from '@/lib/settings-tabs';
+import { checkFailureReason, errorReason } from '@/lib/ts-errors';
 import { useSearchParams } from 'react-router';
 import { useTranslation } from 'react-i18next';
+import { toastError } from '@/lib/toast-error';
 
 export default function Settings() {
   const { t } = useTranslation();
@@ -163,10 +166,7 @@ function AccountTab() {
         setNewPassword('');
         setConfirmPassword('');
       },
-      onError: (err: any) => {
-        const msg = err?.response?.data?.error || t('pages.settings.account.passwordChangeFailed');
-        toast.error(msg);
-      },
+      onError: (err) => toast.error(t('pages.settings.account.passwordChangeFailed'), { description: errorReason(err, t) }),
     });
   };
 
@@ -218,7 +218,7 @@ function TwoFactorCard() {
   const setup = useMutation({
     mutationFn: authApi.totpSetup,
     onSuccess: (data) => { setQrData(data); setStep('setup'); },
-    onError: () => toast.error(t('pages.settings.twoFactor.setupFailed')),
+    onError: (err) => toast.error(t('pages.settings.twoFactor.setupFailed'), { description: errorReason(err, t) }),
   });
 
   const verifySetup = useMutation({
@@ -228,7 +228,7 @@ function TwoFactorCard() {
       setRecoveryCodes(data.recoveryCodes);
       setStep('codes');
     },
-    onError: (err: any) => toast.error(err?.response?.data?.error || t('pages.settings.twoFactor.invalidCode')),
+    onError: (err: any) => toast.error(err?.response?.data?.error === 'Invalid code' ? t('pages.settings.twoFactor.invalidCode') : errorReason(err, t)),
   });
 
   const disable = useMutation({
@@ -239,7 +239,7 @@ function TwoFactorCard() {
       setShowDisable(false);
       setDisablePassword('');
     },
-    onError: (err: any) => toast.error(err?.response?.data?.error || t('pages.settings.twoFactor.disableFailed')),
+    onError: (err: any) => toast.error(t('pages.settings.twoFactor.disableFailed'), { description: errorReason(err, t) }),
   });
 
   const closeSetup = () => {
@@ -422,15 +422,15 @@ function DesignPicker({ value, onChange, disabled }: { value: Design; onChange: 
 function WebGuiTab({ isAdmin }: { isAdmin: boolean }) {
   const { t } = useTranslation();
   const { language, setLanguage, isSaving: isSavingLanguage } = useLanguagePreference();
-  const { data: installTheme, isLoading } = useQuery({
+  const { data: installTheme, isLoading, error: themeError } = useQuery({
     queryKey: ['webgui-theme'],
     queryFn: settingsApi.getWebguiTheme,
   });
-  const { data: installBaseTheme, isLoading: isLoadingBaseTheme } = useQuery({
+  const { data: installBaseTheme, isLoading: isLoadingBaseTheme, error: baseThemeError } = useQuery({
     queryKey: ['webgui-base-theme'],
     queryFn: settingsApi.getWebguiBaseTheme,
   });
-  const { data: installDesign, isLoading: isLoadingDesign } = useQuery({
+  const { data: installDesign, isLoading: isLoadingDesign, error: designError } = useQuery({
     queryKey: ['webgui-design'],
     queryFn: settingsApi.getWebguiDesign,
   });
@@ -439,7 +439,7 @@ function WebGuiTab({ isAdmin }: { isAdmin: boolean }) {
   const setInstallDesign = useSetWebguiDesign();
   const designOverride = useUiStore((s) => s.designOverride);
   const setDesignOverride = useUiStore((s) => s.setDesignOverride);
-  const { data: publicConfig } = usePublicConfig();
+  const { data: publicConfig, error: publicConfigError } = usePublicConfig();
   const setPrivacyNotice = useSetPrivacyNotice();
   const accentOverride = useUiStore((s) => s.accentOverride);
   const setAccentOverride = useUiStore((s) => s.setAccentOverride);
@@ -447,6 +447,8 @@ function WebGuiTab({ isAdmin }: { isAdmin: boolean }) {
   const setBaseThemeOverride = useUiStore((s) => s.setBaseThemeOverride);
 
   if (isLoading || isLoadingBaseTheme || isLoadingDesign) return <PageLoader />;
+  const loadError = (!installTheme && themeError) || (!installBaseTheme && baseThemeError) || (!installDesign && designError);
+  if (loadError) return <LoadError error={loadError} />;
 
   // Picking a preset that already matches the installation default clears the personal
   // override instead of pinning the same value, so a later admin change still reaches this browser.
@@ -556,7 +558,7 @@ function WebGuiTab({ isAdmin }: { isAdmin: boolean }) {
               value={installDesign?.design ?? 'cockpit'}
               onChange={(design) => setInstallDesign.mutate(design, {
                 onSuccess: () => toast.success(t('pages.settings.webgui.designSetToast', { design: t(`pages.settings.webgui.designs.${design}.label`) })),
-                onError: () => toast.error(t('pages.settings.webgui.designSetFailed')),
+                onError: (err) => toast.error(t('pages.settings.webgui.designSetFailed'), { description: errorReason(err, t) }),
               })}
               disabled={setInstallDesign.isPending}
             />
@@ -577,7 +579,7 @@ function WebGuiTab({ isAdmin }: { isAdmin: boolean }) {
               value={installBaseTheme?.theme ?? 'command-deck'}
               onChange={(theme) => setInstallBaseTheme.mutate(theme, {
                 onSuccess: () => toast.success(t('pages.settings.webgui.baseThemeSetToast', { theme: baseThemeLabel(theme) })),
-                onError: () => toast.error(t('pages.settings.webgui.baseThemeSetFailed')),
+                onError: (err) => toast.error(t('pages.settings.webgui.baseThemeSetFailed'), { description: errorReason(err, t) }),
               })}
               disabled={setInstallBaseTheme.isPending}
             />
@@ -598,7 +600,7 @@ function WebGuiTab({ isAdmin }: { isAdmin: boolean }) {
               value={installTheme?.preset ?? 'violet'}
               onChange={(preset) => setInstallTheme.mutate(preset, {
                 onSuccess: () => toast.success(t('pages.settings.webgui.accentSetToast', { accent: accentLabel(preset) })),
-                onError: () => toast.error(t('pages.settings.webgui.accentSetFailed')),
+                onError: (err) => toast.error(t('pages.settings.webgui.accentSetFailed'), { description: errorReason(err, t) }),
               })}
               disabled={setInstallTheme.isPending}
             />
@@ -615,18 +617,20 @@ function WebGuiTab({ isAdmin }: { isAdmin: boolean }) {
             <p className="text-xs text-muted-foreground">
               {t('pages.settings.webgui.privacyNotice.description')}
             </p>
-            <div className="flex items-center justify-between gap-4">
-              <Label htmlFor="privacy-notice-enabled" className="text-xs">{t('pages.settings.webgui.privacyNotice.label')}</Label>
-              <Switch
-                id="privacy-notice-enabled"
-                checked={publicConfig?.privacyNotice.enabled ?? true}
-                disabled={!publicConfig || setPrivacyNotice.isPending}
-                onCheckedChange={(enabled) => setPrivacyNotice.mutate(enabled, {
-                  onSuccess: () => toast.success(t(enabled ? 'pages.settings.webgui.privacyNotice.onToast' : 'pages.settings.webgui.privacyNotice.offToast')),
-                  onError: () => toast.error(t('pages.settings.webgui.privacyNotice.failed')),
-                })}
-              />
-            </div>
+            {publicConfigError && !publicConfig ? <LoadError error={publicConfigError} /> : (
+              <div className="flex items-center justify-between gap-4">
+                <Label htmlFor="privacy-notice-enabled" className="text-xs">{t('pages.settings.webgui.privacyNotice.label')}</Label>
+                <Switch
+                  id="privacy-notice-enabled"
+                  checked={publicConfig?.privacyNotice.enabled ?? true}
+                  disabled={!publicConfig || setPrivacyNotice.isPending}
+                  onCheckedChange={(enabled) => setPrivacyNotice.mutate(enabled, {
+                    onSuccess: () => toast.success(t(enabled ? 'pages.settings.webgui.privacyNotice.onToast' : 'pages.settings.webgui.privacyNotice.offToast')),
+                    onError: (err) => toast.error(t('pages.settings.webgui.privacyNotice.failed'), { description: errorReason(err, t) }),
+                  })}
+                />
+              </div>
+            )}
           </CardContent>
         </Card>
       )}
@@ -637,10 +641,10 @@ function WebGuiTab({ isAdmin }: { isAdmin: boolean }) {
 function ConnectionsTab() {
   const { t } = useTranslation();
   const qc = useQueryClient();
-  const { data: servers, isLoading } = useQuery({ queryKey: ['servers'], queryFn: serversApi.list });
+  const { data: servers, isLoading, error } = useQuery({ queryKey: ['servers'], queryFn: serversApi.list });
   const createServer = useMutation({ mutationFn: (data: any) => serversApi.create(data), onSuccess: () => qc.invalidateQueries({ queryKey: ['servers'] }) });
   const updateServer = useMutation({ mutationFn: ({ id, data }: any) => serversApi.update(id, data), onSuccess: () => qc.invalidateQueries({ queryKey: ['servers'] }) });
-  const deleteServer = useMutation({ mutationFn: (id: number) => serversApi.delete(id), onSuccess: () => qc.invalidateQueries({ queryKey: ['servers'] }) });
+  const deleteServer = useMutation({ mutationFn: (id: number) => serversApi.delete(id), onSuccess: () => qc.invalidateQueries({ queryKey: ['servers'] }), onError: toastError });
   const [diagnosis, setDiagnosis] = useState<{ name: string; run: () => Promise<ConnectionDiagnosis> } | null>(null);
 
   const [showAdd, setShowAdd] = useState(false);
@@ -653,6 +657,7 @@ function ConnectionsTab() {
   const editingServer = editId ? serverList.find((s: any) => s.id === editId) : null;
 
   if (isLoading) return <PageLoader />;
+  if (error && !servers) return <LoadError error={error} />;
 
   const resetForm = () => setForm({ name: '', host: '', webqueryPort: '10080', apiKey: '', removeApiKey: false, useHttps: false, sshPort: '10022', sshUsername: '', sshPassword: '', pingHost: '', recordUserHistory: true, recordConnectionJournal: true });
 
@@ -665,12 +670,12 @@ function ConnectionsTab() {
     if (editId) {
       updateServer.mutate({ id: editId, data: payload }, {
         onSuccess: () => { toast.success(t('pages.settings.connections.connectionUpdated')); setEditId(null); setShowAdd(false); resetForm(); },
-        onError: () => toast.error(t('pages.settings.connections.updateFailed')),
+        onError: (err) => toast.error(t('pages.settings.connections.updateFailed'), { description: errorReason(err, t) }),
       });
     } else {
       createServer.mutate(payload, {
         onSuccess: () => { toast.success(t('pages.settings.connections.connectionAdded')); setShowAdd(false); resetForm(); },
-        onError: () => toast.error(t('pages.settings.connections.createFailed')),
+        onError: (err) => toast.error(t('pages.settings.connections.createFailed'), { description: errorReason(err, t) }),
       });
     }
   };
@@ -881,7 +886,7 @@ function BotIdentityDialog({ server, onClose }: { server: any; onClose: () => vo
       toast.success(server?.hasBotIdentity ? t('pages.settings.botIdentity.apiKeyReissued') : t('pages.settings.botIdentity.createdToast'));
       onClose();
     },
-    onError: (err: any) => toast.error(err?.response?.data?.error || t('pages.settings.botIdentity.createFailed')),
+    onError: (err: any) => toast.error(t('pages.settings.botIdentity.createFailed'), { description: errorReason(err, t) }),
   });
 
   const rename = useMutation({
@@ -891,7 +896,7 @@ function BotIdentityDialog({ server, onClose }: { server: any; onClose: () => vo
       toast.success(t('pages.settings.botIdentity.renamedToast'));
       onClose();
     },
-    onError: () => toast.error(t('pages.settings.botIdentity.renameFailed')),
+    onError: (err) => toast.error(t('pages.settings.botIdentity.renameFailed'), { description: errorReason(err, t) }),
   });
 
   const pending = create.isPending || rename.isPending;
@@ -942,10 +947,11 @@ function UsersTab() {
   const { t } = useTranslation();
   const qc = useQueryClient();
   const currentUser = useAuthStore((s) => s.user);
-  const { data: users, isLoading } = useQuery({ queryKey: ['users'], queryFn: usersApi.list });
+  const { data: users, isLoading, error } = useQuery({ queryKey: ['users'], queryFn: usersApi.list });
   // The Roles tab lists who holds each role.
   const invalidateUsers = () => Promise.all([qc.invalidateQueries({ queryKey: ['users'] }), qc.invalidateQueries({ queryKey: ['roles'] })]);
   const roles = useRoleSetup();
+  const { error: rolesError } = useQuery({ queryKey: ['roles'], queryFn: rolesApi.list });
   const createUser = useMutation({ mutationFn: (data: any) => usersApi.create(data), onSuccess: invalidateUsers });
   const updateUser = useMutation({ mutationFn: ({ id, data }: { id: number; data: any }) => usersApi.update(id, data), onSuccess: invalidateUsers });
   const deleteUser = useMutation({ mutationFn: (id: number) => usersApi.delete(id), onSuccess: invalidateUsers });
@@ -968,7 +974,7 @@ function UsersTab() {
     if (!q) return userList;
     return userList.filter((u: any) => u.username.toLowerCase().includes(q) || u.displayName.toLowerCase().includes(q));
   }, [userList, search]);
-  const { data: servers } = useQuery({ queryKey: ['servers'], queryFn: serversApi.list });
+  const { data: servers, error: serversError } = useQuery({ queryKey: ['servers'], queryFn: serversApi.list });
   const serverList = useMemo(() => (Array.isArray(servers) ? servers : []), [servers]);
   // For the role preview: which connections have no protected server group yet.
   const { data: protectedSummary } = useQuery({ queryKey: ['protected-groups-summary'], queryFn: usersApi.protectedGroups, enabled: showAdd || pendingRole !== null });
@@ -984,27 +990,26 @@ function UsersTab() {
   };
 
   if (isLoading) return <PageLoader />;
-
-  const apiErrorMessage = (err: any, fallback: string) => err?.response?.data?.error || fallback;
+  if (error && !users) return <LoadError error={error} />;
 
   const handleCreate = () => {
     createUser.mutate(form, {
       onSuccess: () => { toast.success(t('pages.settings.users.userCreated')); setShowAdd(false); setForm({ username: '', password: '', displayName: '', role: 'viewer' }); },
-      onError: (err) => toast.error(apiErrorMessage(err, t('pages.settings.users.createUserFailed'))),
+      onError: (err) => toast.error(t('pages.settings.users.createUserFailed'), { description: errorReason(err, t) }),
     });
   };
 
   const handleRoleChange = (userId: number, role: string) => {
     updateUser.mutate({ id: userId, data: { role } }, {
       onSuccess: () => { toast.success(t('pages.settings.users.roleUpdated')); setPendingRole(null); },
-      onError: (err) => toast.error(apiErrorMessage(err, t('pages.settings.users.roleUpdateFailed'))),
+      onError: (err) => toast.error(t('pages.settings.users.roleUpdateFailed'), { description: errorReason(err, t) }),
     });
   };
 
   const handleToggleEnabled = (userId: number, enabled: boolean) => {
     updateUser.mutate({ id: userId, data: { enabled } }, {
       onSuccess: () => toast.success(enabled ? t('pages.settings.users.userEnabledToast') : t('pages.settings.users.userDisabledToast')),
-      onError: (err) => toast.error(apiErrorMessage(err, t('pages.settings.users.statusUpdateFailed'))),
+      onError: (err) => toast.error(t('pages.settings.users.statusUpdateFailed'), { description: errorReason(err, t) }),
     });
   };
 
@@ -1015,7 +1020,7 @@ function UsersTab() {
     }
     updateUser.mutate({ id: resetPwUserId, data: { password: resetPwValue } }, {
       onSuccess: () => { toast.success(t('pages.settings.users.passwordResetSuccess')); setResetPwUserId(null); setResetPwValue(''); },
-      onError: (err) => toast.error(apiErrorMessage(err, t('pages.settings.users.resetPasswordFailed'))),
+      onError: (err) => toast.error(t('pages.settings.users.resetPasswordFailed'), { description: errorReason(err, t) }),
     });
   };
 
@@ -1023,7 +1028,7 @@ function UsersTab() {
     if (!editUser) return;
     updateUser.mutate({ id: editUser.id, data: { username: editUser.username, displayName: editUser.displayName } }, {
       onSuccess: () => { toast.success(t('pages.settings.users.userUpdated')); setEditUser(null); },
-      onError: (err) => toast.error(apiErrorMessage(err, t('pages.settings.users.updateUserFailed'))),
+      onError: (err) => toast.error(t('pages.settings.users.updateUserFailed'), { description: errorReason(err, t) }),
     });
   };
 
@@ -1134,7 +1139,9 @@ function UsersTab() {
               </Select>
             </div>
             {/* A new account has no servers yet: warn about every connection without a protected group. */}
-            <RolePermissions role={form.role} permissions={roles.permissionsOf(form.role)} unprotected={unprotectedNames(serverList.map((s: any) => s.id))} />
+            {rolesError && !roles.data
+              ? <LoadError error={rolesError} />
+              : <RolePermissions role={form.role} permissions={roles.permissionsOf(form.role)} unprotected={unprotectedNames(serverList.map((s: any) => s.id))} />}
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setShowAdd(false)}>{t('common.cancel')}</Button>
@@ -1150,7 +1157,9 @@ function UsersTab() {
             <DialogTitle className="text-sm">{t('pages.settings.users.permissions.changeRoleTitle', { username: pendingRole?.username })}</DialogTitle>
           </DialogHeader>
           <p className="text-sm font-medium">{roles.nameOf(pendingRole?.role)}</p>
-          {pendingRole && <RolePermissions role={pendingRole.role} permissions={roles.permissionsOf(pendingRole.role)} unprotected={unprotectedNames(pendingAccess?.serverConfigIds)} />}
+          {pendingRole && (rolesError && !roles.data
+            ? <LoadError error={rolesError} />
+            : <RolePermissions role={pendingRole.role} permissions={roles.permissionsOf(pendingRole.role)} unprotected={unprotectedNames(pendingAccess?.serverConfigIds)} />)}
           <DialogFooter>
             <Button variant="outline" onClick={() => setPendingRole(null)}>{t('common.cancel')}</Button>
             <Button onClick={() => pendingRole && handleRoleChange(pendingRole.id, pendingRole.role)} disabled={updateUser.isPending}>
@@ -1193,7 +1202,7 @@ function UsersTab() {
           if (!deleteId) return;
           deleteUser.mutate(deleteId, {
             onSuccess: () => { toast.success(t('pages.settings.users.userDeleted')); setDeleteId(null); },
-            onError: (err) => { toast.error(apiErrorMessage(err, t('pages.settings.users.deleteUserFailed'))); setDeleteId(null); },
+            onError: (err) => { toast.error(t('pages.settings.users.deleteUserFailed'), { description: errorReason(err, t) }); setDeleteId(null); },
           });
         }}
         destructive
@@ -1223,6 +1232,7 @@ function UsersTab() {
           userId={accessUserId}
           username={userList.find((u: any) => u.id === accessUserId)?.username ?? ''}
           servers={serverList}
+          serversError={servers ? null : serversError}
           onClose={() => setAccessUserId(null)}
         />
       )}
@@ -1239,12 +1249,13 @@ function UsersTab() {
   );
 }
 
-function ServerAccessDialog({ userId, username, servers, onClose }: { userId: number; username: string; servers: any[]; onClose: () => void }) {
+function ServerAccessDialog({ userId, username, servers, serversError, onClose }: { userId: number; username: string; servers: any[]; serversError: unknown; onClose: () => void }) {
   const { t } = useTranslation();
   const qc = useQueryClient();
-  const { data, isLoading } = useQuery({ queryKey: ['user-server-access', userId], queryFn: () => usersApi.getServerAccess(userId) });
+  const { data, isLoading, error } = useQuery({ queryKey: ['user-server-access', userId], queryFn: () => usersApi.getServerAccess(userId) });
   // connection id -> the virtual servers ticked for it (a connection without WebQuery is granted whole, its set stays empty)
   const [edited, setEdited] = useState<Map<number, Set<number>> | null>(null);
+  const loadError = data ? serversError : error;
   const save = useMutation({
     mutationFn: (grants: { serverConfigId: number; sids: number[] }[]) => usersApi.setServerAccess(userId, grants),
     onSuccess: () => {
@@ -1252,7 +1263,7 @@ function ServerAccessDialog({ userId, username, servers, onClose }: { userId: nu
       toast.success(t('pages.settings.serverAccess.updated'));
       onClose();
     },
-    onError: (err: any) => toast.error(err?.response?.data?.error || t('pages.settings.serverAccess.updateFailed')),
+    onError: (err: any) => toast.error(t('pages.settings.serverAccess.updateFailed'), { description: errorReason(err, t) }),
   });
 
   const initial = useMemo(() => new Map((data?.grants ?? []).map((g) => [g.serverConfigId, new Set(g.sids)])), [data]);
@@ -1280,6 +1291,8 @@ function ServerAccessDialog({ userId, username, servers, onClose }: { userId: nu
         </DialogHeader>
         {isLoading ? (
           <PageLoader />
+        ) : loadError ? (
+          <LoadError error={loadError} />
         ) : (
           <div className="space-y-2 max-h-80 overflow-y-auto">
             {servers.length === 0 && <p className="text-xs text-muted-foreground">{t('pages.settings.serverAccess.noConnections')}</p>}
@@ -1313,7 +1326,7 @@ function ServerAccessDialog({ userId, username, servers, onClose }: { userId: nu
         <DialogFooter>
           <Button variant="outline" onClick={onClose}>{t('common.cancel')}</Button>
           <Button
-            disabled={save.isPending || incomplete}
+            disabled={save.isPending || incomplete || !data || !!loadError}
             onClick={() => save.mutate([...active].map(([serverConfigId, sids]) => ({ serverConfigId, sids: [...sids] })))}
           >
             {save.isPending ? t('common.saving') : t('common.save')}
@@ -1329,7 +1342,7 @@ function VirtualServerPicker({ configId, ticked, wasAll, onToggle, onInitAll }: 
   configId: number; ticked: Set<number>; wasAll: boolean; onToggle: (sid: number) => void; onInitAll: (sids: number[]) => void;
 }) {
   const { t } = useTranslation();
-  const { data, isLoading, isError } = useQuery({ queryKey: ['virtual-servers', configId], queryFn: () => serversApi.listVirtual(configId) });
+  const { data, isLoading, isError, error } = useQuery({ queryKey: ['virtual-servers', configId], queryFn: () => serversApi.listVirtual(configId) });
   const listed = useMemo(() => (Array.isArray(data) ? data : []).map((v: any) => ({
     sid: Number(v.virtualserver_id), name: String(v.virtualserver_name ?? ''), port: v.virtualserver_port,
   })), [data]);
@@ -1344,7 +1357,7 @@ function VirtualServerPicker({ configId, ticked, wasAll, onToggle, onInitAll }: 
   if (isLoading) return <p className="text-[11px] text-muted-foreground pl-3">{t('common.loading')}</p>;
   return (
     <div className="pl-3 space-y-1">
-      {isError && <p className="text-[11px] text-destructive">{t('pages.settings.serverAccess.listFailed')}</p>}
+      {isError && <p className="text-[11px] text-destructive">{t('pages.settings.serverAccess.listFailed')} {errorReason(error, t)}</p>}
       {rows.map((v) => (
         <label key={v.sid} className="flex items-center gap-2 text-xs cursor-pointer">
           <Checkbox checked={ticked.has(v.sid)} onCheckedChange={() => onToggle(v.sid)} data-testid={`access-sid-${configId}-${v.sid}`} />
@@ -1359,13 +1372,13 @@ function VirtualServerPicker({ configId, ticked, wasAll, onToggle, onInitAll }: 
 function SessionsDialog({ userId, username, isSelf, onClose }: { userId: number; username: string; isSelf: boolean; onClose: () => void }) {
   const { t } = useTranslation();
   const qc = useQueryClient();
-  const { data, isLoading } = useQuery({ queryKey: ['user-sessions', userId], queryFn: () => usersApi.getSessions(userId) });
+  const { data, isLoading, error } = useQuery({ queryKey: ['user-sessions', userId], queryFn: () => usersApi.getSessions(userId) });
   const sessions = useMemo(() => (Array.isArray(data) ? data : []), [data]);
 
   const revokeOne = useMutation({
     mutationFn: (sessionId: number) => usersApi.revokeSession(userId, sessionId),
     onSuccess: () => { qc.invalidateQueries({ queryKey: ['user-sessions', userId] }); toast.success(t('pages.settings.sessions.revoked')); },
-    onError: () => toast.error(t('pages.settings.sessions.revokeFailed')),
+    onError: (err) => toast.error(t('pages.settings.sessions.revokeFailed'), { description: errorReason(err, t) }),
   });
 
   const revokeAll = useMutation({
@@ -1374,7 +1387,7 @@ function SessionsDialog({ userId, username, isSelf, onClose }: { userId: number;
       qc.invalidateQueries({ queryKey: ['user-sessions', userId] });
       toast.success(t('pages.settings.sessions.revokedAllToast', { count: result.revoked }));
     },
-    onError: () => toast.error(t('pages.settings.sessions.revokeAllFailed')),
+    onError: (err) => toast.error(t('pages.settings.sessions.revokeAllFailed'), { description: errorReason(err, t) }),
   });
 
   return (
@@ -1389,6 +1402,8 @@ function SessionsDialog({ userId, username, isSelf, onClose }: { userId: number;
         </p>
         {isLoading ? (
           <PageLoader />
+        ) : error && !data ? (
+          <LoadError error={error} />
         ) : (
           <div className="space-y-2 max-h-80 overflow-y-auto">
             {sessions.length === 0 && <p className="text-xs text-muted-foreground">{t('pages.settings.sessions.noActiveSessions')}</p>}
@@ -1427,7 +1442,7 @@ function YouTubeTab() {
   const [pasteMode, setPasteMode] = useState(false);
   const [cookieText, setCookieText] = useState('');
 
-  const { data: status, isLoading } = useQuery({
+  const { data: status, isLoading, error: statusError } = useQuery({
     queryKey: ['yt-cookie-status'],
     queryFn: settingsApi.getYtCookieStatus,
   });
@@ -1435,7 +1450,7 @@ function YouTubeTab() {
   const { data: cookieCheck } = useYtCookieCheck();
   const recheckCookies = useRecheckYtCookies();
 
-  const { data: cacheSettings, isLoading: cacheLoading } = useQuery({
+  const { data: cacheSettings, isLoading: cacheLoading, error: cacheError } = useQuery({
     queryKey: ['music-cache-settings'],
     queryFn: settingsApi.getMusicCacheSettings,
   });
@@ -1446,33 +1461,35 @@ function YouTubeTab() {
       qc.setQueryData(['music-cache-settings'], saved);
       toast.success(t('pages.settings.youtube.settingSaved'));
     },
-    onError: () => toast.error(t('pages.settings.youtube.settingSaveFailed')),
+    onError: (err) => toast.error(t('pages.settings.youtube.settingSaveFailed'), { description: errorReason(err, t) }),
   });
+
+  const cookiesStored = (result: { valid: boolean | null; failure?: CheckFailure | null }, stored: string, rejected: string) => {
+    if (result.valid === false) toast.error(t(`pages.settings.youtube.${rejected}`));
+    else if (result.failure) toast.warning(t(`pages.settings.youtube.${stored}`), { description: `${t('pages.settings.youtube.checkFailed')} ${checkFailureReason(result.failure, t)}` });
+    else toast.success(t(`pages.settings.youtube.${stored}`));
+  };
 
   const uploadFile = useMutation({
     mutationFn: (file: File) => settingsApi.uploadYtCookieFile(file),
     onSuccess: (result) => {
-      toast[result.valid === false ? 'error' : 'success'](
-        result.valid === false ? t('pages.settings.youtube.uploadedButRejected') : t('pages.settings.youtube.cookieFileUploaded'),
-      );
+      cookiesStored(result, 'cookieFileUploaded', 'uploadedButRejected');
       qc.invalidateQueries({ queryKey: ['yt-cookie-status'] });
       qc.invalidateQueries({ queryKey: ['yt-cookie-check'] });
     },
-    onError: () => toast.error(t('pages.settings.youtube.uploadFailed')),
+    onError: (err) => toast.error(t('pages.settings.youtube.uploadFailed'), { description: errorReason(err, t) }),
   });
 
   const uploadText = useMutation({
     mutationFn: (text: string) => settingsApi.uploadYtCookieText(text),
     onSuccess: (result) => {
-      toast[result.valid === false ? 'error' : 'success'](
-        result.valid === false ? t('pages.settings.youtube.savedButRejected') : t('pages.settings.youtube.cookiesSaved'),
-      );
+      cookiesStored(result, 'cookiesSaved', 'savedButRejected');
       setCookieText('');
       setPasteMode(false);
       qc.invalidateQueries({ queryKey: ['yt-cookie-status'] });
       qc.invalidateQueries({ queryKey: ['yt-cookie-check'] });
     },
-    onError: () => toast.error(t('pages.settings.youtube.saveCookiesFailed')),
+    onError: (err) => toast.error(t('pages.settings.youtube.saveCookiesFailed'), { description: errorReason(err, t) }),
   });
 
   const deleteCookies = useMutation({
@@ -1482,7 +1499,7 @@ function YouTubeTab() {
       qc.invalidateQueries({ queryKey: ['yt-cookie-status'] });
       qc.invalidateQueries({ queryKey: ['yt-cookie-check'] });
     },
-    onError: () => toast.error(t('pages.settings.youtube.removeCookiesFailed')),
+    onError: (err) => toast.error(t('pages.settings.youtube.removeCookiesFailed'), { description: errorReason(err, t) }),
   });
 
   const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -1509,7 +1526,7 @@ function YouTubeTab() {
           </p>
 
           {/* Status */}
-          <div className="flex items-center gap-2">
+          {statusError && !status ? <LoadError error={statusError} /> : <div className="flex items-center gap-2">
             <span
               className={`w-2 h-2 rounded-full ${
                 !status?.active ? 'bg-zinc-500' : cookieCheck?.valid === false ? 'bg-destructive' : cookieCheck?.valid === true ? 'bg-green-500' : 'bg-zinc-500'
@@ -1529,7 +1546,10 @@ function YouTubeTab() {
                 {recheckCookies.isPending ? t('pages.settings.youtube.checking') : t('pages.settings.youtube.recheck')}
               </Button>
             )}
-          </div>
+          </div>}
+          {status?.active && cookieCheck?.failure && (
+            <p className="text-xs text-destructive">{t('pages.settings.youtube.checkFailed')} {checkFailureReason(cookieCheck.failure, t)}</p>
+          )}
 
           {/* Actions */}
           <div className="flex flex-wrap gap-2">
@@ -1605,238 +1625,23 @@ function YouTubeTab() {
           <p className="text-xs text-muted-foreground">
             {t('pages.settings.youtube.playedSongStorageDescriptionPart1')}<code>!play</code>/<code>!queue</code>/<code>!stream</code>{t('pages.settings.youtube.playedSongStorageDescriptionPart2')}
           </p>
-          <div className="flex items-center justify-between gap-4">
-            <div>
-              <Label className="text-xs">{t('pages.settings.youtube.keepPlayedSongsLabel')}</Label>
-              <p className="text-[11px] text-muted-foreground">
-                {cacheSettings?.keepPlayedSongs !== false
-                  ? t('pages.settings.youtube.keepOnDescription')
-                  : t('pages.settings.youtube.keepOffDescription')}
-              </p>
-            </div>
-            <Switch
-              checked={cacheSettings?.keepPlayedSongs ?? true}
-              disabled={cacheLoading || setCacheSettings.isPending}
-              onCheckedChange={(v) => setCacheSettings.mutate({ keepPlayedSongs: v })}
-            />
-          </div>
-        </CardContent>
-      </Card>
-    </div>
-  );
-}
-
-function StreamingTab() {
-  const { t } = useTranslation();
-  const qc = useQueryClient();
-  const { data, isLoading } = useQuery({
-    queryKey: ['stream-defaults'],
-    queryFn: settingsApi.getStreamDefaults,
-  });
-
-  const [draft, setDraft] = useState<StreamDefaults | null>(null);
-  const active: StreamDefaults | null =
-    draft ?? (data ? { preset: data.preset, framerate: data.framerate, bitrate: data.bitrate, volume: data.volume, idleStopMinutes: data.idleStopMinutes, maxVideoMinutes: data.maxVideoMinutes, liveAudioEnabled: data.liveAudioEnabled, liveVideoEnabled: data.liveVideoEnabled, liveMaxMinutes: data.liveMaxMinutes } : null);
-
-  const save = useMutation({
-    mutationFn: (cfg: StreamDefaults) => settingsApi.setStreamDefaults(cfg),
-    onSuccess: (saved) => {
-      qc.setQueryData(['stream-defaults'], saved);
-      setDraft(null);
-      toast.success(t('pages.settings.streaming.streamDefaultsSaved'));
-    },
-    onError: (err: any) => toast.error(err?.response?.data?.error || t('pages.settings.streaming.streamDefaultsSaveFailed')),
-  });
-
-  if (isLoading || !data || !active) return <PageLoader />;
-
-  // Picking a preset carries its frame rate and bitrate along, because the
-  // three belong together - a 1080p picture at a 480p bitrate is nobody's
-  // intention. Both fields stay editable afterwards.
-  const pickPreset = (p: StreamPreset) =>
-    setDraft({ ...active, preset: p.name, framerate: p.framerate, bitrate: p.bitrate });
-
-  const selected = data.presets.find((p) => p.name === active.preset);
-  const matchesBuiltIn =
-    active.preset === data.builtIn.preset &&
-    active.framerate === data.builtIn.framerate &&
-    active.bitrate === data.builtIn.bitrate &&
-    active.volume === data.builtIn.volume &&
-    active.idleStopMinutes === data.builtIn.idleStopMinutes &&
-    active.maxVideoMinutes === data.builtIn.maxVideoMinutes &&
-    active.liveAudioEnabled === data.builtIn.liveAudioEnabled &&
-    active.liveVideoEnabled === data.builtIn.liveVideoEnabled &&
-    active.liveMaxMinutes === data.builtIn.liveMaxMinutes;
-
-  return (
-    <div className="max-w-lg space-y-4 lounge:grid lounge:max-w-[1200px] lounge:items-start lounge:gap-x-10 lounge:gap-y-6 lounge:space-y-0 lounge:xl:grid-cols-2">
-      <Card className="card-hero">
-        <CardHeader>
-          <CardTitle className="text-sm font-medium">{t('pages.settings.streaming.title')}</CardTitle>
-        </CardHeader>
-        <CardContent className="space-y-4">
-          <p className="text-xs text-muted-foreground">
-            {t('pages.settings.streaming.descriptionLead')} <code className="text-[11px]">!stream &lt;url&gt;</code> {t('pages.settings.streaming.descriptionUsage', { names: data.presets.map((p) => p.name).join(', ') })}
-          </p>
-
-          <div className="space-y-2">
-            <Label className="text-xs">{t('pages.settings.streaming.resolutionLabel')}</Label>
-            <div className="flex gap-2">
-              {data.presets.map((p) => (
-                <Button
-                  key={p.name}
-                  variant={active.preset === p.name ? 'default' : 'outline'}
-                  size="sm"
-                  onClick={() => pickPreset(p)}
-                >
-                  {p.name}
-                </Button>
-              ))}
-            </div>
-            {selected && (
-              <p className="text-[11px] text-muted-foreground">
-                {t('pages.settings.streaming.pixelsSuffix', { width: selected.width, height: selected.height })}
-              </p>
-            )}
-          </div>
-
-          <div className="grid grid-cols-2 gap-4">
-            <div className="space-y-2">
-              <Label className="text-xs" htmlFor="stream-framerate">{t('pages.settings.streaming.frameRateLabel')}</Label>
-              <Input
-                id="stream-framerate"
-                type="number"
-                min={1}
-                max={120}
-                value={active.framerate}
-                onChange={(e) => setDraft({ ...active, framerate: Number(e.target.value) })}
-              />
-              <p className="text-[11px] text-muted-foreground">{t('pages.settings.streaming.frameRateHint')}</p>
-            </div>
-
-            <div className="space-y-2">
-              <Label className="text-xs" htmlFor="stream-bitrate">{t('pages.settings.streaming.bitrateLabel')}</Label>
-              <Input
-                id="stream-bitrate"
-                value={active.bitrate}
-                onChange={(e) => setDraft({ ...active, bitrate: e.target.value })}
-                placeholder={data.builtIn.bitrate}
-              />
-              <p className="text-[11px] text-muted-foreground">
-                {t('pages.settings.streaming.bitrateHintPrefix')} <code className="text-[11px]">6000k</code>.
-              </p>
-            </div>
-          </div>
-
-          <div className="space-y-2">
-            <Label className="text-xs" htmlFor="stream-volume">{t('pages.settings.streaming.volumeLabel')}</Label>
-            <Input
-              id="stream-volume"
-              type="number"
-              min={0}
-              max={100}
-              className="max-w-[8rem]"
-              value={active.volume}
-              onChange={(e) => setDraft({ ...active, volume: Number(e.target.value) })}
-            />
-            <p className="text-[11px] text-muted-foreground">
-              {t('pages.settings.streaming.volumeHint')}
-            </p>
-          </div>
-
-          <div className="space-y-2">
-            <Label className="text-xs" htmlFor="stream-idle-stop">{t('pages.settings.streaming.idleStopLabel')}</Label>
-            <Input
-              id="stream-idle-stop"
-              type="number"
-              min={0}
-              max={1440}
-              step={1}
-              className="max-w-[8rem]"
-              value={active.idleStopMinutes}
-              onChange={(e) => setDraft({ ...active, idleStopMinutes: Number(e.target.value) })}
-            />
-            <p className="text-[11px] text-muted-foreground">
-              {t('pages.settings.streaming.idleStopHint')}
-            </p>
-          </div>
-
-          <div className="space-y-2">
-            <Label className="text-xs" htmlFor="stream-max-video">{t('pages.settings.streaming.maxVideoLabel')}</Label>
-            <Input
-              id="stream-max-video"
-              type="number"
-              min={1}
-              max={240}
-              step={1}
-              className="max-w-[8rem]"
-              value={active.maxVideoMinutes}
-              onChange={(e) => setDraft({ ...active, maxVideoMinutes: Number(e.target.value) })}
-            />
-            <p className="text-[11px] text-muted-foreground">
-              {t('pages.settings.streaming.maxVideoHint')}
-            </p>
-          </div>
-
-          <div className="space-y-2">
-            <div className="flex items-center gap-2">
+          {cacheError && !cacheSettings ? <LoadError error={cacheError} /> : (
+            <div className="flex items-center justify-between gap-4">
+              <div>
+                <Label className="text-xs">{t('pages.settings.youtube.keepPlayedSongsLabel')}</Label>
+                <p className="text-[11px] text-muted-foreground">
+                  {cacheSettings?.keepPlayedSongs !== false
+                    ? t('pages.settings.youtube.keepOnDescription')
+                    : t('pages.settings.youtube.keepOffDescription')}
+                </p>
+              </div>
               <Switch
-                id="stream-live-audio"
-                checked={active.liveAudioEnabled}
-                onCheckedChange={(v) => setDraft({ ...active, liveAudioEnabled: v })}
+                checked={cacheSettings?.keepPlayedSongs ?? true}
+                disabled={cacheLoading || setCacheSettings.isPending}
+                onCheckedChange={(v) => setCacheSettings.mutate({ keepPlayedSongs: v })}
               />
-              <Label className="text-xs" htmlFor="stream-live-audio">{t('pages.settings.streaming.liveAudioLabel')}</Label>
             </div>
-            <p className="text-[11px] text-muted-foreground">
-              {t('pages.settings.streaming.liveAudioHint')}
-            </p>
-          </div>
-
-          <div className="space-y-2">
-            <div className="flex items-center gap-2">
-              <Switch
-                id="stream-live-video"
-                checked={active.liveVideoEnabled}
-                onCheckedChange={(v) => setDraft({ ...active, liveVideoEnabled: v })}
-              />
-              <Label className="text-xs" htmlFor="stream-live-video">{t('pages.settings.streaming.liveVideoLabel')}</Label>
-            </div>
-            <p className="text-[11px] text-muted-foreground">
-              {t('pages.settings.streaming.liveVideoHint')}
-            </p>
-          </div>
-
-          <div className="space-y-2">
-            <Label className="text-xs" htmlFor="stream-live-max">{t('pages.settings.streaming.liveMaxLabel')}</Label>
-            <Input
-              id="stream-live-max"
-              type="number"
-              min={0}
-              max={1440}
-              step={1}
-              className="max-w-[8rem]"
-              value={active.liveMaxMinutes}
-              onChange={(e) => setDraft({ ...active, liveMaxMinutes: Number(e.target.value) })}
-            />
-            <p className="text-[11px] text-muted-foreground">
-              {t('pages.settings.streaming.liveMaxHint')}
-            </p>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-2">
-            <Button size="sm" onClick={() => save.mutate(active)} disabled={save.isPending || !draft}>
-              {t('common.save')}
-            </Button>
-            <Button
-              size="sm"
-              variant="outline"
-              onClick={() => setDraft({ ...data.builtIn })}
-              disabled={matchesBuiltIn}
-            >
-              {t('pages.settings.streaming.restoreShippedValues')}
-            </Button>
-            {draft && <span className="text-[11px] text-muted-foreground">{t('pages.settings.streaming.unsavedChanges')}</span>}
-          </div>
+          )}
         </CardContent>
       </Card>
     </div>
@@ -1848,7 +1653,7 @@ function DebugTab() {
   const qc = useQueryClient();
   const [confirmReset, setConfirmReset] = useState<'radio' | 'bots' | null>(null);
 
-  const { data: flags, isLoading } = useQuery({
+  const { data: flags, isLoading, error } = useQuery({
     queryKey: ['debug-flags'],
     queryFn: settingsApi.getDebugFlags,
   });
@@ -1857,7 +1662,7 @@ function DebugTab() {
     mutationFn: ({ name, enabled }: { name: 'voice' | 'rankCheck' | 'query' | 'streamSignaling' | 'streamAudio'; enabled: boolean }) =>
       settingsApi.setDebugFlag(name, enabled),
     onSuccess: () => qc.invalidateQueries({ queryKey: ['debug-flags'] }),
-    onError: () => toast.error(t('pages.settings.debug.debugFlagUpdateFailed')),
+    onError: (err) => toast.error(t('pages.settings.debug.debugFlagUpdateFailed'), { description: errorReason(err, t) }),
   });
 
   const resetRadioIds = useMutation({
@@ -1867,7 +1672,7 @@ function DebugTab() {
       toast.success(t('pages.settings.debug.radioIdsResetToast', { count: deletedCount }));
       setConfirmReset(null);
     },
-    onError: () => toast.error(t('pages.settings.debug.radioIdsResetFailed')),
+    onError: (err) => toast.error(t('pages.settings.debug.radioIdsResetFailed'), { description: errorReason(err, t) }),
   });
 
   const resetBotIds = useMutation({
@@ -1877,10 +1682,11 @@ function DebugTab() {
       toast.success(t('pages.settings.debug.botIdsResetToast', { count: deletedCount }));
       setConfirmReset(null);
     },
-    onError: () => toast.error(t('pages.settings.debug.botIdsResetFailed')),
+    onError: (err) => toast.error(t('pages.settings.debug.botIdsResetFailed'), { description: errorReason(err, t) }),
   });
 
   if (isLoading) return <PageLoader />;
+  if (error && !flags) return <LoadError error={error} />;
 
   return (
     <div className="max-w-lg space-y-4 lounge:grid lounge:max-w-[1200px] lounge:items-start lounge:gap-x-10 lounge:gap-y-6 lounge:space-y-0 lounge:xl:grid-cols-2">
@@ -2007,7 +1813,7 @@ const DAY_KEYS = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'] as const;
 function RestartTab() {
   const { t } = useTranslation();
   const qc = useQueryClient();
-  const { data: config, isLoading } = useQuery({
+  const { data: config, isLoading, error } = useQuery({
     queryKey: ['scheduled-restart'],
     queryFn: settingsApi.getScheduledRestart,
   });
@@ -2022,9 +1828,10 @@ function RestartTab() {
       setDraft(null);
       toast.success(t('pages.settings.restart.restartScheduleSaved'));
     },
-    onError: () => toast.error(t('pages.settings.restart.restartScheduleSaveFailed')),
+    onError: (err) => toast.error(t('pages.settings.restart.restartScheduleSaveFailed'), { description: errorReason(err, t) }),
   });
 
+  if (error && !config) return <LoadError error={error} />;
   if (isLoading || !active) return <PageLoader />;
 
   const update = (patch: Partial<ScheduledRestartConfig>) => setDraft({ ...active, ...patch });
@@ -2106,7 +1913,7 @@ function RestartTab() {
 function SsoTab() {
   const { t } = useTranslation();
   const qc = useQueryClient();
-  const { data: oidc, isLoading } = useQuery({ queryKey: ['oidc-settings'], queryFn: settingsApi.getOidc });
+  const { data: oidc, isLoading, error } = useQuery({ queryKey: ['oidc-settings'], queryFn: settingsApi.getOidc });
   const [draft, setDraft] = useState<OidcSettingsInput | null>(null);
 
   const save = useMutation({
@@ -2116,9 +1923,10 @@ function SsoTab() {
       setDraft(null);
       toast.success(t('pages.settings.sso.ssoSettingsSaved'));
     },
-    onError: () => toast.error(t('pages.settings.sso.ssoSettingsSaveFailed')),
+    onError: (err) => toast.error(t('pages.settings.sso.ssoSettingsSaveFailed'), { description: errorReason(err, t) }),
   });
 
+  if (error && !oidc) return <LoadError error={error} />;
   if (isLoading || !oidc) return <PageLoader />;
 
   const active: OidcSettingsInput = draft ?? { ...oidc, clientSecret: '' };
@@ -2195,7 +2003,7 @@ function UpdateStatusTab() {
   const recheck = useRecheckUpdate();
 
   const qc = useQueryClient();
-  const { data: githubToken } = useQuery({ queryKey: ['github-token'], queryFn: settingsApi.getGithubToken });
+  const { data: githubToken, error: tokenError } = useQuery({ queryKey: ['github-token'], queryFn: settingsApi.getGithubToken });
   const [tokenDraft, setTokenDraft] = useState('');
 
   const saveToken = useMutation({
@@ -2205,7 +2013,7 @@ function UpdateStatusTab() {
       setTokenDraft('');
       toast.success(t('pages.settings.updateStatus.tokenSaved'));
     },
-    onError: () => toast.error(t('pages.settings.updateStatus.tokenSaveFailed')),
+    onError: (err) => toast.error(t('pages.settings.updateStatus.tokenSaveFailed'), { description: errorReason(err, t) }),
   });
 
   const removeToken = useMutation({
@@ -2214,7 +2022,7 @@ function UpdateStatusTab() {
       qc.setQueryData(['github-token'], saved);
       toast.success(t('pages.settings.updateStatus.tokenRemoved'));
     },
-    onError: () => toast.error(t('pages.settings.updateStatus.tokenRemoveFailed')),
+    onError: (err) => toast.error(t('pages.settings.updateStatus.tokenRemoveFailed'), { description: errorReason(err, t) }),
   });
 
   if (isLoading || !data) return <PageLoader />;
@@ -2243,9 +2051,9 @@ function UpdateStatusTab() {
                   const frontendBehind = !!(result.frontendLatest && compareVersions(result.frontendLatest, __APP_VERSION__) > 0);
                   return result.backend.updateAvailable || result.sidecar.updateAvailable || frontendBehind
                     ? t('pages.settings.updateStatus.updateAvailable')
-                    : t('pages.settings.updateStatus.allUpToDate');
+                    : t(result.sidecar.current === null ? 'pages.settings.updateStatus.upToDateSidecarUnknown' : 'pages.settings.updateStatus.allUpToDate');
                 },
-                error: t('pages.settings.updateStatus.checkFailed'),
+                error: (err) => ({ message: t('pages.settings.updateStatus.checkFailed'), description: errorReason(err, t) }),
               });
             }}
           >
@@ -2286,6 +2094,7 @@ function UpdateStatusTab() {
           <p className="text-[11px] text-muted-foreground pt-3">
             {data.checkedAt ? t('pages.settings.updateStatus.lastChecked', { date: new Date(data.checkedAt).toLocaleString(i18n.language) }) : t('pages.settings.updateStatus.notCheckedYet')}
           </p>
+          {data.failure && <p className="text-[11px] text-destructive">{t('pages.settings.updateStatus.lastCheckFailed')} {checkFailureReason(data.failure, t)}</p>}
           <p className="text-[11px] text-muted-foreground">
             <a href={`${import.meta.env.BASE_URL}THIRD_PARTY_NOTICES.txt`} target="_blank" rel="noreferrer" className="underline">{t('pages.settings.updateStatus.thirdPartyNotices')}</a>
           </p>
@@ -2301,39 +2110,43 @@ function UpdateStatusTab() {
             {t('pages.settings.updateStatus.githubTokenDescriptionPrefix')} <a href="https://github.com/settings/tokens?type=beta" target="_blank" rel="noreferrer" className="underline">{t('pages.settings.updateStatus.githubTokenLinkText')}</a> {t('pages.settings.updateStatus.githubTokenDescriptionSuffix')}
           </p>
 
-          <div>
-            <Label className="text-xs">{t('pages.settings.updateStatus.tokenLabel')}</Label>
-            <Input
-              type="password"
-              className="h-8 mt-1 font-mono-data text-xs"
-              placeholder={githubToken?.hasToken ? t('pages.settings.updateStatus.tokenConfiguredPlaceholder') : t('pages.settings.updateStatus.tokenPlaceholder')}
-              value={tokenDraft}
-              onChange={(e) => setTokenDraft(e.target.value)}
-            />
-          </div>
+          {tokenError && !githubToken ? <LoadError error={tokenError} /> : (
+            <>
+              <div>
+                <Label className="text-xs">{t('pages.settings.updateStatus.tokenLabel')}</Label>
+                <Input
+                  type="password"
+                  className="h-8 mt-1 font-mono-data text-xs"
+                  placeholder={githubToken?.hasToken ? t('pages.settings.updateStatus.tokenConfiguredPlaceholder') : t('pages.settings.updateStatus.tokenPlaceholder')}
+                  value={tokenDraft}
+                  onChange={(e) => setTokenDraft(e.target.value)}
+                />
+              </div>
 
-          <div className="flex items-center gap-2">
-            <Button
-              size="sm"
-              disabled={!tokenDraft.trim() || saveToken.isPending}
-              onClick={() => saveToken.mutate(tokenDraft.trim())}
-            >
-              {saveToken.isPending ? t('common.saving') : t('common.save')}
-            </Button>
-            {githubToken?.hasToken && (
-              <Button
-                size="sm"
-                variant="outline"
-                disabled={removeToken.isPending}
-                onClick={() => removeToken.mutate()}
-              >
-                {removeToken.isPending ? t('pages.settings.updateStatus.removing') : t('common.remove')}
-              </Button>
-            )}
-            <span className="text-[11px] text-muted-foreground">
-              {githubToken?.hasToken ? t('pages.settings.updateStatus.tokenConfiguredHint') : t('pages.settings.updateStatus.noTokenConfiguredHint')}
-            </span>
-          </div>
+              <div className="flex items-center gap-2">
+                <Button
+                  size="sm"
+                  disabled={!tokenDraft.trim() || saveToken.isPending}
+                  onClick={() => saveToken.mutate(tokenDraft.trim())}
+                >
+                  {saveToken.isPending ? t('common.saving') : t('common.save')}
+                </Button>
+                {githubToken?.hasToken && (
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    disabled={removeToken.isPending}
+                    onClick={() => removeToken.mutate()}
+                  >
+                    {removeToken.isPending ? t('pages.settings.updateStatus.removing') : t('common.remove')}
+                  </Button>
+                )}
+                <span className="text-[11px] text-muted-foreground">
+                  {githubToken?.hasToken ? t('pages.settings.updateStatus.tokenConfiguredHint') : t('pages.settings.updateStatus.noTokenConfiguredHint')}
+                </span>
+              </div>
+            </>
+          )}
         </CardContent>
       </Card>
     </div>

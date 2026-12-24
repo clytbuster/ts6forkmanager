@@ -13,18 +13,16 @@ import { Label } from '@/components/ui/label';
 import { Badge } from '@/components/ui/badge';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { EmptyState } from '@/components/shared/EmptyState';
+import { LoadError } from '@/components/shared/LoadingSpinner';
 import { Pager } from '@/components/connection-journal/table-parts';
 import { ArrowLeft, GitCompare, RotateCcw, Search, Undo2, Upload } from 'lucide-react';
 import { Checkbox } from '@/components/ui/checkbox';
 import { RestoreGroupsDialog, type RestoreTarget } from '@/components/snapshot/RestoreGroupsDialog';
 import { ResetDialog } from '@/components/snapshot/ResetDialog';
+import { errorReason } from '@/lib/ts-errors';
 
 const PAGE_SIZE = 25;
 const KINDS: SnapshotObjectKind[] = ['serverGroup', 'channelGroup', 'channel'];
-
-function errorText(err: any, fallback: string): string {
-  return err?.response?.data?.details || err?.response?.data?.error || fallback;
-}
 
 type SideType = 'backup' | 'file' | 'live';
 interface Side {
@@ -172,6 +170,7 @@ export default function SnapshotCompare() {
           {(before.type === 'backup' || after.type === 'backup') && sources.data?.length === 0 && (
             <p className="text-xs text-muted-foreground">{t('pages.snapshotCompare.noBackups')}</p>
           )}
+          {sources.error && !sources.data && <LoadError error={sources.error} />}
           <Button onClick={run} disabled={!source || !against || compare.isPending} data-testid="snapshot-compare-run">
             <GitCompare className="h-4 w-4 mr-1" /> {compare.isPending ? t('pages.snapshotCompare.comparing') : t('pages.snapshotCompare.compare')}
           </Button>
@@ -180,7 +179,7 @@ export default function SnapshotCompare() {
       </Card>
 
       {compare.isError && (
-        <p className="text-sm text-destructive" role="alert" data-testid="snapshot-compare-error">{errorText(compare.error, t('pages.snapshotCompare.failed'))}</p>
+        <p className="text-sm text-destructive" role="alert" data-testid="snapshot-compare-error">{errorReason(compare.error, t)}</p>
       )}
 
       {result && (

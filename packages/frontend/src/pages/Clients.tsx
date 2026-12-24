@@ -9,10 +9,10 @@ import { DataTable, type DataTableFeatures } from '@/components/shared/DataTable
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
-import { PageLoader } from '@/components/shared/LoadingSpinner';
+import { LoadError, PageLoader } from '@/components/shared/LoadingSpinner';
 import { EmptyState } from '@/components/shared/EmptyState';
 import { formatUptime } from '@/lib/utils';
-import { tsErrorMessage } from '@/lib/ts-errors';
+import { errorReason } from '@/lib/ts-errors';
 import { clientStatus } from '@/lib/client-status';
 import { ClientActionDialog, type ClientDialogKind, type ClientTarget } from '@/components/clients/ClientActionDialog';
 import { Users, MoreHorizontal, LogOut, Ban, Zap, ArrowRightLeft, Pencil, X } from 'lucide-react';
@@ -29,10 +29,10 @@ export default function Clients() {
   const canDescribe = useAuthStore((s) => s.can('clients.manage'));
   const canAct = canMessage || canKick || canBan;
   const canBulk = canMove || canKick || canBan || canDescribe;
-  const { data, isLoading } = useClients();
+  const { data, isLoading, error } = useClients();
   // ?q= from the global search fills the table's search field.
   const [searchParams] = useSearchParams();
-  const { data: channelData } = useChannels();
+  const { data: channelData, error: channelsError } = useChannels();
   const kickClient = useKickClient();
   const banClient = useBanClient();
   const [selected, setSelected] = useState<any[]>([]);
@@ -43,7 +43,6 @@ export default function Clients() {
 
   const channels = Array.isArray(channelData) ? channelData : [];
   // Translates a refusal for a protected target (and known TeamSpeak errors) into the user's language.
-  const actionError = (err: any, fallback: string): string => tsErrorMessage(err, fallback, t);
 
   const clients = useMemo(() => {
     if (!data || !Array.isArray(data)) return [];
@@ -107,7 +106,7 @@ export default function Clients() {
                 {canKick && (
                   <DropdownMenuItem onClick={() => kickClient.mutate({ clid: c.clid, reasonid: 5, reasonmsg: 'Kicked by admin' }, {
                     onSuccess: () => toast.success(t('pages.clients.kickedName', { name: c.client_nickname })),
-                    onError: (err: any) => toast.error(actionError(err, t('pages.clients.kickFailed'))),
+                    onError: (err: any) => toast.error(t('pages.clients.kickFailed'), { description: errorReason(err, t) }),
                   })}>
                     <LogOut className="mr-2 h-4 w-4" /> {t('pages.clients.kickFromServer')}
                   </DropdownMenuItem>
@@ -115,7 +114,7 @@ export default function Clients() {
                 {canBan && (
                   <DropdownMenuItem className="text-destructive focus:text-destructive" onClick={() => banClient.mutate({ clid: c.clid, time: 3600, banreason: 'Banned by admin' }, {
                     onSuccess: () => toast.success(t('pages.clients.bannedName', { name: c.client_nickname })),
-                    onError: (err: any) => toast.error(actionError(err, t('pages.clients.banFailed'))),
+                    onError: (err: any) => toast.error(t('pages.clients.banFailed'), { description: errorReason(err, t) }),
                   })}>
                     <Ban className="mr-2 h-4 w-4" /> {t('pages.clients.banOneHour')}
                   </DropdownMenuItem>
@@ -132,6 +131,7 @@ export default function Clients() {
 
   if (!selectedConfigId || !selectedSid) return <EmptyState icon={Users} title={t('pages.noServerSelected')} />;
   if (isLoading) return <PageLoader />;
+  if (error && !data) return <LoadError error={error} />;
 
   return (
     <div className="space-y-5">
@@ -187,6 +187,7 @@ export default function Clients() {
         kind={dialog?.kind ?? null}
         targets={dialog?.targets ?? []}
         channels={channels}
+        channelsError={channelData ? null : channelsError}
         onClose={() => setDialog(null)}
         onDone={() => setSelected([])}
       />

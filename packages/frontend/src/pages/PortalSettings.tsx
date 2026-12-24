@@ -19,7 +19,7 @@ import {
 import { portalAdminApi } from '@/api/portal.api';
 import { useServerStore } from '@/stores/server.store';
 import { useServerGroups } from '@/hooks/use-groups';
-import { tsErrorMessage } from '@/lib/ts-errors';
+import { errorReason } from '@/lib/ts-errors';
 import { formatTempDate } from '@/components/temporary-groups/TemporaryGroups';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -30,7 +30,7 @@ import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
 import { Textarea } from '@/components/ui/textarea';
 import { EmptyState } from '@/components/shared/EmptyState';
-import { PageLoader } from '@/components/shared/LoadingSpinner';
+import { LoadError, PageLoader } from '@/components/shared/LoadingSpinner';
 import { ConfirmDialog } from '@/components/shared/ConfirmDialog';
 
 const WIKI_DEPLOYMENT = 'https://github.com/DomeNinchen/ts6-orbit/wiki/Deployment#a-public-self-service-portal';
@@ -98,7 +98,7 @@ function GroupSelectionSettings({ configId, sid, rights, onChange }: {
         <p className="text-muted-foreground">{t('pages.portalSettings.groupSelection.hint')}</p>
       </div>
       {checkQ.isLoading ? <p className="text-muted-foreground">{t('common.loading')}</p>
-        : checkQ.isError ? <p role="alert" className="text-destructive">{t('pages.portalSettings.groupSelection.checkFailed')}</p>
+        : checkQ.isError ? <p role="alert" className="text-destructive">{t('pages.portalSettings.groupSelection.checkFailed')} {errorReason(checkQ.error, t)}</p>
           : (
             <ul className="space-y-2" aria-label={t('pages.portalSettings.groupSelection.title')}>
               {known.map((g) => {
@@ -158,7 +158,7 @@ export default function PortalSettings() {
   const [unlink, setUnlink] = useState<PortalLinkEntry | null>(null);
   useEffect(() => { if (settingsQ.data) setDraft(settingsQ.data); }, [settingsQ.data]);
 
-  const onError = (err: unknown) => toast.error(tsErrorMessage(err, t('components.bulkResult.unknownError'), t));
+  const onError = (err: unknown) => toast.error(errorReason(err, t));
   const save = useMutation({
     mutationFn: (body: Settings) => portalAdminApi.save(c!, s!, body),
     onSuccess: (saved) => { qc.setQueryData(['portal-settings', c, s], saved); toast.success(t('pages.portalSettings.saved')); },
@@ -171,6 +171,7 @@ export default function PortalSettings() {
   });
 
   if (settingsQ.isLoading) return <PageLoader />;
+  if (settingsQ.error && !settingsQ.data) return <LoadError error={settingsQ.error} />;
   // Regular server groups only (type 1); templates and query groups cannot hold a portal user.
   const groups: ServerGroupRow[] = ((groupsQ.data ?? []) as any[])
     .filter((g) => String(g.type) === '1')
@@ -221,8 +222,10 @@ export default function PortalSettings() {
           <div className="space-y-2">
             <Label>{t('pages.portalSettings.groups')}</Label>
             <p className="text-muted-foreground">{t('pages.portalSettings.groupsHint')}</p>
-            <GroupChecklist groups={groups} loaded={groupsQ.isSuccess} selected={draft.allowedGroups} label={t('pages.portalSettings.groups')}
-              onChange={(next) => setDraft((d) => ({ ...d, allowedGroups: next }))} />
+            {groupsQ.error && !groupsQ.data ? <LoadError error={groupsQ.error} /> : (
+              <GroupChecklist groups={groups} loaded={groupsQ.isSuccess} selected={draft.allowedGroups} label={t('pages.portalSettings.groups')}
+                onChange={(next) => setDraft((d) => ({ ...d, allowedGroups: next }))} />
+            )}
           </div>
 
           <div className="space-y-2">
@@ -319,7 +322,9 @@ export default function PortalSettings() {
       <Card>
         <CardHeader className="pb-3"><CardTitle className="text-base">{t('pages.portalSettings.linksTitle')}</CardTitle></CardHeader>
         <CardContent className="text-sm">
-          {!linksQ.data?.length ? (
+          {linksQ.error && !linksQ.data ? (
+            <LoadError error={linksQ.error} />
+          ) : !linksQ.data?.length ? (
             <EmptyState icon={UserRound} title={t('pages.portalSettings.noLinks')} />
           ) : (
             <div className="relative overflow-x-auto">

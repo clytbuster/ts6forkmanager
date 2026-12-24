@@ -8,8 +8,9 @@ import {
 } from '@/hooks/use-clients';
 import { useServerStore } from '@/stores/server.store';
 import { clientsApi } from '@/api/clients.api';
-import { tsErrorMessage } from '@/lib/ts-errors';
+import { errorReason } from '@/lib/ts-errors';
 import { BulkPreview, reportBulk, useBulkPreview } from '@/components/shared/BulkResultDialog';
+import { LoadError } from '@/components/shared/LoadingSpinner';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -29,13 +30,14 @@ interface ClientActionDialogProps {
   kind: ClientDialogKind | null;
   targets: ClientTarget[];
   channels: any[];
+  channelsError?: Error | null;
   onClose: () => void;
   /** After a bulk action went through (the Clients page clears its selection). */
   onDone?: () => void;
 }
 
 /** The client action dialogs shared by the Clients page and the channel tree. */
-export function ClientActionDialog({ kind, targets, channels, onClose, onDone }: ClientActionDialogProps) {
+export function ClientActionDialog({ kind, targets, channels, channelsError, onClose, onDone }: ClientActionDialogProps) {
   const { t } = useTranslation();
   const { selectedConfigId, selectedSid } = useServerStore();
   const bulkMove = useBulkMoveClients();
@@ -61,7 +63,6 @@ export function ClientActionDialog({ kind, targets, channels, onClose, onDone }:
       outcomes.map((o) => ({ ...o, name: nickOf(o) })));
   };
   // Translates a refusal for a protected target (and known TeamSpeak errors) into the user's language.
-  const actionError = (err: any, fallback: string): string => tsErrorMessage(err, fallback, t);
 
   // More than one client: the first press shows what would happen (R9), the second runs it.
   const preview = useBulkPreview();
@@ -69,7 +70,7 @@ export function ClientActionDialog({ kind, targets, channels, onClose, onDone }:
   const confirmBulk = (action: 'move' | 'kick' | 'ban' | 'describe', body: object, failKey: string, run: () => void) => {
     if (!needsPreview) return run();
     preview.ask(() => clientsApi.bulkPreview(selectedConfigId!, selectedSid!, action, body),
-      (err) => toast.error(actionError(err, t(`pages.clients.${failKey}`))), nickOf);
+      (err) => toast.error(t(`pages.clients.${failKey}`), { description: errorReason(err, t) }), nickOf);
   };
   const confirmLabel = (label: React.ReactNode) => (needsPreview ? t('components.bulkResult.preview.check') : label);
 
@@ -82,7 +83,7 @@ export function ClientActionDialog({ kind, targets, channels, onClose, onDone }:
     onClose();
   };
   const done = () => { onDone?.(); close(); };
-  const bulkError = (failKey: string) => (err: any) => toast.error(actionError(err, t(`pages.clients.${failKey}`)));
+  const bulkError = (failKey: string) => (err: any) => toast.error(t(`pages.clients.${failKey}`), { description: errorReason(err, t) });
 
   return (
     <>
@@ -94,6 +95,7 @@ export function ClientActionDialog({ kind, targets, channels, onClose, onDone }:
             <Select value={targetChannel} onValueChange={(v) => { setTargetChannel(v); preview.reset(); }}>
               <SelectTrigger className="mt-1"><SelectValue placeholder={t('pages.clients.chooseChannel')} /></SelectTrigger>
               <SelectContent>
+                {channelsError && <LoadError error={channelsError} />}
                 {channels.map((ch: any) => <SelectItem key={ch.cid} value={String(ch.cid)}>{ch.channel_name}</SelectItem>)}
               </SelectContent>
             </Select>
@@ -208,7 +210,7 @@ export function ClientActionDialog({ kind, targets, channels, onClose, onDone }:
               const { name } = one;
               pokeClient.mutate({ clid: one.clid, msg: text }, {
                 onSuccess: () => toast.success(t('pages.clients.pokedName', { name })),
-                onError: (err: any) => toast.error(actionError(err, t('pages.clients.pokeFailed'))),
+                onError: (err: any) => toast.error(t('pages.clients.pokeFailed'), { description: errorReason(err, t) }),
               });
               close();
             }}>
@@ -232,7 +234,7 @@ export function ClientActionDialog({ kind, targets, channels, onClose, onDone }:
               const { name } = one;
               messageClient.mutate({ clid: one.clid, msg: text }, {
                 onSuccess: () => { toast.success(t('pages.clients.messageSent', { name })); close(); },
-                onError: (err: any) => toast.error(actionError(err, t('pages.clients.messageFailed'))),
+                onError: (err: any) => toast.error(t('pages.clients.messageFailed'), { description: errorReason(err, t) }),
               });
             }}>
               <MessageSquare className="h-4 w-4 mr-1" /> {t('pages.clients.send')}

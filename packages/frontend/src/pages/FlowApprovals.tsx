@@ -8,12 +8,13 @@ import { useAllServers, useServerLabel } from '@/hooks/use-servers';
 import { isOnServer } from '@/lib/server-scope';
 import { useServerStore } from '@/stores/server.store';
 import { botsApi } from '@/api/bots.api';
-import { PageLoader } from '@/components/shared/LoadingSpinner';
+import { LoadError, PageLoader } from '@/components/shared/LoadingSpinner';
 import { EmptyState } from '@/components/shared/EmptyState';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { cn } from '@/lib/utils';
+import { errorReason } from '@/lib/ts-errors';
 
 const STATUS_VARIANT: Record<string, 'success' | 'destructive' | 'warning' | 'secondary'> = {
   approved: 'success',
@@ -87,7 +88,7 @@ export default function FlowApprovals() {
   const { selectedConfigId, selectedSid, setAllServers } = useServerStore();
   const all = useAllServers();
   const serverLabel = useServerLabel();
-  const { data, isLoading } = useFlowApprovals({
+  const { data, isLoading, error } = useFlowApprovals({
     on: all || !selectedConfigId ? undefined : { configId: selectedConfigId, sid: Number(selectedSid) || undefined },
   });
   const decide = useMutation({
@@ -95,12 +96,14 @@ export default function FlowApprovals() {
     onSuccess: (_res, { decision }) => toast.success(t(decision === 'approve' ? 'pages.flowApprovals.approvedToast' : 'pages.flowApprovals.rejectedToast')),
     onError: (err: any) => {
       const code = err?.response?.data?.code;
-      toast.error(t(code === 'APPROVAL_GONE' ? 'pages.flowApprovals.gone' : code === 'APPROVAL_FLOW_OFF' ? 'pages.flowApprovals.flowOff' : code === 'APPROVAL_ROLE' ? 'pages.flowApprovals.otherRoles' : 'pages.flowApprovals.decideFailed'));
+      const known = code === 'APPROVAL_GONE' ? 'gone' : code === 'APPROVAL_FLOW_OFF' ? 'flowOff' : code === 'APPROVAL_ROLE' ? 'otherRoles' : null;
+      toast.error(t('pages.flowApprovals.decideFailed'), { description: known ? t(`pages.flowApprovals.${known}`) : errorReason(err, t) });
     },
     onSettled: () => queryClient.invalidateQueries({ queryKey: ['flow-approvals'] }),
   });
 
   if (isLoading) return <PageLoader />;
+  if (error && !data) return <LoadError error={error} />;
   const allPending = data?.pending ?? [];
   const pending = all ? allPending : allPending.filter((item) => isOnServer(item, selectedConfigId, selectedSid));
   const elsewhere = allPending.length - pending.length;

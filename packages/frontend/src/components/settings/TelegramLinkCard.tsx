@@ -7,6 +7,8 @@ import { telegramApi } from '@/api/telegram.api';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { LoadError } from '@/components/shared/LoadingSpinner';
+import { errorReason } from '@/lib/ts-errors';
 
 const k = 'pages.settings.telegramLink';
 
@@ -19,12 +21,12 @@ export function TelegramLinkCard() {
   const qc = useQueryClient();
   const [code, setCode] = useState<TelegramLinkCode | null>(null);
   // While a code is open, look for the link the bot makes with it.
-  const { data } = useQuery({ queryKey: ['telegram-me'], queryFn: telegramApi.me, refetchInterval: code ? 5000 : false });
+  const { data, error } = useQuery({ queryKey: ['telegram-me'], queryFn: telegramApi.me, refetchInterval: code ? 5000 : false });
 
   const createCode = useMutation({
     mutationFn: telegramApi.createCode,
     onSuccess: setCode,
-    onError: (err: any) => toast.error(err?.response?.data?.error || t(`${k}.codeFailed`)),
+    onError: (err: any) => toast.error(t(`${k}.codeFailed`), { description: errorReason(err, t) }),
   });
   const unlink = useMutation({
     mutationFn: telegramApi.unlink,
@@ -33,9 +35,17 @@ export function TelegramLinkCard() {
       void qc.invalidateQueries({ queryKey: ['telegram-me'] });
       toast.success(t(`${k}.unlinked`));
     },
-    onError: (err: any) => toast.error(err?.response?.data?.error || t(`${k}.unlinkFailed`)),
+    onError: (err: any) => toast.error(t(`${k}.unlinkFailed`), { description: errorReason(err, t) }),
   });
 
+  if (error && !data) {
+    return (
+      <Card className="card-hero mt-4 lounge:mt-0">
+        <CardHeader><CardTitle className="text-sm font-medium">{t(`${k}.title`)}</CardTitle></CardHeader>
+        <CardContent><LoadError error={error} /></CardContent>
+      </Card>
+    );
+  }
   if (!data || (!data.link && !(data.available && data.mayUse))) return null;
   // Once the bot reports the link, the code has done its job.
   const openCode = data.link ? null : code;
