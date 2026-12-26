@@ -2,7 +2,7 @@ import { Router, Request, Response } from 'express';
 import { requirePermission } from '../middleware/rbac.js';
 import { AppError } from '../middleware/error-handler.js';
 import { IdentityRaiseError, type VoiceBotManager } from '../voice/voice-bot-manager.js';
-import { botNotConnected, VideoStreamBusyError } from '../voice/voice-bot.js';
+import { botNotConnected, VideoStreamLimitError } from '../voice/voice-bot.js';
 import { parseIdentityImport } from '../voice/tslib/index.js';
 import type { Requester } from '../voice/playlist/queue.js';
 import { downloadYouTube, liveOrDownloadedItem } from '../voice/audio/youtube.js';
@@ -303,6 +303,7 @@ musicBotRoutes.post('/', async (req: Request, res: Response, next) => {
     if (!name || !serverConfigId) throw new AppError(400, 'name and serverConfigId are required');
     // #552: an imported identity, checked before anything is created; without one the bot gets a new identity
     const importedIdentity = identity != null && identity !== '' ? readIdentity(identity) : undefined;
+    if (nickname != null) requireNickname(nickname);
     if (idlePauseMinutes != null) requireIdlePauseMinutes(idlePauseMinutes);
     requireVoteSkip(voteSkipEnabled, voteSkipPercent, voteSkipMinVotes, voteSkipHint);
     if (fairQueue != null && typeof fairQueue !== 'boolean') throw new AppError(400, 'fairQueue must be true or false');
@@ -390,6 +391,8 @@ musicBotRoutes.put('/:id', async (req: Request, res: Response, next) => {
     const manager: VoiceBotManager = req.app.locals.voiceBotManager;
     const id = parseInt(req.params.id as string);
     const { name, nickname, serverPassword, defaultChannel, channelPassword, voicePort, volume, autoStart, descriptionTemplate, autoplayMode, autoplaySongId, autoplayRadioStationId, idlePauseMinutes, voteSkipEnabled, voteSkipPercent, voteSkipMinVotes, voteSkipHint, fairQueue, normalizeLoudness, loudnessTargetLufs, clientPlatform } = req.body;
+    // The dialog always sends it: an old name it did not change must not block the other settings
+    if (nickname != null && nickname !== manager.getBot(id)?.currentConfig.nickname) requireNickname(nickname);
     if (idlePauseMinutes != null) requireIdlePauseMinutes(idlePauseMinutes);
     requireVoteSkip(voteSkipEnabled, voteSkipPercent, voteSkipMinVotes, voteSkipHint);
     if (fairQueue != null && typeof fairQueue !== 'boolean') throw new AppError(400, 'fairQueue must be true or false');
@@ -604,6 +607,13 @@ musicBotRoutes.delete('/:id', async (req: Request, res: Response, next) => {
 function connectFailure(err: any, manager: VoiceBotManager, id: number): Error {
   if (err instanceof AppError) return err;
   return new AppError(502, err?.message || 'Connecting to the TeamSpeak server failed', undefined, manager.getBot(id)?.failureKind ?? 'other');
+}
+
+/** What TeamSpeak accepts as a nickname, measured on TS6 beta15 (#675): 3 to 30 characters, spaces around it not counted.
+ * Anything else is only refused at the next connect, which can be long after it was saved. */
+function requireNickname(value: unknown): void {
+  const length = typeof value === 'string' ? [...value.trim()].length : 0;
+  if (length < 3 || length > 30) throw new AppError(400, `The nickname must be 3 to 30 characters long (it has ${length})`, undefined, 'INVALID_NICKNAME');
 }
 
 /** The "pause when alone" time: whole minutes, 0 (never) up to a day. */
@@ -1136,9 +1146,10 @@ musicBotRoutes.post('/:id/stream/start', async (req: Request, res: Response, nex
     );
     res.json({ success: true, status: bot.videoStreamStatus });
   } catch (err) {
-    if (!(err instanceof VideoStreamBusyError)) return next(err);
-    const mayKnow = req.user!.role === 'admin' || await mayUseMusicBot(req.app.locals.prisma, req.app.locals.connectionPool, req.user!.id, err.holder).catch(() => false);
-    next(mayKnow ? err.named() : err);
+    if (!(err instanceof VideoStreamLimitError)) return next(err);
+    const mayKnow = await Promise.all(err.bots.map((b) => req.user!.role === 'admin'
+      || mayUseMusicBot(req.app.locals.prisma, req.app.locals.connectionPool, req.user!.id, { serverConfigId: b.serverConfigId, voicePort: b.serverPort }).catch(() => false)));
+    next(err.naming((b) => mayKnow[err.bots.indexOf(b)]));
   }
 });
 

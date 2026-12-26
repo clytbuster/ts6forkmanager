@@ -11,6 +11,7 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Label } from '@/components/ui/label';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { HeightArea } from '@/components/shared/AreaHeight';
 import { ConfirmDialog } from '@/components/shared/ConfirmDialog';
 import { cn } from '@/lib/utils';
 import { errorReason } from '@/lib/ts-errors';
@@ -124,7 +125,7 @@ export function AutomaticGroupsPanel({ configId, sid, perms }: Props) {
           </div>
         </CardHeader>
         <CardContent className="p-0">
-          <ScrollArea className="h-[500px]">
+          <HeightArea settingKey="permissionsHeight" flush>
             <div className="p-2 space-y-0.5">
               {visible.map((p) => {
                 const on = selected.has(p.permsid);
@@ -135,7 +136,7 @@ export function AutomaticGroupsPanel({ configId, sid, perms }: Props) {
                     title={p.permdesc || p.permsid}
                     className={cn(
                       'flex items-center gap-2 rounded-md px-2.5 py-1.5 text-xs cursor-pointer transition-colors',
-                      on ? 'bg-primary/10 text-primary' : 'hover:bg-muted/50',
+                      on ? 'bg-primary/10 text-primary shadow-[inset_2px_0_0_var(--color-primary-text)]' : 'hover:bg-muted/50',
                     )}
                   >
                     <Checkbox checked={on} onCheckedChange={() => toggle(p.permsid)} onClick={(e) => e.stopPropagation()} />
@@ -147,7 +148,7 @@ export function AutomaticGroupsPanel({ configId, sid, perms }: Props) {
                 <p className="text-xs text-muted-foreground text-center py-4">{t('pages.permissions.noPermissionsMatchSearch')}</p>
               )}
             </div>
-          </ScrollArea>
+          </HeightArea>
         </CardContent>
       </Card>
 
@@ -157,7 +158,7 @@ export function AutomaticGroupsPanel({ configId, sid, perms }: Props) {
           <CardTitle className="text-xs font-medium text-muted-foreground uppercase tracking-wider">
             {t('pages.permissions.automatic.title')}
           </CardTitle>
-          <div className="flex items-start gap-2 rounded-md border border-amber-500/40 bg-amber-500/10 p-2.5 text-[11px] text-amber-300">
+          <div className="flex items-start gap-2 rounded-md border border-amber-500/40 bg-amber-500/10 p-2.5 text-[11px] text-amber-800 dark:text-amber-300">
             <AlertTriangle className="h-3.5 w-3.5 shrink-0 mt-px" />
             <span>{t('pages.permissions.automatic.explanation')}</span>
           </div>
@@ -169,7 +170,7 @@ export function AutomaticGroupsPanel({ configId, sid, perms }: Props) {
                   onClick={() => setAction(a)}
                   className={cn(
                     'px-3 py-1.5 rounded-md text-xs font-medium transition-colors',
-                    action === a ? 'bg-background text-foreground shadow-xs' : 'text-muted-foreground hover:text-foreground',
+                    action === a ? 'bg-background text-foreground shadow-[inset_0_-2px_0_var(--color-primary-text)]' : 'text-muted-foreground hover:text-foreground',
                   )}
                 >
                   {t(`pages.permissions.automatic.${a}`)}

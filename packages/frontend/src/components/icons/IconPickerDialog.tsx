@@ -79,7 +79,7 @@ export function IconPickerDialog({ open, onOpenChange, onSelect, currentIconId, 
           </div>
         ) : error ? (
           <div className="flex flex-col items-center justify-center h-[320px] gap-3 px-8">
-            <AlertTriangle className="h-8 w-8 text-amber-400" />
+            <AlertTriangle className="h-8 w-8 text-amber-700 dark:text-amber-400" />
             <p className="text-sm font-medium text-foreground">{t('components.iconPickerDialog.poolUnavailable')}</p>
             <p className="text-xs text-muted-foreground text-center max-w-md">
               {errorText()}
@@ -103,7 +103,7 @@ export function IconPickerDialog({ open, onOpenChange, onSelect, currentIconId, 
                   className={cn(
                     'flex flex-col items-center gap-1.5 rounded-lg border p-2.5 transition-colors',
                     icon.iconId === currentIconId
-                      ? 'border-primary bg-primary/5'
+                      ? 'border-primary-text bg-primary/5'
                       : 'border-border hover:border-primary/30 hover:bg-muted/20',
                   )}
                 >

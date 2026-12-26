@@ -20,8 +20,10 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { LoadError, PageLoader } from '@/components/shared/LoadingSpinner';
+import { LoadError, LoadingSpinner, PageLoader } from '@/components/shared/LoadingSpinner';
+import { HeightArea, HeightSelect } from '@/components/shared/AreaHeight';
 import { EmptyState } from '@/components/shared/EmptyState';
+import { OnlineDot } from '@/components/shared/OnlineDot';
 import { cn } from '@/lib/utils';
 import { errorReason } from '@/lib/ts-errors';
 import {
@@ -1201,20 +1203,25 @@ export default function Permissions() {
 
   return (
     <div className="space-y-4">
-      <div className="flex items-center justify-between">
-        <h1 className="text-xl font-semibold">{t('pages.permissions.title')}</h1>
-        <div className="flex items-center gap-2">
+      {/* One line from lg on, whatever buttons appear: a second one would push the list down under the
+          pointer at the first edit, and the next click would tick another permission. */}
+      <div className="flex flex-wrap lg:flex-nowrap items-center justify-between gap-2">
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+          <h1 className="text-xl font-semibold">{t('pages.permissions.title')}</h1>
+          {!whyMode && activeChangeCount === 0 && <HeightSelect settingKey="permissionsHeight" />}
+        </div>
+        <div className="flex min-w-0 items-center gap-2">
           {bulkMode && (
-            <Badge variant="secondary" className="font-mono-data">{t('pages.permissions.entitiesSelected', { count: selectedIds.size })}</Badge>
+            <Badge variant="secondary" className="shrink-0 font-mono-data">{t('pages.permissions.entitiesSelected', { count: selectedIds.size })}</Badge>
           )}
           {activeChangeCount > 0 && (
             <>
-              <Badge variant="secondary" className="font-mono-data">{t('pages.permissions.changesCount', { count: activeChangeCount })}</Badge>
+              <Badge variant="secondary" className="shrink-0 font-mono-data">{t('pages.permissions.changesCount', { count: activeChangeCount })}</Badge>
               {whyEditId && (whyPerClient ? ['actor', 'target'] as const : ['group'] as const).map((role) => (
-                <Button key={role} variant="outline" size="sm" disabled={changes.size > WHATIF_MAX_CHANGES}
-                  title={changes.size > WHATIF_MAX_CHANGES ? t('pages.permissions.why.whatif.missing.tooMany', { max: WHATIF_MAX_CHANGES }) : undefined}
+                <Button key={role} variant="outline" size="sm" className="min-w-0" disabled={changes.size > WHATIF_MAX_CHANGES}
+                  title={changes.size > WHATIF_MAX_CHANGES ? t('pages.permissions.why.whatif.missing.tooMany', { max: WHATIF_MAX_CHANGES }) : t(`pages.permissions.why.whatif.fromEditor.${role}`)}
                   onClick={() => openWhyWithChanges(role === 'group' ? undefined : role)}>
-                  <FlaskConical className="h-3.5 w-3.5 mr-1" /> {t(`pages.permissions.why.whatif.fromEditor.${role}`)}
+                  <FlaskConical className="h-3.5 w-3.5 mr-1" /> <span className="truncate">{t(`pages.permissions.why.whatif.fromEditor.${role}`)}</span>
                 </Button>
               ))}
               <Button variant="outline" size="sm" onClick={() => (compareMode ? setCompareChanges(new Map()) : setChanges(new Map()))}>
@@ -1241,7 +1248,7 @@ export default function Permissions() {
             className={cn(
               'flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium transition-colors',
               layer === key && !findMode && !automaticMode && !whyMode
-                ? 'bg-background text-foreground shadow-xs'
+                ? 'bg-background text-foreground shadow-[inset_0_-2px_0_var(--color-primary-text)]'
                 : 'text-muted-foreground hover:text-foreground',
             )}
           >
@@ -1255,7 +1262,7 @@ export default function Permissions() {
           className={cn(
             'flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium transition-colors',
             findMode
-              ? 'bg-background text-foreground shadow-xs'
+              ? 'bg-background text-foreground shadow-[inset_0_-2px_0_var(--color-primary-text)]'
               : 'text-muted-foreground hover:text-foreground',
           )}
         >
@@ -1267,7 +1274,7 @@ export default function Permissions() {
           className={cn(
             'flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium transition-colors',
             overviewMode
-              ? 'bg-background text-foreground shadow-xs'
+              ? 'bg-background text-foreground shadow-[inset_0_-2px_0_var(--color-primary-text)]'
               : 'text-muted-foreground hover:text-foreground',
           )}
         >
@@ -1279,7 +1286,7 @@ export default function Permissions() {
           className={cn(
             'flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium transition-colors',
             whyMode
-              ? 'bg-background text-foreground shadow-xs'
+              ? 'bg-background text-foreground shadow-[inset_0_-2px_0_var(--color-primary-text)]'
               : 'text-muted-foreground hover:text-foreground',
           )}
         >
@@ -1292,7 +1299,7 @@ export default function Permissions() {
             className={cn(
               'flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium transition-colors',
               automaticMode
-                ? 'bg-background text-foreground shadow-xs'
+                ? 'bg-background text-foreground shadow-[inset_0_-2px_0_var(--color-primary-text)]'
                 : 'text-muted-foreground hover:text-foreground',
             )}
           >
@@ -1346,7 +1353,7 @@ export default function Permissions() {
               </div>
             </CardHeader>
             <CardContent className="p-0">
-              <ScrollArea className="h-[500px]">
+              <HeightArea settingKey="permissionsHeight" flush>
                 <div className="p-2 space-y-0.5">
                   {overviewClients.map((cl) => (
                     <button
@@ -1354,13 +1361,10 @@ export default function Permissions() {
                       onClick={() => setOvClient(cl.id)}
                       className={cn(
                         'w-full text-left px-2.5 py-1.5 rounded-md text-sm transition-colors flex items-center gap-2',
-                        ovClient === cl.id ? 'bg-primary/10 text-primary' : 'text-foreground hover:bg-muted/50',
+                        ovClient === cl.id ? 'bg-primary/10 text-primary shadow-[inset_2px_0_0_var(--color-primary-text)]' : 'text-foreground hover:bg-muted/50',
                       )}
                     >
-                      <span
-                        className={cn('inline-block h-1.5 w-1.5 rounded-full shrink-0', cl.online ? 'bg-emerald-500' : 'bg-zinc-500')}
-                        title={cl.online ? t('common.online') : t('common.offline')}
-                      />
+                      <OnlineDot online={cl.online} />
                       <span className="truncate flex-1">{cl.name}</span>
                       <span className="text-[10px] font-mono-data text-muted-foreground">#{cl.id}</span>
                     </button>
@@ -1369,7 +1373,7 @@ export default function Permissions() {
                     <p className="text-xs text-muted-foreground text-center py-4">{t('pages.permissions.noClientsFound')}</p>
                   )}
                 </div>
-              </ScrollArea>
+              </HeightArea>
             </CardContent>
           </Card>
 
@@ -1405,19 +1409,19 @@ export default function Permissions() {
               </p>
             </CardHeader>
             <CardContent className="p-0">
-              <ScrollArea className="h-[500px]">
+              <HeightArea settingKey="permissionsHeight" flush>
                 {!ovClient || !ovChannel ? (
-                  <div className="flex items-center justify-center h-[400px]">
+                  <div className="flex items-center justify-center min-h-(--area-height) py-12">
                     <p className="text-sm text-muted-foreground">
                       {!ovClient ? t('pages.permissions.selectClientHint') : t('pages.permissions.chooseChannelHint')}
                     </p>
                   </div>
                 ) : overviewFetching ? (
-                  <div className="flex items-center justify-center h-[400px]"><PageLoader /></div>
+                  <LoadingSpinner className="min-h-(--area-height)" text={t('common.loading')} />
                 ) : overviewError && !overviewRaw ? (
                   <div className="p-3"><LoadError error={overviewError} /></div>
                 ) : overviewResolved.length === 0 ? (
-                  <div className="flex items-center justify-center h-[400px]">
+                  <div className="flex items-center justify-center min-h-(--area-height) py-12">
                     <p className="text-sm text-muted-foreground">{t('pages.permissions.noPermissionsApply')}</p>
                   </div>
                 ) : (
@@ -1452,7 +1456,7 @@ export default function Permissions() {
                                 <span className="truncate text-muted-foreground">{overviewSourceName(row.winner)}</span>
                               </div>
                               {contested && row.sources.filter((sc) => sc !== row.winner).map((sc, i) => (
-                                <div key={i} className="flex items-center gap-1.5 opacity-50 line-through">
+                                <div key={i} className="flex items-center gap-1.5 line-through">
                                   <span className="text-[9px] text-muted-foreground">{sc.tier!.label}</span>
                                   <span className="truncate text-muted-foreground text-[10px]">{overviewSourceName(sc)}</span>
                                   <span className="font-mono-data text-[10px] text-muted-foreground">{sc.permvalue}</span>
@@ -1468,14 +1472,14 @@ export default function Permissions() {
                                 </span>
                               )}
                               {row.winner.permnegated ? <sup className="text-destructive text-[9px]">N</sup> : null}
-                              {row.winner.permskip ? <sup className="text-amber-400 text-[9px]">S</sup> : null}
+                              {row.winner.permskip ? <sup className="text-amber-800 dark:text-amber-400 text-[9px]">S</sup> : null}
                             </div>
                           </div>
                         );
                       })}
                   </div>
                 )}
-              </ScrollArea>
+              </HeightArea>
             </CardContent>
           </Card>
         </div>
@@ -1498,7 +1502,7 @@ export default function Permissions() {
               </div>
             </CardHeader>
             <CardContent className="p-0">
-              <ScrollArea className="h-[500px]">
+              <HeightArea settingKey="permissionsHeight" flush>
                 <div className="p-2 space-y-0.5">
                   {allPerms
                     .filter((p) => {
@@ -1514,7 +1518,7 @@ export default function Permissions() {
                         title={permTooltip(p)}
                         className={cn(
                           'w-full text-left px-2.5 py-1.5 rounded-md text-xs transition-colors truncate',
-                          findPermsid === p.permsid ? 'bg-primary/10 text-primary' : 'text-foreground hover:bg-muted/50',
+                          findPermsid === p.permsid ? 'bg-primary/10 text-primary shadow-[inset_2px_0_0_var(--color-primary-text)]' : 'text-foreground hover:bg-muted/50',
                           permLabelMode === 'advanced' && 'font-mono-data',
                         )}
                       >
@@ -1522,7 +1526,7 @@ export default function Permissions() {
                       </button>
                     ))}
                 </div>
-              </ScrollArea>
+              </HeightArea>
             </CardContent>
           </Card>
 
@@ -1539,17 +1543,17 @@ export default function Permissions() {
               </p>
             </CardHeader>
             <CardContent className="p-0">
-              <ScrollArea className="h-[500px]">
+              <HeightArea settingKey="permissionsHeight" flush>
                 {!findPermsid ? (
-                  <div className="flex items-center justify-center h-[400px]">
+                  <div className="flex items-center justify-center min-h-(--area-height) py-12">
                     <p className="text-sm text-muted-foreground">{t('pages.permissions.selectPermissionHint')}</p>
                   </div>
                 ) : findFetching ? (
-                  <div className="flex items-center justify-center h-[400px]"><PageLoader /></div>
+                  <LoadingSpinner className="min-h-(--area-height)" text={t('common.loading')} />
                 ) : findError && !findRaw ? (
                   <div className="p-3"><LoadError error={findError} /></div>
                 ) : findHits.length === 0 ? (
-                  <div className="flex items-center justify-center h-[400px]">
+                  <div className="flex items-center justify-center min-h-(--area-height) py-12">
                     <p className="text-sm text-muted-foreground">{t('pages.permissions.notAssignedAnywhere')}</p>
                   </div>
                 ) : (
@@ -1592,7 +1596,7 @@ export default function Permissions() {
                             ) : (
                               <span className={cn('font-mono-data', val.permnegated && 'text-destructive')}>
                                 {val.permvalue}
-                                {val.permskip ? <sup className="text-amber-400 ml-0.5">S</sup> : null}
+                                {val.permskip ? <sup className="text-amber-800 dark:text-amber-400 ml-0.5">S</sup> : null}
                               </span>
                             )}
                             <ChevronRight className="h-3.5 w-3.5 text-muted-foreground opacity-0 group-hover:opacity-100 transition-opacity" />
@@ -1602,7 +1606,7 @@ export default function Permissions() {
                     })}
                   </div>
                 )}
-              </ScrollArea>
+              </HeightArea>
             </CardContent>
           </Card>
         </div>
@@ -1653,10 +1657,7 @@ export default function Permissions() {
                         title={!ccChannel ? t('pages.permissions.chooseChannelFirst') : t('pages.permissions.addEntity', { name: ent.name })}
                       >
                         {showOffline && (
-                          <span
-                            className={cn('inline-block h-1.5 w-1.5 rounded-full shrink-0', ent.online ? 'bg-emerald-500' : 'bg-zinc-500')}
-                            title={ent.online ? t('common.online') : t('common.offline')}
-                          />
+                          <OnlineDot online={ent.online} />
                         )}
                         <span className="truncate flex-1">{ent.name}</span>
                         <Plus className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
@@ -1716,7 +1717,7 @@ export default function Permissions() {
                 )}
               </CardHeader>
               <CardContent className="p-0">
-                <ScrollArea className="h-[500px]">
+                <HeightArea settingKey="permissionsHeight" flush>
                   <div className="p-2 space-y-0.5">
                     {entities.map((ent: any) => (
                       <div
@@ -1724,7 +1725,7 @@ export default function Permissions() {
                         className={cn(
                           'w-full text-left px-2.5 py-1.5 rounded-md text-sm transition-colors flex items-center gap-2 cursor-pointer',
                           selectedIds.has(ent.id)
-                            ? 'bg-primary/10 text-primary'
+                            ? 'bg-primary/10 text-primary shadow-[inset_2px_0_0_var(--color-primary-text)]'
                             : 'text-foreground hover:bg-muted/50',
                         )}
                         onClick={() => { setSelectedIds(new Set([ent.id])); setChanges(new Map()); setCompareChanges(new Map()); }}
@@ -1737,10 +1738,7 @@ export default function Permissions() {
                         />
                         <span className="truncate flex items-center gap-1.5 flex-1">
                           {layer === 'client' && showOffline && (
-                            <span
-                              className={cn('inline-block h-1.5 w-1.5 rounded-full shrink-0', ent.online ? 'bg-emerald-500' : 'bg-zinc-500')}
-                              title={ent.online ? t('common.online') : t('common.offline')}
-                            />
+                            <OnlineDot online={ent.online} />
                           )}
                           {ent.name}
                         </span>
@@ -1754,7 +1752,7 @@ export default function Permissions() {
                       <p className="text-xs text-muted-foreground text-center py-4">{t('pages.permissions.noEntitiesFound')}</p>
                     )}
                   </div>
-                </ScrollArea>
+                </HeightArea>
               </CardContent>
             </>
           )}
@@ -1763,7 +1761,7 @@ export default function Permissions() {
         {/* Permission Editor */}
         <Card className="card-hero col-span-9">
           <CardHeader className="pb-2">
-            <div className="flex items-center justify-between">
+            <div className="flex flex-wrap items-center justify-between gap-2">
               <CardTitle className="text-xs font-medium text-muted-foreground uppercase tracking-wider">
                 {bulkMode ? (
                   <div className="flex items-center gap-1 p-0.5 bg-muted/30 rounded-md w-fit normal-case">
@@ -1771,7 +1769,7 @@ export default function Permissions() {
                       onClick={() => setCompareMode(false)}
                       className={cn(
                         'px-2 py-1 rounded-sm text-xs font-medium transition-colors',
-                        !compareMode ? 'bg-background text-foreground shadow-xs' : 'text-muted-foreground hover:text-foreground',
+                        !compareMode ? 'bg-background text-foreground shadow-[inset_0_-2px_0_var(--color-primary-text)]' : 'text-muted-foreground hover:text-foreground',
                       )}
                     >
                       {t('pages.permissions.bulkApply')}
@@ -1780,7 +1778,7 @@ export default function Permissions() {
                       onClick={() => { setCompareMode(true); setChanges(new Map()); }}
                       className={cn(
                         'flex items-center gap-1 px-2 py-1 rounded-sm text-xs font-medium transition-colors',
-                        compareMode ? 'bg-background text-foreground shadow-xs' : 'text-muted-foreground hover:text-foreground',
+                        compareMode ? 'bg-background text-foreground shadow-[inset_0_-2px_0_var(--color-primary-text)]' : 'text-muted-foreground hover:text-foreground',
                       )}
                     >
                       <Columns3 className="h-3 w-3" /> {t('pages.permissions.compare')}
@@ -1789,13 +1787,13 @@ export default function Permissions() {
                 ) : entityKey ? t('pages.permissions.permissionsTitle') : t('pages.permissions.selectAnEntity')}
               </CardTitle>
               {(entityKey || bulkMode) && (
-                <div className="flex items-center gap-3">
+                <div className="flex flex-wrap items-center gap-3">
                   <div className="flex items-center gap-1 p-0.5 bg-muted/30 rounded-md w-fit" title={t('pages.permissions.labelModeHint')}>
                     <button
                       onClick={() => setPermLabelMode('advanced')}
                       className={cn(
                         'px-2 py-1 rounded-sm text-xs font-medium transition-colors',
-                        permLabelMode === 'advanced' ? 'bg-background text-foreground shadow-xs' : 'text-muted-foreground hover:text-foreground',
+                        permLabelMode === 'advanced' ? 'bg-background text-foreground shadow-[inset_0_-2px_0_var(--color-primary-text)]' : 'text-muted-foreground hover:text-foreground',
                       )}
                     >
                       {t('pages.permissions.advanced')}
@@ -1804,7 +1802,7 @@ export default function Permissions() {
                       onClick={() => setPermLabelMode('simple')}
                       className={cn(
                         'px-2 py-1 rounded-sm text-xs font-medium transition-colors',
-                        permLabelMode === 'simple' ? 'bg-background text-foreground shadow-xs' : 'text-muted-foreground hover:text-foreground',
+                        permLabelMode === 'simple' ? 'bg-background text-foreground shadow-[inset_0_-2px_0_var(--color-primary-text)]' : 'text-muted-foreground hover:text-foreground',
                       )}
                     >
                       {t('pages.permissions.simple')}
@@ -1922,15 +1920,13 @@ export default function Permissions() {
             )}
           </CardHeader>
           <CardContent className="p-0">
-            <ScrollArea className="h-[500px]">
+            <HeightArea settingKey="permissionsHeight" flush>
               {!entityKey && !bulkMode ? (
-                <div className="flex items-center justify-center h-[400px]">
+                <div className="flex items-center justify-center min-h-(--area-height) py-12">
                   <p className="text-sm text-muted-foreground">{t('pages.permissions.selectEntityHint')}</p>
                 </div>
               ) : (bulkMode ? compareLoading : loadingPerms) ? (
-                <div className="flex items-center justify-center h-[400px]">
-                  <PageLoader />
-                </div>
+                <LoadingSpinner className="min-h-(--area-height)" text={t('common.loading')} />
               ) : shownPermsError ? (
                 // Not the list: it would show every permission as not set.
                 <div className="p-3"><LoadError error={shownPermsError} /></div>
@@ -1986,7 +1982,7 @@ export default function Permissions() {
                                         <span className={cn('text-[11px]', permLabelMode === 'advanced' && 'font-mono-data')}>{permLabel(perm)}</span>
                                         <button
                                           onClick={() => toggleComparePerm(perm.permsid)}
-                                          className="opacity-0 group-hover:opacity-100 transition-opacity"
+                                          className="opacity-0 group-hover:opacity-100 focus-visible:opacity-100 [@media(hover:none)]:opacity-100 transition-opacity"
                                           title={t('pages.permissions.removeFromComparison')}
                                         >
                                           <X className="h-3 w-3 text-muted-foreground hover:text-destructive" />
@@ -2004,7 +2000,7 @@ export default function Permissions() {
                                         <td
                                           key={key}
                                           onClick={isFile ? () => setColorPivot(isSet ? { colKey: key, permsid: perm.permsid } : null) : undefined}
-                                          className={cn('px-1 py-1 text-center', isFile && 'cursor-pointer', isChanged && 'bg-primary/5', pivotCls)}
+                                          className={cn('px-1 py-1 text-center', isFile && 'cursor-pointer', isChanged && 'bg-primary/5 ring-1 ring-inset ring-primary-text', pivotCls)}
                                         >
                                           {isFile ? (
                                             !effective ? (
@@ -2014,7 +2010,7 @@ export default function Permissions() {
                                             ) : (
                                               <span className={cn('font-mono-data', effective.permnegated && 'text-destructive')}>
                                                 {effective.permvalue}
-                                                {effective.permskip ? <sup className="text-amber-400 ml-0.5">S</sup> : null}
+                                                {effective.permskip ? <sup className="text-amber-800 dark:text-amber-400 ml-0.5">S</sup> : null}
                                               </span>
                                             )
                                           ) : isBoolean ? (
@@ -2027,8 +2023,8 @@ export default function Permissions() {
                                               className={cn(
                                                 'h-5 w-5 rounded-sm border inline-flex items-center justify-center transition-colors',
                                                 isSet
-                                                  ? 'bg-primary border-primary text-primary-foreground'
-                                                  : 'border-border hover:border-primary/50',
+                                                  ? 'bg-primary border-primary-text text-primary-foreground'
+                                                  : 'border-input hover:border-primary-text',
                                               )}
                                             >
                                               {isSet && <Check className="h-3 w-3" />}
@@ -2037,7 +2033,7 @@ export default function Permissions() {
                                             <div className="inline-flex items-center gap-0.5">
                                               <Input
                                                 type="number"
-                                                className="h-6 w-16 text-xs text-center font-mono-data px-1"
+                                                className="h-6 w-16 bg-background text-xs text-center font-mono-data px-1"
                                                 value={effective?.permvalue ?? ''}
                                                 placeholder="—"
                                                 onFocus={setPivotHere}
@@ -2055,7 +2051,7 @@ export default function Permissions() {
                                                   <IconImage iconId={normalizeIconId(effective?.permvalue)} size={18} />
                                                   <button
                                                     onClick={() => { setPivotHere(); setIconPickerFor({ mode: 'compare', colKey: key }); }}
-                                                    className="h-4 w-4 rounded-sm border border-border/50 flex items-center justify-center text-muted-foreground hover:text-foreground hover:border-border"
+                                                    className="h-4 w-4 rounded-sm border border-input flex items-center justify-center text-muted-foreground hover:text-foreground hover:border-primary-text"
                                                     title={t('pages.permissions.chooseIcon')}
                                                   >
                                                     <ImageIcon className="h-2.5 w-2.5" />
@@ -2074,8 +2070,8 @@ export default function Permissions() {
                                                     className={cn(
                                                       'h-4 w-4 rounded-sm border flex items-center justify-center text-[9px]',
                                                       isSet && effective?.permskip
-                                                        ? 'bg-amber-500/20 border-amber-500 text-amber-400'
-                                                        : 'border-border/50 text-muted-foreground/40',
+                                                        ? 'bg-amber-500/20 border-amber-500 text-amber-800 dark:text-amber-400'
+                                                        : 'border-input text-muted-foreground',
                                                     )}
                                                     title={t('pages.permissions.skip')}
                                                   >S</button>
@@ -2089,8 +2085,8 @@ export default function Permissions() {
                                                     className={cn(
                                                       'h-4 w-4 rounded-sm border flex items-center justify-center text-[9px]',
                                                       isSet && effective?.permnegated
-                                                        ? 'bg-destructive/20 border-destructive text-destructive'
-                                                        : 'border-border/50 text-muted-foreground/40',
+                                                        ? 'bg-destructive/20 border-destructive-text text-destructive'
+                                                        : 'border-input text-muted-foreground',
                                                     )}
                                                     title={t('pages.permissions.negate')}
                                                   >N</button>
@@ -2157,10 +2153,10 @@ export default function Permissions() {
                                       className={cn(
                                         'h-5 w-5 rounded-sm border flex items-center justify-center transition-colors',
                                         isSet
-                                          ? 'bg-primary border-primary text-primary-foreground'
+                                          ? 'bg-primary border-primary-text text-primary-foreground'
                                           : isMixed
-                                            ? 'bg-primary/15 border-primary/60 text-primary'
-                                            : 'border-border hover:border-primary/50',
+                                            ? 'bg-primary/15 border-primary-text text-primary'
+                                            : 'border-input hover:border-primary-text',
                                       )}
                                     >
                                       {isSet ? <Check className="h-3 w-3" /> : isMixed ? <Minus className="h-3 w-3" /> : null}
@@ -2170,7 +2166,7 @@ export default function Permissions() {
                                       {/* A staged removal carries permvalue 0 - show it as unset, not as a value of 0 */}
                                       <Input
                                         type="number"
-                                        className="h-6 w-20 text-xs text-center font-mono-data px-1"
+                                        className="h-6 w-20 bg-background text-xs text-center font-mono-data px-1"
                                         value={isSet ? effective.permvalue : ''}
                                         placeholder={isMixed ? t('pages.permissions.mixed') : '—'}
                                         title={mixedTitle}
@@ -2188,7 +2184,7 @@ export default function Permissions() {
                                           <IconImage iconId={normalizeIconId(effective?.permvalue)} size={18} />
                                           <button
                                             onClick={() => setIconPickerFor({ mode: 'single' })}
-                                            className="h-4 w-4 rounded-sm border border-border/50 flex items-center justify-center text-muted-foreground hover:text-foreground hover:border-border"
+                                            className="h-4 w-4 rounded-sm border border-input flex items-center justify-center text-muted-foreground hover:text-foreground hover:border-primary-text"
                                             title={t('pages.permissions.chooseIcon')}
                                           >
                                             <ImageIcon className="h-2.5 w-2.5" />
@@ -2209,8 +2205,8 @@ export default function Permissions() {
                                       className={cn(
                                         'h-4 w-4 rounded-sm border flex items-center justify-center text-[9px] transition-colors',
                                         isSet && effective?.permskip
-                                          ? 'bg-amber-500/20 border-amber-500 text-amber-400'
-                                          : 'border-border/50',
+                                          ? 'bg-amber-500/20 border-amber-500 text-amber-800 dark:text-amber-400'
+                                          : 'border-input',
                                       )}
                                       title={t('pages.permissions.skip')}
                                     >
@@ -2229,8 +2225,8 @@ export default function Permissions() {
                                       className={cn(
                                         'h-4 w-4 rounded-sm border flex items-center justify-center text-[9px] transition-colors',
                                         isSet && effective?.permnegated
-                                          ? 'bg-destructive/20 border-destructive text-destructive'
-                                          : 'border-border/50',
+                                          ? 'bg-destructive/20 border-destructive-text text-destructive'
+                                          : 'border-input',
                                       )}
                                       title={t('pages.permissions.negate')}
                                     >
@@ -2238,11 +2234,11 @@ export default function Permissions() {
                                     </button>
                                   )}
                                 </div>
-                                <div className="col-span-3 flex items-center justify-end gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                                <div className="col-span-3 flex items-center justify-end gap-1">
                                   {(isSet || isMixed) && (
                                     <button
                                       onClick={() => removePerm(perm.permsid)}
-                                      className="p-0.5 rounded-sm hover:bg-destructive/10 text-muted-foreground hover:text-destructive transition-colors"
+                                      className="p-0.5 rounded-sm opacity-0 group-hover:opacity-100 focus-visible:opacity-100 [@media(hover:none)]:opacity-100 hover:bg-destructive/10 text-muted-foreground hover:text-destructive transition"
                                       title={t('pages.permissions.removePermission')}
                                     >
                                       <Minus className="h-3 w-3" />
@@ -2260,7 +2256,7 @@ export default function Permissions() {
                     </div>
                   ))}
                   {categories.size === 0 && (
-                    <div className="flex items-center justify-center h-[300px]">
+                    <div className="flex items-center justify-center min-h-[calc(var(--area-height)-0.75rem)] py-12">
                       <p className="text-sm text-muted-foreground">
                         {compareMode
                           ? showDifferingOnly
@@ -2276,7 +2272,7 @@ export default function Permissions() {
                   )}
                 </div>
               )}
-            </ScrollArea>
+            </HeightArea>
           </CardContent>
         </Card>
       </div>
@@ -2322,7 +2318,7 @@ export default function Permissions() {
                     onClick={() => toggleComparePerm(p.permsid)}
                     className={cn(
                       'flex items-center gap-2 rounded-md px-2.5 py-1.5 text-xs cursor-pointer transition-colors',
-                      added ? 'bg-primary/10 text-primary' : 'hover:bg-muted/50',
+                      added ? 'bg-primary/10 text-primary shadow-[inset_2px_0_0_var(--color-primary-text)]' : 'hover:bg-muted/50',
                     )}
                     title={permTooltip(p)}
                   >
@@ -2390,7 +2386,7 @@ export default function Permissions() {
                   </div>
                 )}
                 {!multiIntValue && (
-                  <p className="text-[11px] text-amber-500">{t('pages.permissions.leaveEmptySkipInt')}</p>
+                  <p className="text-[11px] text-amber-800 dark:text-amber-500">{t('pages.permissions.leaveEmptySkipInt')}</p>
                 )}
               </div>
             )}
@@ -2451,7 +2447,7 @@ export default function Permissions() {
                     onClick={() => setImportMode('merge')}
                     className={cn(
                       'rounded-md border p-2.5 text-left transition-colors',
-                      importMode === 'merge' ? 'border-primary bg-primary/5' : 'border-border/50 hover:border-border',
+                      importMode === 'merge' ? 'border-primary-text bg-primary/5' : 'border-border/50 hover:border-border',
                     )}
                   >
                     <p className="text-xs font-medium">{t('pages.permissions.merge')}</p>
@@ -2461,7 +2457,7 @@ export default function Permissions() {
                     onClick={() => setImportMode('replace')}
                     className={cn(
                       'rounded-md border p-2.5 text-left transition-colors',
-                      importMode === 'replace' ? 'border-destructive bg-destructive/5' : 'border-border/50 hover:border-border',
+                      importMode === 'replace' ? 'border-destructive-text bg-destructive/5' : 'border-border/50 hover:border-border',
                     )}
                   >
                     <p className="text-xs font-medium">{t('pages.permissions.replace')}</p>

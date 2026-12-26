@@ -13,6 +13,7 @@ import { Badge } from '@/components/ui/badge';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Separator } from '@/components/ui/separator';
 import { useWidgets, useCreateWidget, useUpdateWidget, useDeleteWidget, useRegenerateWidgetToken } from '@/hooks/use-widgets';
+import { useAllServers } from '@/hooks/use-servers';
 import { useQuery } from '@tanstack/react-query';
 import { serversApi } from '@/api/servers.api';
 import { LoadError } from '@/components/shared/LoadingSpinner';
@@ -20,12 +21,13 @@ import { OnlineCountFilterEditor } from '@/components/dashboard/OnlineCountFilte
 import { WidgetChannelPicker } from '@/components/widget/WidgetChannelPicker';
 import { WidgetPageSectionsEditor, faqDraft, type FaqDraft } from '@/components/widget/WidgetPageSectionsEditor';
 import { useAuthStore } from '@/stores/auth.store';
+import { useServerStore } from '@/stores/server.store';
+import { isOnServer } from '@/lib/server-scope';
 import { copy } from '@/lib/copy';
-import { cn } from '@/lib/utils';
 import { errorReason } from '@/lib/ts-errors';
 import type { WidgetConfig, WidgetTheme, ServerConfig, WidgetDisplayMode, WidgetChannelVisibility } from '@ts6/common';
 import { WIDGET_PUBLIC_PATH_PATTERN, WIDGET_THEME_LABELS } from '@ts6/common';
-import { Copy, ExternalLink, Plus, Trash2, Pencil, RefreshCw, ArrowLeft, Code2, Image } from 'lucide-react';
+import { Copy, ExternalLink, Plus, Trash2, Pencil, RefreshCw, ArrowLeft, Code2, Image, Server } from 'lucide-react';
 
 /** Where a widget is opened: the readable path of a public page, else its token URL. */
 const pageUrl = (w: WidgetConfig) => (w.displayMode === 'page' && w.publicPath ? `/s/${w.publicPath}` : `/widget/${w.token}`);
@@ -54,6 +56,10 @@ export function WidgetManagerModal({ open, onOpenChange }: Props) {
   const { t } = useTranslation();
   const { data: widgets, isLoading, error } = useWidgets();
   const { data: servers = [], error: serversError } = useQuery<ServerConfig[]>({ queryKey: ['servers'], queryFn: serversApi.list });
+  const { selectedConfigId, selectedSid, setAllServers } = useServerStore();
+  const all = useAllServers();
+  const shown = all ? widgets : widgets?.filter((w) => isOnServer(w, selectedConfigId, selectedSid));
+  const elsewhere = (widgets?.length ?? 0) - (shown?.length ?? 0);
   const createWidget = useCreateWidget();
   const updateWidget = useUpdateWidget();
   const deleteWidget = useDeleteWidget();
@@ -71,7 +77,8 @@ export function WidgetManagerModal({ open, onOpenChange }: Props) {
   const [showChannelTree, setShowChannelTree] = useState(true);
   const [showClients, setShowClients] = useState(true);
   const [hideEmptyChannels, setHideEmptyChannels] = useState(false);
-  const [showBanners, setShowBanners] = useState(true);
+  const [showBanners, setShowBanners] = useState(false);
+  const [bannerChannels, setBannerChannels] = useState<number[]>([]);
   const [maxChannelDepth, setMaxChannelDepth] = useState(5);
   const [displayMode, setDisplayMode] = useState<WidgetDisplayMode>('simple');
   const [publicPath, setPublicPath] = useState('');
@@ -91,15 +98,20 @@ export function WidgetManagerModal({ open, onOpenChange }: Props) {
   const isAdmin = useAuthStore((s) => s.isAdmin());
   const pathValid = publicPath.trim() === '' || WIDGET_PUBLIC_PATH_PATTERN.test(publicPath.trim().toLowerCase());
 
+  // Channel ids belong to one virtual server: on another one they would pick other channels, also ones created later.
+  const clearPickedChannels = () => { setVisibleChannels([]); setBannerChannels([]); };
+
   const resetForm = () => {
     setName('');
-    setServerConfigId(servers[0]?.id ?? 0);
-    setVirtualServerId(1);
+    // While all servers are shown, the last single one, as for a new bot flow.
+    setServerConfigId(selectedConfigId ?? servers[0]?.id ?? 0);
+    setVirtualServerId(Number(selectedSid) || 1);
     setTheme('dark');
     setShowChannelTree(true);
     setShowClients(true);
     setHideEmptyChannels(false);
-    setShowBanners(true);
+    setShowBanners(false);
+    setBannerChannels([]);
     setMaxChannelDepth(5);
     setDisplayMode('simple');
     setPublicPath('');
@@ -132,7 +144,6 @@ export function WidgetManagerModal({ open, onOpenChange }: Props) {
 
   const openCreate = () => {
     resetForm();
-    setServerConfigId(servers[0]?.id ?? 0);
     setView('create');
   };
 
@@ -144,6 +155,7 @@ export function WidgetManagerModal({ open, onOpenChange }: Props) {
     setShowClients(w.showClients);
     setHideEmptyChannels(w.hideEmptyChannels ?? false);
     setShowBanners(w.showBanners);
+    setBannerChannels(w.bannerChannels ?? []);
     setMaxChannelDepth(w.maxChannelDepth);
     setDisplayMode(w.displayMode ?? 'simple');
     setPublicPath(w.publicPath ?? '');
@@ -177,6 +189,7 @@ export function WidgetManagerModal({ open, onOpenChange }: Props) {
       showClients,
       hideEmptyChannels,
       showBanners,
+      bannerChannels,
       maxChannelDepth,
       ...pageSettings(),
     }).then(() => setView('list'), () => { /* shown under the form */ });
@@ -186,7 +199,7 @@ export function WidgetManagerModal({ open, onOpenChange }: Props) {
     if (!editTarget || !name.trim()) return;
     await updateWidget.mutateAsync({
       id: editTarget.id,
-      data: { name: name.trim(), theme, showChannelTree, showClients, hideEmptyChannels, showBanners, maxChannelDepth, ...pageSettings() },
+      data: { name: name.trim(), theme, showChannelTree, showClients, hideEmptyChannels, showBanners, bannerChannels, maxChannelDepth, ...pageSettings() },
     }).then(() => setView('list'), () => { /* shown under the form */ });
   };
   const saveError = saveErrorText(view === 'create' ? createWidget.error : updateWidget.error, t);
@@ -231,16 +244,22 @@ export function WidgetManagerModal({ open, onOpenChange }: Props) {
 
               {error && !widgets && <LoadError error={error} />}
               {serversError && servers.length === 0 && <LoadError error={serversError} />}
-              {widgets?.length === 0 && (
+              {elsewhere > 0 && (
+                <div role="status" className="flex flex-wrap items-center justify-between gap-2 rounded-md border px-3 py-2 text-sm">
+                  <span>{t('components.widgetManager.elsewhere', { count: elsewhere })}</span>
+                  <Button size="sm" variant="outline" onClick={() => setAllServers(true)}><Server className="h-3.5 w-3.5 mr-1.5" />{t('pages.flowApprovals.showAllServers')}</Button>
+                </div>
+              )}
+              {shown?.length === 0 && (
                 <p className="text-sm text-muted-foreground py-8 text-center">
-                  {t('components.widgetManager.noWidgets')}
+                  {t(elsewhere > 0 ? 'components.widgetManager.noneHere' : 'components.widgetManager.noWidgets')}
                 </p>
               )}
 
-              {widgets?.map((w) => (
+              {shown?.map((w) => (
                 <div key={w.id} className="border rounded-lg p-3 space-y-2">
                   <div className="flex items-center justify-between gap-2">
-                    <div className={cn('flex items-center gap-2', !w.enabled && 'opacity-50')}>
+                    <div className="flex items-center gap-2">
                       <span className="font-medium text-sm">{w.name}</span>
                       <Badge variant="outline" className="text-[10px]">
                         {WIDGET_THEME_LABELS[w.theme] || w.theme}
@@ -254,7 +273,7 @@ export function WidgetManagerModal({ open, onOpenChange }: Props) {
                     </div>
                     {!w.enabled && <Badge variant="secondary" className="text-[10px] shrink-0">{t('common.disabled')}</Badge>}
                   </div>
-                  <p className={cn('text-xs text-muted-foreground', !w.enabled && 'opacity-50')}>
+                  <p className="text-xs text-muted-foreground">
                     {t('components.widgetManager.serverLabel', { name: w.serverConfig?.name || `#${w.serverConfigId}`, vs: w.virtualServerId })}
                   </p>
                   <div className="flex items-center gap-1.5 flex-wrap">
@@ -299,7 +318,7 @@ export function WidgetManagerModal({ open, onOpenChange }: Props) {
                 <>
                   <div className="space-y-2">
                     <Label>{t('components.widgetManager.server')}</Label>
-                    <Select value={String(serverConfigId)} onValueChange={(v) => setServerConfigId(Number(v))}>
+                    <Select value={String(serverConfigId)} onValueChange={(v) => { setServerConfigId(Number(v)); setVirtualServerId(1); clearPickedChannels(); }}>
                       <SelectTrigger><SelectValue placeholder={t('components.serverSelector.selectServer')} /></SelectTrigger>
                       <SelectContent>
                         {servers.map((s) => (
@@ -311,7 +330,7 @@ export function WidgetManagerModal({ open, onOpenChange }: Props) {
 
                   <div className="space-y-2">
                     <Label>{t('components.widgetManager.virtualServerId')}</Label>
-                    <Input type="number" min={1} value={virtualServerId} onChange={(e) => setVirtualServerId(Number(e.target.value))} />
+                    <Input type="number" min={1} value={virtualServerId} onChange={(e) => { setVirtualServerId(Number(e.target.value)); clearPickedChannels(); }} />
                   </div>
                 </>
               )}
@@ -420,6 +439,20 @@ export function WidgetManagerModal({ open, onOpenChange }: Props) {
                 </div>
                 <p className="text-xs text-muted-foreground">{t('components.widgetManager.showBannersHint')}</p>
               </div>
+
+              {showBanners && (
+                <div className="space-y-2">
+                  <Label>{t('components.widgetManager.bannerChannels')}</Label>
+                  <p className="text-xs text-muted-foreground">{t('components.widgetManager.bannerChannelsHint')}</p>
+                  <WidgetChannelPicker
+                    forBanners
+                    serverConfigId={view === 'edit' ? editTarget?.serverConfigId ?? 0 : serverConfigId}
+                    virtualServerId={view === 'edit' ? editTarget?.virtualServerId ?? 0 : virtualServerId}
+                    value={bannerChannels}
+                    onChange={setBannerChannels}
+                  />
+                </div>
+              )}
 
               {/* The public page always shows the whole tree. */}
               {displayMode === 'simple' && (

@@ -186,7 +186,7 @@ function RoleEditor({ editing, onChange, onSave, saving, onClose }: {
               const escalating = ESCALATING_PERMISSIONS.includes(p);
               const blocked = custom && escalating;
               return (
-                <label key={p} className={`flex items-start gap-2 text-xs ${blocked ? 'opacity-50' : 'cursor-pointer'}`}>
+                <label key={p} className={`flex items-start gap-2 text-xs ${blocked ? '' : 'cursor-pointer'}`}>
                   <Checkbox
                     checked={editing.permissions.includes(p)}
                     disabled={blocked}
@@ -196,7 +196,7 @@ function RoleEditor({ editing, onChange, onSave, saving, onClose }: {
                   />
                   <span>
                     {t(`pages.settings.users.permissions.labels.${p.replace('.', '_')}`)}
-                    {escalating && <span className="ml-1.5 text-amber-600 dark:text-amber-400">({t('pages.settings.users.permissions.escalating')})</span>}
+                    {escalating && <span className="ml-1.5 text-amber-800 dark:text-amber-400">({t('pages.settings.users.permissions.escalating')})</span>}
                   </span>
                 </label>
               );

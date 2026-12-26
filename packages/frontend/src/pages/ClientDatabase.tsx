@@ -107,7 +107,7 @@ function StatusCell({ profile }: { profile: ClientDbProfile }) {
       {deadlines && (
         <Tooltip>
           <TooltipTrigger asChild>
-            <span data-testid="client-temp-group" aria-label={deadlines.join(', ')}><Clock className="h-4 w-4 text-amber-500" /></span>
+            <span data-testid="client-temp-group" aria-label={deadlines.join(', ')}><Clock className="h-4 w-4 text-amber-700 dark:text-amber-500" /></span>
           </TooltipTrigger>
           <TooltipContent>
             {deadlines.map((line) => <div key={line}>{line}</div>)}
@@ -122,7 +122,7 @@ function StatusCell({ profile }: { profile: ClientDbProfile }) {
       )}
       {onlineIds.has(profile.cldbid) && (
         <Tooltip>
-          <TooltipTrigger asChild><span className="h-2 w-2 rounded-full bg-emerald-400" /></TooltipTrigger>
+          <TooltipTrigger asChild><span className="h-2 w-2 rounded-full bg-emerald-700 dark:bg-emerald-400" /></TooltipTrigger>
           <TooltipContent>{t('pages.clientDatabase.onlineNow')}</TooltipContent>
         </Tooltip>
       )}
@@ -544,7 +544,7 @@ export default function ClientDatabase() {
               <>
                 <span className="font-medium">{t('pages.clientDatabase.searchResults', { count: search.data.entries.length })}</span>
                 {search.data.truncated && (
-                  <span className="text-xs text-amber-400">
+                  <span className="text-xs text-amber-800 dark:text-amber-400">
                     {searchParams?.mode === 'name' || searchParams?.mode === 'uid'
                       ? t('pages.clientDatabase.truncatedCap')
                       : t('pages.clientDatabase.truncatedList', { shown: search.data.entries.length, total: search.data.matchCount })}

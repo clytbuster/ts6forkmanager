@@ -2746,6 +2746,12 @@
         "liveVideoHint": "!stream and the Video tab accept a channel that is live right now and stream it with picture and sound until someone stops or skips it or the channel goes offline. Off by default: a live video keeps the encoder and the upload busy for as long as it runs.",
         "liveMaxLabel": "Live stream limit (minutes)",
         "liveMaxHint": "A live stream runs until someone stops it or the channel goes offline. Set a number here to end it after that many minutes; 0 means no limit. The bot also pauses when it is left alone, if that is switched on for it.",
+        "maxStreamsLabel": "Video streams at a time on this connection",
+        "maxStreamsHint": "How many music bots of this connection may stream a video at the same time. 0 means no limit of its own, so only the limit for the whole manager counts. That one also applies when this number is higher.",
+        "managerLimitTitle": "Limit for the whole manager",
+        "managerLimitLabel": "Video streams at a time",
+        "managerLimitHint": "How many music bots may stream a video at the same time, across all servers. Every stream needs CPU power of its own: about one and a half cores for 1080p at 60 frames, about one for 720p. The upload bandwidth for every viewer comes on top. A lower limit does not end streams that are running.",
+        "managerLimitSaved": "Video stream limit saved",
         "restoreShippedValues": "Restore shipped values",
         "unsavedChanges": "Unsaved changes",
         "streamDefaultsSaved": "Stream defaults saved",
@@ -3228,6 +3234,7 @@
         "width2": "2/3",
         "width3": "Full",
         "botFlowsHint": "Only appears when this server has bot flows.",
+        "musicBotsHint": "Only appears when this server has music bots. Only for roles that may manage music bots.",
         "supportQueueHint": "Only appears when this virtual server has a support queue switched on.",
         "onlineGroupsHint": "The connected members of the server groups you pick, with their channel. Only for roles that may see server groups.",
         "saved": "Dashboard layout saved",
@@ -4750,8 +4757,8 @@
           "temporary": "temporary membership until {{until}}",
           "fromEditor": {
             "group": "Why? with these changes",
-            "actor": "Why? with these changes (as the one who acts)",
-            "target": "Why? with these changes (as the target)",
+            "actor": "Why? as the one who acts",
+            "target": "Why? as the target",
             "note": "Taken over from the editor. The changes are not saved there yet."
           },
           "check": "Compare with {{count}} planned change(s)",
@@ -5055,6 +5062,14 @@
       "tabPlaylists": "Playlists",
       "tabRadio": "Radio",
       "tabPermissions": "Permissions",
+      "status": {
+        "stopped": "Stopped",
+        "starting": "Starting",
+        "connected": "Connected",
+        "playing": "Playing",
+        "paused": "Paused",
+        "error": "Error"
+      },
       "shared": {
         "noneHereTitle": "No music bots on this server",
         "noneHereDescription": "There are music bots on other servers: choose \"All servers\" in the server selector to see them.",
@@ -5109,7 +5124,8 @@
             "serverFull": "The server is full.",
             "permission": "The bot lacks a permission it needs to connect.",
             "securityLevel": "The security level of the bot's identity is lower than the server requires. Raise it in the bot's settings, or import an identity with a higher level.",
-            "clones": "The bot's unique ID is already connected (for example by a TeamSpeak client using the same identity), and the server allows no further connection with it."
+            "clones": "The bot's unique ID is already connected (for example by a TeamSpeak client using the same identity), and the server allows no further connection with it.",
+            "nickname": "The bot's nickname is too short or too long: TeamSpeak allows 3 to 30 characters and leaves out some decorated letters (for example 𝕄𝕦𝕤𝕚𝕜)."
           },
           "denied": {
             "privateMessage": "The last private reply was refused: missing permission {{permission}}. The bot stays connected.",
@@ -5921,6 +5937,9 @@
       },
       "newWidget": "New Widget",
       "noWidgets": "No widgets yet. Create one to embed your server status on external sites.",
+      "noneHere": "No widgets on this server.",
+      "elsewhere_one": "{{count}} widget is on another server.",
+      "elsewhere_other": "{{count}} widgets are on other servers.",
       "serverLabel": "Server: {{name}} | VS {{vs}}",
       "embed": "Embed",
       "preview": "Preview",
@@ -5932,7 +5951,9 @@
       "showClients": "Show Clients",
       "hideEmptyChannels": "Hide Empty Channels",
       "showBanners": "Show Channel Banners",
-      "showBannersHint": "In the live widget and on the public page, not in the SVG/PNG images. Shows the banners a guest sees in TeamSpeak too: pictures stored on the server or at an https address, up to 2 MB.",
+      "showBannersHint": "In the live widget and on the public page, not in the SVG/PNG images. Shows pictures stored on the server or at an https address, up to 2 MB: those a guest sees in TeamSpeak too, and those in channels you release for it.",
+      "bannerChannels": "Channels released for banners",
+      "bannerChannelsHint": "Every picture in the files of a ticked channel can appear publicly as a banner, including ones guests cannot download in TeamSpeak. What counts is the channel a picture is stored in, not the one that shows it. Channels whose files guests can download need no tick. Files of channels with a password (lock) never appear.",
       "maxChannelDepth": "Max Channel Depth: {{depth}}",
       "regenerateToken": "Regenerate Token",
       "imageUrls": "Image URLs",
@@ -6640,7 +6661,7 @@
             },
             "ignoreGroupIds": {
               "label": "Ignore Groups (comma-separated, optional)",
-              "placeholder": "e.g. Music Bot / Team server group IDs - these clients never get a welcome message"
+              "placeholder": "e.g. 5,8 - these never get the message"
             },
             "countExcludeGroupIds": {
               "label": "Groups not counted in {{temp.onlineCount}} (comma-separated, optional)",
@@ -7386,8 +7407,14 @@
       "botNotConnected": "The bot is not connected to the TeamSpeak server. Start it first.",
       "noVideoStream": "The bot has no video stream running.",
       "videoStreamActive": "The bot is already streaming a video.",
-      "videoStreamBusy": "The music bot \"{{detail}}\" is already streaming a video. Only one video stream can run at a time, so stop that one first.",
-      "videoStreamBusyElsewhere": "A music bot on another server is already streaming a video. Only one video stream can run at a time.",
+      "videoStreamLimit_one": "Only one video stream can run at a time in the whole manager. Already streaming: {{names}}. Stop streams until there is room again, or have an admin raise the limit under Settings → Streaming.",
+      "videoStreamLimit_other": "At most {{count}} video streams can run at a time in the whole manager. Already streaming: {{names}}. Stop streams until there is room again, or have an admin raise the limit under Settings → Streaming.",
+      "videoStreamServerLimit_one": "Only one video stream can run at a time on this server connection. Already streaming: {{names}}. Stop streams until there is room again, or have an admin raise the limit under Settings → Streaming.",
+      "videoStreamServerLimit_other": "At most {{count}} video streams can run at a time on this server connection. Already streaming: {{names}}. Stop streams until there is room again, or have an admin raise the limit under Settings → Streaming.",
+      "hiddenBots_one": "a music bot on another virtual server",
+      "hiddenBots_other": "{{count}} music bots on other virtual servers",
+      "videoSidecarOutdated": "The streaming sidecar ({{detail}}) is too old for several video streams at a time. Update it to 4.1.0 or newer; until then only one stream can run.",
+      "videoPortsFull": "No UDP port is free for another viewer. An admin can widen the port range: ICE_UDP_PORT_MIN and ICE_UDP_PORT_MAX as environment variables of the sidecar in the compose file, plus the ports published there and the firewall.",
       "videoStreamStopped": "The stream was stopped while the video was still loading.",
       "sourceIsLive": "This is a live stream. It can be played, but not saved to the library.",
       "sourceAgeRestricted": "This video is age-restricted. An admin can add a signed-in cookie file under Settings → YouTube. (yt-dlp: {{detail}})",

@@ -21,7 +21,7 @@ export function CapacityTile({ className }: TileProps) {
           </div>
           <div className="h-2 rounded-full bg-muted overflow-hidden">
             <div
-              className="h-full rounded-full bg-linear-to-r from-primary to-primary/60 transition-all duration-500"
+              className="h-full rounded-full bg-primary-text transition-all duration-500"
               style={{ width: `${Math.min((data.slotsUsed / data.maxClients) * 100, 100)}%` }}
             />
           </div>
@@ -45,7 +45,7 @@ export function CapacityTile({ className }: TileProps) {
           </div>
           <div className="flex items-center justify-between text-xs">
             <span className="text-muted-foreground">{t('pages.dashboard.uptime')}</span>
-            <span className="font-mono-data text-emerald-400">{formatUptime(data.uptime)}</span>
+            <span className="font-mono-data text-emerald-800 dark:text-emerald-400">{formatUptime(data.uptime)}</span>
           </div>
         </div>
       </CardContent>

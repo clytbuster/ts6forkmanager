@@ -18,11 +18,16 @@ function usePlaceholderMarquee(el: React.RefObject<HTMLInputElement | null>, pla
       measureCtx ??= document.createElement('canvas').getContext('2d');
       if (!measureCtx) return;
       measureCtx.font = `${cs.fontStyle} ${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
-      const room = input.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+      // not from clientWidth: Firefox and newer Chrome already leave the padding of an input out of it
+      const edges = [cs.borderLeftWidth, cs.borderRightWidth, cs.paddingLeft, cs.paddingRight];
+      const room = input.offsetWidth - edges.reduce((sum, edge) => sum + parseFloat(edge), 0);
       const shift = Math.ceil(measureCtx.measureText(placeholder).width - room);
       if (shift > 1) {
+        // one step is one device pixel: letters are snapped to that grid one by one, so any other step shakes them
+        const steps = Math.ceil(shift * devicePixelRatio);
         input.dataset.phOverflow = '';
-        input.style.setProperty('--ph-shift', `${shift}px`);
+        input.style.setProperty('--ph-shift', `${steps / devicePixelRatio}px`);
+        input.style.setProperty('--ph-steps', `${steps}`);
         input.style.setProperty('--ph-duration', `${Math.max(3, shift / 20)}s`);
       } else {
         delete input.dataset.phOverflow;
@@ -45,7 +50,7 @@ const Input = React.forwardRef<HTMLInputElement, React.InputHTMLAttributes<HTMLI
       <input
         type={type}
         className={cn(
-          'flex h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-xs transition-colors file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-hidden focus-visible:ring-1 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50',
+          'flex h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-xs transition-colors file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-hidden focus-visible:ring-1 focus-visible:ring-ring aria-invalid:border-destructive-text disabled:cursor-not-allowed disabled:opacity-50',
           className,
         )}
         placeholder={placeholder}

@@ -58,15 +58,15 @@ export function UploadGroupRow({ resolved, maxUploadBytes, onAdjust, onRemove }:
           {nothingLeft ? (
             <AlertTriangle className="h-4 w-4 text-destructive" />
           ) : problems.length > 0 || keepsNonAscii ? (
-            <AlertTriangle className="h-4 w-4 text-amber-400" />
+            <AlertTriangle className="h-4 w-4 text-amber-700 dark:text-amber-400" />
           ) : (
-            <Check className="h-4 w-4 text-emerald-400" />
+            <Check className="h-4 w-4 text-emerald-700 dark:text-emerald-400" />
           )}
         </div>
 
-        <div className={cn('min-w-0 flex-1 space-y-1', nothingLeft && 'opacity-80')}>
+        <div className="min-w-0 flex-1 space-y-1">
           <div className="flex items-center gap-2">
-            {group.folder && <Folder className="h-3.5 w-3.5 shrink-0 text-primary/70" />}
+            {group.folder && <Folder className="h-3.5 w-3.5 shrink-0 text-primary" />}
             <span className={cn('truncate font-medium', nothingLeft && 'line-through')} title={name}>
               {name}{group.folder ? '/' : ''}
             </span>
@@ -106,7 +106,7 @@ export function UploadGroupRow({ resolved, maxUploadBytes, onAdjust, onRemove }:
             </div>
           )}
           {keepsNonAscii && !nothingLeft && (
-            <p className="text-xs text-amber-400">
+            <p className="text-xs text-amber-800 dark:text-amber-400">
               {group.folder ? t('pages.files.uploadDialog.keepWarningFolder') : t('pages.files.uploadDialog.keepWarning')}
             </p>
           )}

@@ -133,7 +133,7 @@ export function ResultView({ result, configId }: ResultViewProps) {
   return (
     <div className="space-y-2">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
-        <span className={cn('font-mono font-semibold', result.ok ? 'text-emerald-600 dark:text-emerald-400' : 'text-destructive')}>
+        <span className={cn('font-mono font-semibold', result.ok ? 'text-emerald-800 dark:text-emerald-400' : 'text-destructive')}>
           error id={status.code} msg={status.message}
         </span>
         {status.extraMessage && <span className="text-muted-foreground">({status.extraMessage})</span>}
@@ -145,7 +145,7 @@ export function ResultView({ result, configId }: ResultViewProps) {
 
       {hint && <p className="text-xs text-muted-foreground">{hint}</p>}
       {result.truncated && (
-        <p className="text-xs text-amber-600 dark:text-amber-400">{t('pages.console.result.truncated', { shown: result.records.length, total: result.recordCount })}</p>
+        <p className="text-xs text-amber-800 dark:text-amber-400">{t('pages.console.result.truncated', { shown: result.records.length, total: result.recordCount })}</p>
       )}
 
       {result.records.length > 0 && (
@@ -155,7 +155,7 @@ export function ResultView({ result, configId }: ResultViewProps) {
               <button
                 key={mode}
                 type="button"
-                className={cn('rounded px-2 py-0.5', view === mode ? 'bg-background text-foreground shadow-sm' : 'text-muted-foreground')}
+                className={cn('rounded px-2 py-0.5', view === mode ? 'bg-background text-foreground shadow-[inset_0_-2px_0_var(--color-primary-text)]' : 'text-muted-foreground')}
                 onClick={() => setView(mode)}
               >
                 {mode === 'table' ? t('pages.console.result.tableView') : t('pages.console.result.rawView')}

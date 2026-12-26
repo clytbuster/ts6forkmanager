@@ -1,4 +1,5 @@
 import { useState, useRef, useEffect, useCallback } from 'react';
+import { useSearchParams } from 'react-router';
 import { useQuery } from '@tanstack/react-query';
 import { musicRequestsApi } from '@/api/music-requests.api';
 import { useAddressTarget, revealSearchTarget } from '@/lib/search-target';
@@ -51,7 +52,7 @@ import { copy } from '@/lib/copy';
 import { toastError } from '@/lib/toast-error';
 import { BotConnectionNotice, botFailureKindText } from '@/components/bots/BotConnectionNotice';
 import { BotIdentityPanel, IdentityImportInput, isInvalidIdentityError } from '@/components/bots/BotIdentity';
-import { formatBytes, fileBasename } from '@/lib/utils';
+import { cn, formatBytes, fileBasename } from '@/lib/utils';
 import { ownPowerFor } from '@/lib/bot-denied';
 import { errorReason } from '@/lib/ts-errors';
 import { RESTRICTABLE_COMMANDS, OPEN_BY_DEFAULT_COMMANDS, CLIENT_PLATFORMS, MUSIC_UPLOAD_MAX_MB } from '@ts6/common';
@@ -78,17 +79,17 @@ function formatTime(seconds: number | null | undefined): string {
 }
 
 function SortIcon({ active, dir }: { active: boolean; dir: 'asc' | 'desc' }) {
-  if (!active) return <ArrowUpDown className="h-3 w-3 opacity-40" />;
+  if (!active) return <ArrowUpDown className="h-3 w-3" />;
   return dir === 'asc' ? <ArrowUp className="h-3 w-3" /> : <ArrowDown className="h-3 w-3" />;
 }
 
 const statusColors: Record<string, string> = {
-  stopped: 'bg-zinc-500',
-  starting: 'bg-amber-500 animate-pulse',
-  connected: 'bg-emerald-500',
-  playing: 'bg-emerald-500 animate-pulse',
-  paused: 'bg-amber-500',
-  error: 'bg-red-500',
+  stopped: 'bg-zinc-500 dark:bg-zinc-400',
+  starting: 'bg-amber-700 dark:bg-amber-500 animate-pulse',
+  connected: 'bg-emerald-700 dark:bg-emerald-500',
+  playing: 'bg-emerald-700 dark:bg-emerald-500 animate-pulse',
+  paused: 'bg-amber-700 dark:bg-amber-500',
+  error: 'bg-red-700 dark:bg-red-400',
 };
 
 // ─── Bot Player Card ─────────────────────────────────────────────────────────
@@ -135,8 +136,8 @@ function BotPlayerCard({ bot, onEdit, onDuplicate, onSaveTemplate, onDelete, onP
   const connection = bot.connection ?? null;
   const isTrying = !isRunning && (bot.status === 'starting' || connection?.phase === 'connecting' || connection?.phase === 'retrying');
   const dotClass = connection
-    ? (connection.phase === 'failed' ? 'bg-red-500' : 'bg-amber-500 animate-pulse')
-    : (statusColors[bot.status] || 'bg-zinc-500');
+    ? (connection.phase === 'failed' ? 'bg-red-700 dark:bg-red-400' : 'bg-amber-700 dark:bg-amber-500 animate-pulse')
+    : (statusColors[bot.status] || 'bg-zinc-500 dark:bg-zinc-400');
   const isPlaying = state?.status === 'playing';
   const isPaused = state?.status === 'paused';
   const isStreaming = state?.isStreaming ?? false;
@@ -180,8 +181,8 @@ function BotPlayerCard({ bot, onEdit, onDuplicate, onSaveTemplate, onDelete, onP
       <CardContent className="space-y-3">
         {/* Status badges */}
         <div className="flex items-center gap-2 flex-wrap">
-          <Badge variant="outline" className="text-[10px] capitalize">
-            {connection ? t(`pages.musicBots.botPlayerCard.connection.badge.${connection.phase}`) : bot.status}
+          <Badge variant="outline" className="text-[10px]">
+            {connection ? t(`pages.musicBots.botPlayerCard.connection.badge.${connection.phase}`) : t(`pages.musicBots.status.${bot.status}`)}
           </Badge>
           <Badge variant="outline" className="text-[10px]">{bot.nickname}</Badge>
           {bot.serverConfig && (
@@ -227,7 +228,7 @@ function BotPlayerCard({ bot, onEdit, onDuplicate, onSaveTemplate, onDelete, onP
             <div className="flex items-center gap-2 min-w-0">
               {state.nowPlaying.source === 'live' && state.nowPlaying.thumbnail
                 ? <LiveThumbnail botId={bot.id} kind="audio" version={state.nowPlaying.liveInfoAt} className="h-9" />
-                : isStreaming ? <Radio className="h-3.5 w-3.5 text-red-500 shrink-0" /> : <Music2 className="h-3.5 w-3.5 text-primary shrink-0" />}
+                : isStreaming ? <Radio className="h-3.5 w-3.5 text-red-700 dark:text-red-300 shrink-0" /> : <Music2 className="h-3.5 w-3.5 text-primary shrink-0" />}
               <div className="min-w-0 flex-1">
                 <p className="text-xs font-medium truncate">{state.nowPlaying.title}</p>
                 {state.nowPlaying.artist && (
@@ -265,7 +266,8 @@ function BotPlayerCard({ bot, onEdit, onDuplicate, onSaveTemplate, onDelete, onP
             {/* Controls */}
             <div className="flex items-center justify-center gap-1">
               <Button
-                variant="ghost" size="icon" className="h-7 w-7"
+                variant="ghost" size="icon" className={cn('h-7 w-7', state.shuffle && 'ring-1 ring-inset ring-primary-text')}
+                aria-pressed={state.shuffle}
                 onClick={() => shuffleMut.mutate({ botId: bot.id, enabled: !state.shuffle })}
               >
                 <Shuffle className={`h-3.5 w-3.5 ${state.shuffle ? 'text-primary' : ''}`} />
@@ -570,7 +572,7 @@ function PlaySongDialog({ botId, botConfigId, onClose, onPlaySong, onPlayUrl, on
                     {song.artist && <p className="text-[10px] text-muted-foreground truncate">{song.artist}</p>}
                   </div>
                   <span className="text-[10px] text-muted-foreground shrink-0">{formatTime(song.duration)}</span>
-                  <div className="flex items-center gap-1 shrink-0 opacity-0 group-hover:opacity-100 transition-opacity">
+                  <div className="flex items-center gap-1 shrink-0 opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 [@media(hover:none)]:opacity-100 transition-opacity">
                     <Button variant="default" size="sm" className="h-6 text-[10px] px-2"
                       onClick={() => onPlaySong(song.id)}
                     >
@@ -599,7 +601,7 @@ function PlaySongDialog({ botId, botConfigId, onClose, onPlaySong, onPlayUrl, on
                   <p className="text-xs font-medium truncate">{pl.name}</p>
                   <p className="text-[10px] text-muted-foreground">{t('pages.musicBots.shared.songsCount', { count: pl.songCount })}</p>
                 </div>
-                <Button variant="default" size="sm" className="h-6 text-[10px] px-2 opacity-0 group-hover:opacity-100 transition-opacity"
+                <Button variant="default" size="sm" className="h-6 text-[10px] px-2 opacity-0 group-hover:opacity-100 focus-visible:opacity-100 [@media(hover:none)]:opacity-100 transition-opacity"
                   onClick={() => onLoadPlaylist(pl.id)}
                 >
                   <Play className="h-3 w-3 mr-0.5" /> {t('pages.musicBots.playSongDialog.loadAndPlay')}
@@ -622,7 +624,7 @@ function PlaySongDialog({ botId, botConfigId, onClose, onPlaySong, onPlayUrl, on
                   <p className="text-xs font-medium truncate" title={req.title}>{req.title}</p>
                 </div>
                 {req.isLive && <LiveBadge />}
-                <div className={`flex items-center gap-1 shrink-0 transition-opacity ${loading ? 'opacity-100' : 'opacity-0 group-hover:opacity-100'}`}>
+                <div className={`flex items-center gap-1 shrink-0 transition-opacity ${loading ? 'opacity-100' : 'opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 [@media(hover:none)]:opacity-100'}`}>
                   <Button variant="default" size="sm" className="h-6 text-[10px] px-2"
                     disabled={!!pendingUrl}
                     onClick={() => onPlayUrl(req.url)}
@@ -763,8 +765,8 @@ function DuplicateMusicBotDialog({ bot, servers, serversError, onClose }: { bot:
             <Label className="text-xs">{t('pages.musicBots.botsTab.voicePortLabel')}</Label>
             <Input type="number" value={voicePort} onChange={(e) => setVoicePort(parseInt(e.target.value) || 9987)} placeholder="9987" />
           </div>
-          {!sameVirtualServer && bot.defaultChannel && <p className="text-xs text-amber-500">{t('pages.musicBots.botsTab.duplicate.otherVirtualServer')}</p>}
-          {!sameConnection && (bot.serverPassword || bot.channelPassword) && <p className="text-xs text-amber-500">{t('pages.musicBots.botsTab.duplicate.otherConnection')}</p>}
+          {!sameVirtualServer && bot.defaultChannel && <p className="text-xs text-amber-800 dark:text-amber-500">{t('pages.musicBots.botsTab.duplicate.otherVirtualServer')}</p>}
+          {!sameConnection && (bot.serverPassword || bot.channelPassword) && <p className="text-xs text-amber-800 dark:text-amber-500">{t('pages.musicBots.botsTab.duplicate.otherConnection')}</p>}
           {duplicate.isPending && <p className="text-xs text-muted-foreground" role="status">{t('pages.musicBots.botsTab.duplicate.working')}</p>}
         </div>
         <DialogFooter>
@@ -783,7 +785,7 @@ function DuplicateMusicBotDialog({ bot, servers, serversError, onClose }: { bot:
 
 function BotsTab() {
   const { t } = useTranslation();
-  const { data } = useMusicBots();
+  const { data, isFetching } = useMusicBots();
   const { bots, elsewhere, isLoading, error } = useMusicBotsInScope();
   const newBot = useNewBotTarget();
   const { data: servers, error: serversError } = useServers();
@@ -858,6 +860,48 @@ function BotsTab() {
   const autoplayServerConfigId = editBot ? editBot.serverConfigId : (parseInt(form.serverConfigId) || null);
   const { data: autoplaySongs, error: autoplaySongsError } = useSongs(autoplayServerConfigId);
   const { data: autoplayStations, error: autoplayStationsError } = useRadioStations(autoplayServerConfigId);
+
+  const openEdit = (bot: MusicBotSummary) => {
+    setForm({
+      name: bot.name,
+      serverConfigId: String(bot.serverConfigId),
+      nickname: bot.nickname,
+      serverPassword: bot.serverPassword || '',
+      defaultChannel: bot.defaultChannel || '',
+      channelPassword: bot.channelPassword || '',
+      voicePort: bot.voicePort ?? 9987,
+      volume: bot.volume,
+      autoStart: bot.autoStart,
+      descriptionTemplate: bot.descriptionTemplate || '',
+      autoplayMode: bot.autoplayMode,
+      autoplaySongId: bot.autoplaySongId != null ? String(bot.autoplaySongId) : '',
+      autoplayRadioStationId: bot.autoplayRadioStationId != null ? String(bot.autoplayRadioStationId) : '',
+      // 0 is stored for "off"; the field then starts at 5 for when it is switched on
+      idlePauseEnabled: (bot.idlePauseMinutes ?? 0) > 0,
+      idlePauseMinutes: bot.idlePauseMinutes || 5,
+      voteSkipEnabled: bot.voteSkipEnabled,
+      voteSkipPercent: String(bot.voteSkipPercent),
+      voteSkipMinVotes: String(bot.voteSkipMinVotes),
+      voteSkipHint: bot.voteSkipHint,
+      fairQueue: bot.fairQueue ?? false,
+      normalizeLoudness: bot.normalizeLoudness ?? false,
+      loudnessTargetLufs: String(bot.loudnessTargetLufs ?? -16),
+      clientPlatform: bot.clientPlatform ?? 'Linux',
+      identity: '',
+    });
+    setAvatarFile(null);
+    setAvatarRemoved(false);
+    setEditBot(bot);
+  };
+  // ?edit= from the dashboard's tile, once: left in the address it would reopen the dialog with every tab change and reload.
+  // Looked up in the whole list: the address names one bot, whichever server the header shows. An unknown id opens nothing.
+  // A refetch under way is waited for: the form is filled once, and saving old values would undo newer ones.
+  const [, setParams] = useSearchParams();
+  useAddressTarget('edit', Array.isArray(data) && !isFetching, (id) => {
+    setParams((p) => { p.delete('edit'); return p; }, { replace: true });
+    const bot = (data as MusicBotSummary[]).find((b) => String(b.id) === id);
+    if (bot) openEdit(bot);
+  });
 
   if (isLoading) return <PageLoader />;
   if (error) return <LoadError error={error} />;
@@ -937,38 +981,7 @@ function BotsTab() {
             <BotPlayerCard
               key={bot.id}
               bot={bot}
-              onEdit={() => {
-                setForm({
-                  name: bot.name,
-                  serverConfigId: String(bot.serverConfigId),
-                  nickname: bot.nickname,
-                  serverPassword: bot.serverPassword || '',
-                  defaultChannel: bot.defaultChannel || '',
-                  channelPassword: bot.channelPassword || '',
-                  voicePort: bot.voicePort ?? 9987,
-                  volume: bot.volume,
-                  autoStart: bot.autoStart,
-                  descriptionTemplate: bot.descriptionTemplate || '',
-                  autoplayMode: bot.autoplayMode,
-                  autoplaySongId: bot.autoplaySongId != null ? String(bot.autoplaySongId) : '',
-                  autoplayRadioStationId: bot.autoplayRadioStationId != null ? String(bot.autoplayRadioStationId) : '',
-                  // 0 is stored for "off"; the field then starts at 5 for when it is switched on
-                  idlePauseEnabled: (bot.idlePauseMinutes ?? 0) > 0,
-                  idlePauseMinutes: bot.idlePauseMinutes || 5,
-                  voteSkipEnabled: bot.voteSkipEnabled,
-                  voteSkipPercent: String(bot.voteSkipPercent),
-                  voteSkipMinVotes: String(bot.voteSkipMinVotes),
-                  voteSkipHint: bot.voteSkipHint,
-                  fairQueue: bot.fairQueue ?? false,
-                  normalizeLoudness: bot.normalizeLoudness ?? false,
-                  loudnessTargetLufs: String(bot.loudnessTargetLufs ?? -16),
-                  clientPlatform: bot.clientPlatform ?? 'Linux',
-                  identity: '',
-                });
-                setAvatarFile(null);
-                setAvatarRemoved(false);
-                setEditBot(bot);
-              }}
+              onEdit={() => openEdit(bot)}
               onDuplicate={() => setDuplicateBot(bot)}
               onSaveTemplate={() => setTemplateBot(bot)}
               onDelete={() => setDeleteId(bot.id)}
@@ -988,7 +1001,7 @@ function BotsTab() {
           <DialogHeader><DialogTitle>{editBot ? t('pages.musicBots.botsTab.editBotTitle') : t('pages.musicBots.botsTab.newBotTitle')}</DialogTitle></DialogHeader>
           <div className="space-y-3">
             <div className="rounded-md bg-amber-500/10 border border-amber-500/20 p-3">
-              <p className="text-xs text-amber-500">
+              <p className="text-xs text-amber-800 dark:text-amber-500">
                 {t('pages.musicBots.botsTab.avatarBugNoticePrefix')}{' '}
                 <a href="https://github.com/teamspeak/teamspeak6-server/issues/122" target="_blank" rel="noreferrer" className="underline">{t('pages.musicBots.botsTab.reportedUpstream')}</a>.
               </p>
@@ -1072,7 +1085,7 @@ function BotsTab() {
                 </div>
                 {editBot.uid
                   ? <p className="text-[11px] text-muted-foreground mt-1">{t('pages.musicBots.botsTab.uidHint')}</p>
-                  : <p className="text-[11px] text-amber-500 mt-1">{t('pages.musicBots.botsTab.uidMissing')}</p>}
+                  : <p className="text-[11px] text-amber-800 dark:text-amber-500 mt-1">{t('pages.musicBots.botsTab.uidMissing')}</p>}
                 {editBot.uid && (
                   <div className="mt-3">
                     <BotIdentityPanel botId={editBot.id} onReplaced={(uid) => setEditBot({ ...editBot, uid })} />
@@ -1271,7 +1284,7 @@ function BotsTab() {
                 className="text-sm"
               />
               {descriptionUnavailable && (
-                <p className="text-[11px] text-amber-500 mt-1">{t('pages.musicBots.botsTab.descriptionNeedsWebQuery')}</p>
+                <p className="text-[11px] text-amber-800 dark:text-amber-500 mt-1">{t('pages.musicBots.botsTab.descriptionNeedsWebQuery')}</p>
               )}
               {Array.isArray(placeholders) && placeholders.length > 0 && (
                 <div className="mt-1.5 space-y-0.5">
@@ -1805,7 +1818,7 @@ function LibraryTab() {
 
       {botsError ? <LoadError error={botsError} /> : botsLoaded && runningBots.length === 0 && (
         <div className="rounded-md bg-amber-500/10 border border-amber-500/20 p-3">
-          <p className="text-xs text-amber-500">{t('pages.musicBots.libraryTab.startBotToPlayHint')}</p>
+          <p className="text-xs text-amber-800 dark:text-amber-500">{t('pages.musicBots.libraryTab.startBotToPlayHint')}</p>
         </div>
       )}
 
@@ -1822,7 +1835,7 @@ function LibraryTab() {
             >
               {t('pages.musicBots.shared.title')} <SortIcon active={sortBy === 'title'} dir={sortDir} />
               {isFetching && (
-                <span className="flex items-center gap-1 normal-case font-normal text-muted-foreground/80">
+                <span className="flex items-center gap-1 normal-case font-normal text-muted-foreground">
                   <RefreshCw className="h-3 w-3 animate-spin" /> {t('pages.musicBots.libraryTab.refreshing')}
                 </span>
               )}
@@ -1985,7 +1998,7 @@ function PlaylistsTab() {
             <div
               key={pl.id}
               className={`flex items-center gap-2 p-2.5 rounded-md cursor-pointer transition-colors ${
-                selectedId === pl.id ? 'bg-primary/10 border border-primary/30' : 'hover:bg-muted/50 border border-transparent'
+                selectedId === pl.id ? 'bg-primary/10 border border-primary/30 shadow-[inset_2px_0_0_var(--color-primary-text)]' : 'hover:bg-muted/50 border border-transparent'
               }`}
               onClick={() => setSelectedId(pl.id)}
             >
@@ -2238,7 +2251,7 @@ function RadioTab() {
 
       {botsError ? <LoadError error={botsError} /> : botsLoaded && runningBots.length === 0 && (
         <div className="rounded-md bg-amber-500/10 border border-amber-500/20 p-3">
-          <p className="text-xs text-amber-500">{t('pages.musicBots.radioTab.startBotToPlayHint')}</p>
+          <p className="text-xs text-amber-800 dark:text-amber-500">{t('pages.musicBots.radioTab.startBotToPlayHint')}</p>
         </div>
       )}
 
@@ -2274,7 +2287,7 @@ function RadioTab() {
                   <Button
                     variant="ghost"
                     size="icon"
-                    className="h-7 w-7 text-destructive hover:text-destructive opacity-0 group-hover:opacity-100 transition-opacity"
+                    className="h-7 w-7 text-destructive hover:text-destructive opacity-0 group-hover:opacity-100 focus-visible:opacity-100 [@media(hover:none)]:opacity-100 transition-opacity"
                     onClick={() => setDeleteId(station.id)}
                   >
                     <Trash2 className="h-3 w-3" />
@@ -2458,7 +2471,7 @@ function VideoTab() {
               <SelectContent>
                 {bots.map((b) => (
                   <SelectItem key={b.id} value={String(b.id)}>
-                    {botOption(b, all)} — {b.status}
+                    {botOption(b, all)} — {t(`pages.musicBots.status.${b.status}`)}
                   </SelectItem>
                 ))}
               </SelectContent>
@@ -2549,7 +2562,7 @@ function QueueTab() {
                 return (
                   <div
                     key={`${item.id}-${i}`}
-                    className={`grid grid-cols-[1.5rem_minmax(0,1fr)_3.5rem_2rem_2rem] sm:grid-cols-[2rem_minmax(0,1fr)_5rem_5rem_3rem_3rem] gap-2 px-3 py-1.5 items-center group transition-colors ${isActive ? 'bg-primary/10' : 'hover:bg-muted/30'}`}
+                    className={`grid grid-cols-[1.5rem_minmax(0,1fr)_3.5rem_2rem_2rem] sm:grid-cols-[2rem_minmax(0,1fr)_5rem_5rem_3rem_3rem] gap-2 px-3 py-1.5 items-center group transition-colors ${isActive ? 'bg-primary/10 shadow-[inset_2px_0_0_var(--color-primary-text)]' : 'hover:bg-muted/30'}`}
                   >
                     <div className="text-xs text-muted-foreground font-mono-data">
                       {isActive ? <Play className="h-3 w-3 text-primary" /> : (
@@ -2582,7 +2595,7 @@ function QueueTab() {
                     <div className="hidden sm:block text-right">
                       <Badge variant="outline" className="text-[9px] h-4 px-1">{item.source}</Badge>
                     </div>
-                    <div className="flex flex-col items-center gap-0.5 opacity-0 group-hover:opacity-100 transition-opacity">
+                    <div className="flex flex-col items-center gap-0.5 opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 [@media(hover:none)]:opacity-100 transition-opacity">
                       {i > currentIndex + 1 && (
                         <button
                           className="p-0.5 rounded-sm hover:bg-muted text-muted-foreground hover:text-foreground"
@@ -2602,7 +2615,7 @@ function QueueTab() {
                         </button>
                       )}
                     </div>
-                    <div className="opacity-0 group-hover:opacity-100 transition-opacity">
+                    <div className="opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 [@media(hover:none)]:opacity-100 transition-opacity">
                       <button
                         className="p-0.5 rounded-sm hover:bg-destructive/10 text-muted-foreground hover:text-destructive"
                         onClick={() => selectedBot && removeFromQueue.mutate({ botId: selectedBot, index: i })}

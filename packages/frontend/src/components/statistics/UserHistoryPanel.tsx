@@ -16,8 +16,8 @@ import { cn, timeAgo } from '@/lib/utils';
 import { errorReason } from '@/lib/ts-errors';
 
 const STATE_COLOR: Record<string, string> = {
-  online: 'text-emerald-400',
-  stopped: 'text-amber-400',
+  online: 'text-emerald-800 dark:text-emerald-400',
+  stopped: 'text-amber-800 dark:text-amber-400',
   unreachable: 'text-destructive',
   nodata: 'text-muted-foreground',
 };
@@ -60,7 +60,7 @@ export function UserHistoryPanel({ server, range, tz }: { server: ServerRef; ran
             <LineChart className="h-4 w-4 text-primary" /> {t('pages.serverStats.history.chartTitle')}
             <span className="ml-auto flex items-center gap-4 text-[11px] font-normal text-muted-foreground">
               <label
-                className={cn('flex items-center gap-2', hasSlots ? 'cursor-pointer' : 'cursor-not-allowed opacity-60')}
+                className={cn('flex items-center gap-2', hasSlots ? 'cursor-pointer' : 'cursor-not-allowed')}
                 title={hasSlots ? undefined : t('pages.serverStats.history.slots.unavailable')}
               >
                 <Switch checked={showSlots && hasSlots} disabled={!hasSlots} onCheckedChange={chooseShowSlots} />

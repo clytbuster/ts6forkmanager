@@ -195,6 +195,8 @@ export interface WidgetSettings {
   hideEmptyChannels: boolean;
   /** Channel banners as the TeamSpeak 6 client shows them (#604). */
   showBanners: boolean;
+  /** Pictures stored in these channels are shown as banners even if a guest could not download them; never those of a channel with a password (#637). */
+  bannerChannels: number[];
   maxChannelDepth: number;
   displayMode: WidgetDisplayMode;
   /** Readable path /s/<publicPath>, or null. */
@@ -293,6 +295,8 @@ export interface WidgetChannelNode {
   isspacer: boolean;
   spacerType: 'line' | 'dotline' | 'dashline' | 'center' | 'left' | 'right' | 'repeat' | 'none';
   spacerText: string;
+  /** Only when the channel has an icon of its own in the server's icon pool (#671), served at icon/<iconId>; never on a spacer. */
+  iconId?: number;
   /** Only when there is a banner to show (#604), served at banner/<cid>. `key` changes with the banner's address, `mode` is TeamSpeak's channel_banner_mode. */
   banner?: { key: string; mode: number };
   clients: WidgetClient[];
