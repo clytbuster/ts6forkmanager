@@ -1632,6 +1632,7 @@
       "start": "Start",
       "createDialogTitle": "Create Virtual Server",
       "createDialogDescription": "Creates a new virtual server on this TeamSpeak instance.",
+      "onConnection": "Connection: {{name}}",
       "namePlaceholder": "My TeamSpeak Server",
       "portOptional": "Port (optional)",
       "portPlaceholder": "Leave empty for first free port",
@@ -2345,6 +2346,18 @@
         "confirmNewPasswordLabel": "Confirm New Password",
         "confirmNewPasswordPlaceholder": "Repeat new password",
         "changing": "Changing..."
+      },
+      "avatar": {
+        "title": "Profile Picture",
+        "upload": "Upload",
+        "change": "Change",
+        "uploading": "Uploading...",
+        "remove": "Remove",
+        "hint": "PNG, JPEG or WebP, up to 1 MB. Shown round, cut to its middle. Everyone who can sign in here sees it.",
+        "saved": "Profile picture saved",
+        "removed": "Profile picture removed",
+        "removeTitle": "Remove Profile Picture",
+        "removeDescription": "The picture will be deleted. The default symbol is shown again in its place."
       },
       "twoFactor": {
         "title": "Two-Factor Authentication",
@@ -3072,7 +3085,7 @@
         "folderBlocked": "A file with the name of this folder is in the way.",
         "folderFailed": "The folder could not be created.",
         "folderTooLarge": "This folder can't be downloaded as one ZIP: it holds too many files and folders, is nested too deeply, or is larger than 4 GiB. Download parts of it instead.",
-        "proxyTooLarge": "The upload was rejected by a reverse proxy in front of the app (HTTP 413). Raise its request size limit (nginx: client_max_body_size).",
+        "proxyTooLarge": "The request was rejected by a reverse proxy in front of the app (HTTP 413). Raise its request size limit (nginx: client_max_body_size).",
         "channelGone": "The channel no longer exists.",
         "folderGone": "The parent folder no longer exists.",
         "folderNotCreated": "The TeamSpeak server reported success but did not create the folder.",
@@ -5634,8 +5647,6 @@
       "noneTitle": "Nothing waiting",
       "noneDescription": "No flow is waiting for an approval right now.",
       "noneHereDescription": "No flow of the chosen server is waiting for an approval right now.",
-      "elsewhere_one": "{{count}} approval is waiting on another server.",
-      "elsewhere_other": "{{count}} approvals are waiting on other servers.",
       "showAllServers": "Show all servers",
       "recent": "Recently decided",
       "approvedToast": "Approved - the flow goes on.",
@@ -5649,6 +5660,8 @@
         "expired": "Expired",
         "cancelled": "Cancelled"
       },
+      "elsewhere_one": "{{count}} approval is waiting on another server.",
+      "elsewhere_other": "{{count}} approvals are waiting on other servers.",
       "eventData_one": "Trigger data ({{count}} value)",
       "eventData_other": "Trigger data ({{count}} values)"
     }
@@ -5850,6 +5863,10 @@
       "title": "The manager is not reachable",
       "message": "It is most likely restarting, for example for an update. This page carries on by itself as soon as it answers again."
     },
+    "newVersionBanner": {
+      "message": "New version loaded. Anything you have not saved is lost when the page reloads.",
+      "reload": "Reload page"
+    },
     "ytCookieBanner": {
       "message": "YouTube cookies stopped working — age-restricted/member-only content and searches may fail until they're refreshed in <1>Settings → YouTube</1>."
     },
@@ -5938,8 +5955,6 @@
       "newWidget": "New Widget",
       "noWidgets": "No widgets yet. Create one to embed your server status on external sites.",
       "noneHere": "No widgets on this server.",
-      "elsewhere_one": "{{count}} widget is on another server.",
-      "elsewhere_other": "{{count}} widgets are on other servers.",
       "serverLabel": "Server: {{name}} | VS {{vs}}",
       "embed": "Embed",
       "preview": "Preview",
@@ -6036,7 +6051,9 @@
           "end": "{{name}} dropped in the place of {{target}}.",
           "cancel": "Moving cancelled, {{name}} stays where it was."
         }
-      }
+      },
+      "elsewhere_one": "{{count}} widget is on another server.",
+      "elsewhere_other": "{{count}} widgets are on other servers."
     },
     "videoPlayer": {
       "failedToConnect": "Failed to connect",
@@ -7407,12 +7424,6 @@
       "botNotConnected": "The bot is not connected to the TeamSpeak server. Start it first.",
       "noVideoStream": "The bot has no video stream running.",
       "videoStreamActive": "The bot is already streaming a video.",
-      "videoStreamLimit_one": "Only one video stream can run at a time in the whole manager. Already streaming: {{names}}. Stop streams until there is room again, or have an admin raise the limit under Settings → Streaming.",
-      "videoStreamLimit_other": "At most {{count}} video streams can run at a time in the whole manager. Already streaming: {{names}}. Stop streams until there is room again, or have an admin raise the limit under Settings → Streaming.",
-      "videoStreamServerLimit_one": "Only one video stream can run at a time on this server connection. Already streaming: {{names}}. Stop streams until there is room again, or have an admin raise the limit under Settings → Streaming.",
-      "videoStreamServerLimit_other": "At most {{count}} video streams can run at a time on this server connection. Already streaming: {{names}}. Stop streams until there is room again, or have an admin raise the limit under Settings → Streaming.",
-      "hiddenBots_one": "a music bot on another virtual server",
-      "hiddenBots_other": "{{count}} music bots on other virtual servers",
       "videoSidecarOutdated": "The streaming sidecar ({{detail}}) is too old for several video streams at a time. Update it to 4.1.0 or newer; until then only one stream can run.",
       "videoPortsFull": "No UDP port is free for another viewer. An admin can widen the port range: ICE_UDP_PORT_MIN and ICE_UDP_PORT_MAX as environment variables of the sidecar in the compose file, plus the ports published there and the firewall.",
       "videoStreamStopped": "The stream was stopped while the video was still loading.",
@@ -7428,7 +7439,17 @@
       "githubTokenRejected": "GitHub rejected the saved token. It may have expired or been revoked.",
       "githubRateLimit": "GitHub's hourly request limit for this server's address is used up. A token under Settings → Update Status raises it, or try again later.",
       "githubFailed": "GitHub did not deliver the versions ({{detail}}).",
-      "songFileGone": "The file of this song no longer exists on the server."
+      "songFileGone": "The file of this song no longer exists on the server.",
+      "avatarTooLarge": "The picture is larger than 1 MB. Choose a smaller one.",
+      "avatarTooManyPixels": "The picture has {{detail}} pixels, at most 64 megapixels are allowed. Scale it down first.",
+      "avatarType": "The content of this file is {{detail}}. A profile picture must be PNG, JPEG or WebP.",
+      "avatarUnreadable": "This file is not a readable PNG, JPEG or WebP picture.",
+      "videoStreamLimit_one": "Only one video stream can run at a time in the whole manager. Already streaming: {{names}}. Stop streams until there is room again, or have an admin raise the limit under Settings → Streaming.",
+      "videoStreamLimit_other": "At most {{count}} video streams can run at a time in the whole manager. Already streaming: {{names}}. Stop streams until there is room again, or have an admin raise the limit under Settings → Streaming.",
+      "videoStreamServerLimit_one": "Only one video stream can run at a time on this server connection. Already streaming: {{names}}. Stop streams until there is room again, or have an admin raise the limit under Settings → Streaming.",
+      "videoStreamServerLimit_other": "At most {{count}} video streams can run at a time on this server connection. Already streaming: {{names}}. Stop streams until there is room again, or have an admin raise the limit under Settings → Streaming.",
+      "hiddenBots_one": "a music bot on another virtual server",
+      "hiddenBots_other": "{{count}} music bots on other virtual servers"
     },
     "ts": {
       "nothingChanged": "TeamSpeak changed nothing: the entry no longer exists there, or it already was that way",

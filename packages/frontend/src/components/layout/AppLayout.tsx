@@ -3,6 +3,7 @@ import { cn } from '@/lib/utils';
 import { Sidebar } from './Sidebar';
 import { Header } from './Header';
 import { LoungeHeader } from './LoungeHeader';
+import { NewVersionBanner } from './RestartNotice';
 import { ServerListError } from './ServerSelector';
 import { UpdateBanner } from './UpdateBanner';
 import { YtCookieBanner } from './YtCookieBanner';
@@ -32,11 +33,12 @@ export function AppLayout() {
     <div className="flex h-screen overflow-hidden">
       {!lounge && <Sidebar />}
       <div className="flex flex-1 flex-col overflow-hidden">
+        <NewVersionBanner />
         <UpdateBanner />
         <YtCookieBanner />
         {lounge ? <LoungeHeader /> : <Header />}
         <main className={cn('flex-1 overflow-auto', !lounge && 'grid-bg')}>
-          <div className={lounge ? 'max-w-[1600px] px-4 py-6 sm:px-6' : 'p-5 fade-in'}>
+          <div className={lounge ? 'mx-auto max-w-[1600px] px-4 py-6 sm:px-6' : 'p-5 fade-in'}>
             <ServerListError />
             <Outlet />
           </div>

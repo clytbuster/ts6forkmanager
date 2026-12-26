@@ -7,12 +7,14 @@ import { TELEGRAM_DEFAULT_API_BASE, type TelegramLinkInfo } from '@ts6/common';
 import { telegramApi } from '@/api/telegram.api';
 import { LoadError, PageLoader } from '@/components/shared/LoadingSpinner';
 import { ConfirmDialog } from '@/components/shared/ConfirmDialog';
+import { UserAvatar, UserSentence } from '@/components/shared/UserAvatar';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
+import { SETTINGS_CARDS } from '@/lib/settings-tabs';
 import { errorReason } from '@/lib/ts-errors';
 
 const k = 'pages.settings.telegram';
@@ -74,7 +76,7 @@ export function TelegramTab() {
   const stateVariant = status.state === 'running' ? 'default' : status.state === 'error' ? 'destructive' : 'secondary';
 
   return (
-    <div className="max-w-2xl space-y-4">
+    <div className={SETTINGS_CARDS}>
       <Card className="card-hero">
         <CardHeader className="flex flex-row items-center justify-between space-y-0">
           <CardTitle className="text-sm font-medium">{t(`${k}.title`)}</CardTitle>
@@ -143,7 +145,8 @@ export function TelegramTab() {
           {links.data && links.data.length === 0 && <p className="text-xs text-muted-foreground">{t(`${k}.noLinks`)}</p>}
           {links.data?.map((link) => (
             <div key={link.userId} className="flex items-center justify-between gap-3 rounded-md border border-border px-3 py-2 text-xs">
-              <div className="min-w-0">
+              {links.data.some((l) => l.userAvatar) && <UserAvatar userId={link.userId} version={link.userAvatar?.version} size={20} />}
+              <div className="mr-auto min-w-0">
                 <div className="font-medium truncate">{link.username}</div>
                 <div className="text-muted-foreground truncate">
                   {link.telegramName}{link.telegramUsername ? ` (@${link.telegramUsername})` : ''} · {new Date(link.createdAt).toLocaleString()}
@@ -161,7 +164,7 @@ export function TelegramTab() {
         open={removing !== null}
         onOpenChange={(open) => { if (!open) setRemoving(null); }}
         title={t(`${k}.removeLink`)}
-        description={t(`${k}.removeLinkConfirm`, { user: removing?.username ?? '' })}
+        description={<UserSentence avatar={removing?.userAvatar} name={removing?.username ?? ''} text={(user) => t(`${k}.removeLinkConfirm`, { user })} />}
         confirmLabel={t(`${k}.removeLink`)}
         destructive
         loading={removeLink.isPending}

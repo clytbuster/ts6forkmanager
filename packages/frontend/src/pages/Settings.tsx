@@ -18,6 +18,8 @@ import { Badge } from '@/components/ui/badge';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { ConfirmDialog } from '@/components/shared/ConfirmDialog';
+import { UserAvatar, UserSentence } from '@/components/shared/UserAvatar';
+import { AvatarEditor } from '@/components/settings/AvatarEditor';
 import { NetworkTab } from '@/components/settings/NetworkTab';
 import { RolePermissions } from '@/components/settings/RolePermissions';
 import { useRoleSetup } from '@/hooks/use-roles';
@@ -27,7 +29,7 @@ import { TelegramTab } from '@/components/settings/TelegramTab';
 import { TelegramLinkCard } from '@/components/settings/TelegramLinkCard';
 import { Settings as SettingsIcon, Server, Plus, Trash2, Pencil, TestTube, Check, X, KeyRound, Upload, FileText, AlertTriangle, RefreshCw, Search, Monitor, Bot } from 'lucide-react';
 import { toast } from 'sonner';
-import { compareVersions, type CheckFailure, type ConnectionDiagnosis } from '@ts6/common';
+import { compareVersions, type CheckFailure, type ConnectionDiagnosis, type UserAvatarRef } from '@ts6/common';
 import { ConnectionDiagnosisDialog } from '@/components/shared/ConnectionDiagnosisDialog';
 import { useUpdateCheck, useRecheckUpdate } from '@/hooks/use-update-check';
 import { useYtCookieCheck, useRecheckYtCookies } from '@/hooks/use-yt-cookie-check';
@@ -37,7 +39,7 @@ import { useUiStore } from '@/stores/ui.store';
 import { useLanguagePreference } from '@/hooks/use-language';
 import i18n, { SUPPORTED_LANGUAGES, nativeLanguageName } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
-import { settingsTabsFor, resolveSettingsTab } from '@/lib/settings-tabs';
+import { settingsTabsFor, resolveSettingsTab, SETTINGS_CARDS } from '@/lib/settings-tabs';
 import { checkFailureReason, errorReason } from '@/lib/ts-errors';
 import { useSearchParams } from 'react-router';
 import { useTranslation } from 'react-i18next';
@@ -142,6 +144,7 @@ export default function Settings() {
 
 function AccountTab() {
   const { t } = useTranslation();
+  const user = useAuthStore((s) => s.user);
   const [currentPassword, setCurrentPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
@@ -171,7 +174,16 @@ function AccountTab() {
   };
 
   return (
-    <div className="max-w-md lounge:grid lounge:max-w-[1200px] lounge:items-start lounge:gap-x-10 lounge:gap-y-6 lounge:space-y-0 lounge:xl:grid-cols-2">
+    <div className={SETTINGS_CARDS}>
+      <Card className="card-hero">
+        <CardHeader>
+          <CardTitle className="text-sm font-medium">{t('pages.settings.avatar.title')}</CardTitle>
+        </CardHeader>
+        <CardContent>
+          {user && <AvatarEditor userId={user.id} version={user.avatarVersion} name={user.displayName} />}
+        </CardContent>
+      </Card>
+
       <Card className="card-hero">
         <CardHeader>
           <CardTitle className="text-sm font-medium">{t('pages.settings.account.changePasswordTitle')}</CardTitle>
@@ -251,7 +263,7 @@ function TwoFactorCard() {
 
   return (
     <>
-      <Card className="card-hero mt-4 lounge:mt-0">
+      <Card className="card-hero">
         <CardHeader className="flex flex-row items-center justify-between space-y-0">
           <CardTitle className="text-sm font-medium">{t('pages.settings.twoFactor.title')}</CardTitle>
           <Badge variant={user?.totpEnabled ? 'default' : 'secondary'} className="text-[10px]">
@@ -466,7 +478,7 @@ function WebGuiTab({ isAdmin }: { isAdmin: boolean }) {
   };
 
   return (
-    <div className="max-w-lg space-y-4 lounge:grid lounge:max-w-[1200px] lounge:items-start lounge:gap-x-10 lounge:gap-y-6 lounge:space-y-0 lounge:xl:grid-cols-2">
+    <div className={SETTINGS_CARDS}>
       <Card className="card-hero">
         <CardHeader>
           <CardTitle className="text-sm font-medium">{t('pages.settings.webgui.language.title')}</CardTitle>
@@ -974,6 +986,12 @@ function UsersTab() {
     if (!q) return userList;
     return userList.filter((u: any) => u.username.toLowerCase().includes(q) || u.displayName.toLowerCase().includes(q));
   }, [userList, search]);
+  // Without any picture the list needs no column for them; with one, the other rows get the default symbol so the names stay aligned.
+  const anyAvatar = userList.some((u: any) => u.avatarVersion !== null);
+  const avatarOf = (userId: number | null | undefined): UserAvatarRef | undefined => {
+    const version = userList.find((u: any) => u.id === userId)?.avatarVersion;
+    return userId && version ? { userId, version } : undefined;
+  };
   const { data: servers, error: serversError } = useQuery({ queryKey: ['servers'], queryFn: serversApi.list });
   const serverList = useMemo(() => (Array.isArray(servers) ? servers : []), [servers]);
   // For the role preview: which connections have no protected server group yet.
@@ -1067,6 +1085,7 @@ function UsersTab() {
                 <tr key={u.id} className="border-b border-border last:border-0 hover:bg-muted/20 transition-colors">
                   <td className="px-3 py-2.5 font-mono-data text-xs">
                     <div className="flex items-center gap-1.5">
+                      {anyAvatar && <UserAvatar userId={u.id} version={u.avatarVersion} size={24} />}
                       {u.username}
                       {u.authProvider === 'oidc' && <Badge variant="outline" className="text-[9px]">{t('pages.settings.users.ssoBadge')}</Badge>}
                     </div>
@@ -1154,7 +1173,7 @@ function UsersTab() {
       <Dialog open={pendingRole !== null} onOpenChange={(v) => { if (!v) setPendingRole(null); }}>
         <DialogContent className="max-w-md">
           <DialogHeader>
-            <DialogTitle className="text-sm">{t('pages.settings.users.permissions.changeRoleTitle', { username: pendingRole?.username })}</DialogTitle>
+            <DialogTitle className="text-sm"><UserSentence avatar={avatarOf(pendingRole?.id)} name={pendingRole?.username ?? ''} text={(username) => t('pages.settings.users.permissions.changeRoleTitle', { username })} /></DialogTitle>
           </DialogHeader>
           <p className="text-sm font-medium">{roles.nameOf(pendingRole?.role)}</p>
           {pendingRole && (rolesError && !roles.data
@@ -1177,7 +1196,7 @@ function UsersTab() {
           </DialogHeader>
           <div className="space-y-3">
             <p className="text-xs text-muted-foreground">
-              {t('pages.settings.users.setNewPasswordFor', { username: userList.find((u: any) => u.id === resetPwUserId)?.username })}
+              <UserSentence avatar={avatarOf(resetPwUserId)} name={userList.find((u: any) => u.id === resetPwUserId)?.username ?? ''} text={(username) => t('pages.settings.users.setNewPasswordFor', { username })} />
             </p>
             <div>
               <Label className="text-xs">{t('pages.settings.account.newPasswordLabel')}</Label>
@@ -1216,6 +1235,10 @@ function UsersTab() {
             <div className="space-y-3">
               <div><Label className="text-xs">{t('common.username')}</Label><Input value={editUser.username} onChange={(e) => setEditUser({ ...editUser, username: e.target.value })} /></div>
               <div><Label className="text-xs">{t('pages.settings.users.colDisplayName')}</Label><Input value={editUser.displayName} onChange={(e) => setEditUser({ ...editUser, displayName: e.target.value })} /></div>
+              <div>
+                <Label className="text-xs mb-1.5 block">{t('pages.settings.avatar.title')}</Label>
+                <AvatarEditor userId={editUser.id} version={userList.find((u: any) => u.id === editUser.id)?.avatarVersion} name={editUser.displayName} />
+              </div>
             </div>
           )}
           <DialogFooter>
@@ -1231,6 +1254,7 @@ function UsersTab() {
         <ServerAccessDialog
           userId={accessUserId}
           username={userList.find((u: any) => u.id === accessUserId)?.username ?? ''}
+          avatar={avatarOf(accessUserId)}
           servers={serverList}
           serversError={servers ? null : serversError}
           onClose={() => setAccessUserId(null)}
@@ -1241,6 +1265,7 @@ function UsersTab() {
         <SessionsDialog
           userId={sessionsUserId}
           username={userList.find((u: any) => u.id === sessionsUserId)?.username ?? ''}
+          avatar={avatarOf(sessionsUserId)}
           isSelf={sessionsUserId === currentUser?.id}
           onClose={() => setSessionsUserId(null)}
         />
@@ -1249,7 +1274,7 @@ function UsersTab() {
   );
 }
 
-function ServerAccessDialog({ userId, username, servers, serversError, onClose }: { userId: number; username: string; servers: any[]; serversError: unknown; onClose: () => void }) {
+function ServerAccessDialog({ userId, username, avatar, servers, serversError, onClose }: { userId: number; username: string; avatar: UserAvatarRef | undefined; servers: any[]; serversError: unknown; onClose: () => void }) {
   const { t } = useTranslation();
   const qc = useQueryClient();
   const { data, isLoading, error } = useQuery({ queryKey: ['user-server-access', userId], queryFn: () => usersApi.getServerAccess(userId) });
@@ -1287,7 +1312,7 @@ function ServerAccessDialog({ userId, username, servers, serversError, onClose }
     <Dialog open onOpenChange={onClose}>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>{t('pages.settings.serverAccess.title', { username })}</DialogTitle>
+          <DialogTitle><UserSentence avatar={avatar} name={username} text={(name) => t('pages.settings.serverAccess.title', { username: name })} /></DialogTitle>
         </DialogHeader>
         {isLoading ? (
           <PageLoader />
@@ -1369,7 +1394,7 @@ function VirtualServerPicker({ configId, ticked, wasAll, onToggle, onInitAll }: 
   );
 }
 
-function SessionsDialog({ userId, username, isSelf, onClose }: { userId: number; username: string; isSelf: boolean; onClose: () => void }) {
+function SessionsDialog({ userId, username, avatar, isSelf, onClose }: { userId: number; username: string; avatar: UserAvatarRef | undefined; isSelf: boolean; onClose: () => void }) {
   const { t } = useTranslation();
   const qc = useQueryClient();
   const { data, isLoading, error } = useQuery({ queryKey: ['user-sessions', userId], queryFn: () => usersApi.getSessions(userId) });
@@ -1394,7 +1419,7 @@ function SessionsDialog({ userId, username, isSelf, onClose }: { userId: number;
     <Dialog open onOpenChange={onClose}>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>{t('pages.settings.sessions.title', { username })}</DialogTitle>
+          <DialogTitle><UserSentence avatar={avatar} name={username} text={(name) => t('pages.settings.sessions.title', { username: name })} /></DialogTitle>
         </DialogHeader>
         <p className="text-xs text-muted-foreground -mt-2">
           {t('pages.settings.sessions.description')}
@@ -1514,7 +1539,7 @@ function YouTubeTab() {
   };
 
   return (
-    <div className="max-w-lg space-y-4 lounge:grid lounge:max-w-[1200px] lounge:items-start lounge:gap-x-10 lounge:gap-y-6 lounge:space-y-0 lounge:xl:grid-cols-2">
+    <div className={SETTINGS_CARDS}>
       <Card className="card-hero">
         <CardHeader>
           <CardTitle className="text-sm font-medium">{t('pages.settings.youtube.title')}</CardTitle>
@@ -1689,7 +1714,7 @@ function DebugTab() {
   if (error && !flags) return <LoadError error={error} />;
 
   return (
-    <div className="max-w-lg space-y-4 lounge:grid lounge:max-w-[1200px] lounge:items-start lounge:gap-x-10 lounge:gap-y-6 lounge:space-y-0 lounge:xl:grid-cols-2">
+    <div className={SETTINGS_CARDS}>
       <Card className="card-hero">
         <CardHeader>
           <CardTitle className="text-sm font-medium">{t('pages.settings.debug.loggingTitle')}</CardTitle>
@@ -1843,30 +1868,30 @@ function RestartTab() {
   };
 
   return (
-    <div className="max-w-lg space-y-4 lounge:grid lounge:max-w-[1200px] lounge:items-start lounge:gap-x-10 lounge:gap-y-6 lounge:space-y-0 lounge:xl:grid-cols-2">
-      <Card className="card-hero">
-        <CardHeader>
-          <CardTitle className="text-sm font-medium">{t('pages.settings.restart.title')}</CardTitle>
-        </CardHeader>
-        <CardContent className="space-y-4">
-          <p className="text-xs text-muted-foreground">
-            {t('pages.settings.restart.descriptionPart1')} <strong>{t('pages.settings.restart.notEmphasis')}</strong> {t('pages.settings.restart.descriptionPart2')}
-          </p>
+    <Card className="card-hero">
+      <CardHeader>
+        <CardTitle className="text-sm font-medium">{t('pages.settings.restart.title')}</CardTitle>
+      </CardHeader>
+      <CardContent className="space-y-4">
+        <p className="max-w-3xl text-xs text-muted-foreground">
+          {t('pages.settings.restart.descriptionPart1')} <strong>{t('pages.settings.restart.notEmphasis')}</strong> {t('pages.settings.restart.descriptionPart2')}
+        </p>
 
-          <div className="flex items-center justify-between gap-4">
+        <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,21rem),1fr))] gap-x-8 gap-y-4">
+          <div className="flex items-start gap-2">
+            <Switch className="mt-0.5" checked={active.backendEnabled} onCheckedChange={(v) => update({ backendEnabled: v })} />
             <div>
               <Label className="text-xs">{t('pages.settings.restart.restartBackendLabel')}</Label>
               <p className="text-[11px] text-muted-foreground">{t('pages.settings.restart.restartBackendHint')}</p>
             </div>
-            <Switch checked={active.backendEnabled} onCheckedChange={(v) => update({ backendEnabled: v })} />
           </div>
 
-          <div className="flex items-center justify-between gap-4">
+          <div className="flex items-start gap-2">
+            <Switch className="mt-0.5" checked={active.sidecarEnabled} onCheckedChange={(v) => update({ sidecarEnabled: v })} />
             <div>
               <Label className="text-xs">{t('pages.settings.restart.restartSidecarLabel')}</Label>
               <p className="text-[11px] text-muted-foreground">{t('pages.settings.restart.restartSidecarHint')}</p>
             </div>
-            <Switch checked={active.sidecarEnabled} onCheckedChange={(v) => update({ sidecarEnabled: v })} />
           </div>
 
           <div>
@@ -1896,17 +1921,17 @@ function RestartTab() {
               ))}
             </div>
           </div>
+        </div>
 
-          <Button
-            size="sm"
-            disabled={!draft || save.isPending}
-            onClick={() => draft && save.mutate(draft)}
-          >
-            {save.isPending ? t('common.saving') : t('common.save')}
-          </Button>
-        </CardContent>
-      </Card>
-    </div>
+        <Button
+          size="sm"
+          disabled={!draft || save.isPending}
+          onClick={() => draft && save.mutate(draft)}
+        >
+          {save.isPending ? t('common.saving') : t('common.save')}
+        </Button>
+      </CardContent>
+    </Card>
   );
 }
 
@@ -1933,22 +1958,22 @@ function SsoTab() {
   const update = (patch: Partial<OidcSettingsInput>) => setDraft({ ...active, ...patch });
 
   return (
-    <div className="max-w-lg space-y-4 lounge:grid lounge:max-w-[1200px] lounge:items-start lounge:gap-x-10 lounge:gap-y-6 lounge:space-y-0 lounge:xl:grid-cols-2">
-      <Card className="card-hero">
-        <CardHeader>
-          <CardTitle className="text-sm font-medium">{t('pages.settings.sso.title')}</CardTitle>
-        </CardHeader>
-        <CardContent className="space-y-4">
-          <p className="text-xs text-muted-foreground">
-            {t('pages.settings.sso.descriptionPart1')} <strong>{t('pages.settings.sso.viewerEmphasis')}</strong> {t('pages.settings.sso.descriptionPart2')}
-          </p>
+    <Card className="card-hero">
+      <CardHeader>
+        <CardTitle className="text-sm font-medium">{t('pages.settings.sso.title')}</CardTitle>
+      </CardHeader>
+      <CardContent className="space-y-4">
+        <p className="max-w-3xl text-xs text-muted-foreground">
+          {t('pages.settings.sso.descriptionPart1')} <strong>{t('pages.settings.sso.viewerEmphasis')}</strong> {t('pages.settings.sso.descriptionPart2')}
+        </p>
 
-          <div className="flex items-center justify-between gap-4">
+        <div className="grid gap-x-8 gap-y-4 lg:grid-cols-2 xl:grid-cols-3">
+          <div className="flex items-start gap-2">
+            <Switch className="mt-0.5" checked={active.enabled} onCheckedChange={(v) => update({ enabled: v })} />
             <div>
               <Label className="text-xs">{t('common.enabled')}</Label>
               <p className="text-[11px] text-muted-foreground">{t('pages.settings.sso.enabledHint')}</p>
             </div>
-            <Switch checked={active.enabled} onCheckedChange={(v) => update({ enabled: v })} />
           </div>
 
           <div>
@@ -1987,19 +2012,19 @@ function SsoTab() {
             <p className="text-[11px] text-muted-foreground">{t('pages.settings.sso.redirectUriHint')}</p>
             <p className="text-[11px] font-mono-data mt-0.5 break-all">{window.location.origin}/api/auth/oidc/callback</p>
           </div>
+        </div>
 
-          <Button size="sm" disabled={!draft || save.isPending} onClick={() => draft && save.mutate(draft)}>
-            {save.isPending ? t('common.saving') : t('common.save')}
-          </Button>
-        </CardContent>
-      </Card>
-    </div>
+        <Button size="sm" disabled={!draft || save.isPending} onClick={() => draft && save.mutate(draft)}>
+          {save.isPending ? t('common.saving') : t('common.save')}
+        </Button>
+      </CardContent>
+    </Card>
   );
 }
 
 function UpdateStatusTab() {
   const { t } = useTranslation();
-  const { data, isLoading } = useUpdateCheck();
+  const { data, isLoading, error } = useUpdateCheck();
   const recheck = useRecheckUpdate();
 
   const qc = useQueryClient();
@@ -2025,6 +2050,7 @@ function UpdateStatusTab() {
     onError: (err) => toast.error(t('pages.settings.updateStatus.tokenRemoveFailed'), { description: errorReason(err, t) }),
   });
 
+  if (error && !data) return <LoadError error={error} />;
   if (isLoading || !data) return <PageLoader />;
 
   const frontendUpdateAvailable = !!(data.frontendLatest && compareVersions(data.frontendLatest, __APP_VERSION__) > 0);
@@ -2036,7 +2062,7 @@ function UpdateStatusTab() {
   ];
 
   return (
-    <div className="max-w-lg space-y-4 lounge:grid lounge:max-w-[1200px] lounge:items-start lounge:gap-x-10 lounge:gap-y-6 lounge:space-y-0 lounge:xl:grid-cols-2">
+    <div className={SETTINGS_CARDS}>
       <Card className="card-hero">
         <CardHeader className="flex flex-row items-center justify-between space-y-0">
           <CardTitle className="text-sm font-medium">{t('pages.settings.updateStatus.title')}</CardTitle>

@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import express, { type Express, type Router } from 'express';
 import cors from 'cors';
 import helmet from 'helmet';
@@ -42,6 +43,7 @@ import { botRoutes } from './routes/bots.routes.js';
 import { userTemplateRoutes } from './routes/user-templates.routes.js';
 import { flowApprovalRoutes } from './routes/flow-approvals.routes.js';
 import { userRoutes } from './routes/users.routes.js';
+import { userAvatarRoutes } from './routes/user-avatars.routes.js';
 import { userSettingsRoutes } from './routes/user-settings.routes.js';
 import { telegramRoutes } from './routes/telegram.routes.js';
 import { musicBotRoutes } from './routes/music-bots.routes.js';
@@ -72,6 +74,9 @@ import { recordRateLimitHit } from './utils/connection-journal.js';
 export const PORTAL_SIGN_IN_LIMIT = 20;
 export const PORTAL_REFRESH_LIMIT = 120;
 
+/** Lets an open page notice that another backend process answers now. Random, because anyone may read it. */
+const BOOT_ID = randomUUID();
+
 export function createApp(): Express {
   const app = express();
 
@@ -100,7 +105,7 @@ export function createApp(): Express {
 
   // Health check
   app.get('/api/health', (_req, res) => {
-    res.json({ status: 'ok', timestamp: new Date().toISOString() });
+    res.json({ status: 'ok', timestamp: new Date().toISOString(), bootId: BOOT_ID });
   });
 
   // H1: Rate limiting on auth endpoints
@@ -357,6 +362,8 @@ export function createApp(): Express {
     { method: 'DELETE', path: '/flows/:id', permission: 'bots.manage' },
   ]), userTemplateRoutes);
   app.use('/api/users', userRoutes);
+  // The profile pictures: every signed-in user may see them, changing them is under /api/auth (own) and /api/users.
+  app.use('/api/user-avatars', adminExcept([{ method: 'GET', path: '/:userId/:version', permission: SIGNED_IN }]), userAvatarRoutes);
   // A user's own settings (dashboard layout, ...): every role, but only ever the caller's rows.
   app.use('/api/user-settings', adminExcept([
     { method: 'GET', path: '/', permission: SIGNED_IN },
